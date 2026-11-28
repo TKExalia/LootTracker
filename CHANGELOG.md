@@ -1,5 +1,8 @@
 # LootTracker changelog
 
+## v0.4.8 — pending in-game verification
+- Display the installed addon version in the main window title using metadata.
+
 ## v0.4.7 — pending in-game verification
 - Use the question mark icon for Other Loot.
 
