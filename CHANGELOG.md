@@ -1,5 +1,8 @@
 # LootTracker changelog
 
+## v0.4.10 — pending in-game verification
+- Restore compact header spacing in WoW style; reserve extra tab space only in modern style.
+
 ## v0.4.9 — pending in-game verification
 - Add rolling Last Hour and current Zone/Dungeon views, independent of session history.
 - New views collect data from installation onward.
