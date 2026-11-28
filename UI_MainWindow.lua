@@ -165,7 +165,15 @@ local function initHeader(frame, data)
     if sec.isOther then
         frame.kills:SetText(GREY .. "chests, nodes and loot with no corpse|r")
     else
-        frame.kills:SetText(GREY .. LL.Ledger.CounterText(sec) .. "|r")
+        local counter = LL.Ledger.CounterText(sec)
+        local count = sec.actions or (sec.npcID and sec.npcID > 0 and sec.kills)
+        if lastScope ~= "alltime" and count then
+            local seconds = LL.Ledger.ScopeSeconds(lastScope)
+            if seconds >= 60 then
+                counter = counter .. string.format("  ·  %.1f/hr", count * 3600 / seconds)
+            end
+        end
+        frame.kills:SetText(GREY .. counter .. "|r")
     end
     frame.value:SetText(LL.FormatMoney(sec.value))
 end
