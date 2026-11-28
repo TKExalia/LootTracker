@@ -1,5 +1,8 @@
 # LootTracker changelog
 
+## v0.4.15 — diagnostic build
+- Trace target tagging API availability and values to distinguish eligible kills from nearby deaths.
+
 ## v0.4.14 — pending in-game verification
 - Add independent reset buttons for Last Hour, This Zone/Dungeon and the selected All Time view, with confirmation.
 - Preserve other scopes when resetting an individual tab.
