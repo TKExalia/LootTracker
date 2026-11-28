@@ -349,7 +349,7 @@ end
 
 local function sessionSummary(report)
     local t = report.totals
-    local seconds = LL.Session.GetActiveSeconds()
+    local seconds = LL.Ledger.ScopeSeconds(lastScope)
     local gph, kph = rateText(t.total, t.kills, seconds)
     return string.format("%s%s%s /hr%s%s kills/hr%s%s",
         LL.FormatDuration(seconds), SEP, gph, SEP, kph, SEP, LL.FormatMoney(t.total))
@@ -369,9 +369,9 @@ end
 
 local function updateSummary()
     if not window or not window:IsShown() or not lastReport then return end
-    if lastScope == "session" then
+    if lastScope ~= "alltime" then
         window.summary:SetText(sessionSummary(lastReport))
-        window.restartButton:Show()
+        window.restartButton:SetShown(lastScope == "session")
         if lastReport.anyUnpriced then
             window.note:SetText(GREY .. "some items have no price yet|r")
         else
@@ -405,11 +405,17 @@ local function doRefresh()
     refreshScheduled = false
     if window and window:IsShown() then
         iconsPerRow = computeIconsPerRow()
-        lastScope = settings().viewMode == "alltime" and "alltime" or "session"
+        lastScope = settings().viewMode
+        if lastScope ~= "alltime" and lastScope ~= "hour" and lastScope ~= "zone" then lastScope = "session" end
         lastReport = LL.Report.Build(lastScope)
         list:SetElements(buildElements(lastReport))
         updateSummary()
-        window.tabs:Select(lastScope == "session" and 1 or 2)
+        window.tabs:Select(({session=1, hour=2, zone=3, alltime=4})[lastScope])
+        local z = LL.Ledger.Zone()
+        local tab = window.tabs.tabs[3]
+        local label = z and z.inside and "This Dungeon" or "This Zone"
+        if tab.text then tab.text:SetText(label); tab:SetWidth(tab.text:GetStringWidth()+18)
+        else tab:SetText(label); if PanelTemplates_TabResize then pcall(PanelTemplates_TabResize, tab, 0) end end
         window.sortButton.tooltipText = settings().sortMode == "value" and "Sorted by value" or "Sorted by recent activity"
         window.sortButton.tooltipBody = "Click to switch"
         W.SetIcon(window.sortButton, settings().sortMode == "value" and "Interface\\Icons\\INV_Misc_Coin_01" or "Interface\\Icons\\INV_Misc_PocketWatch_01")
@@ -432,7 +438,7 @@ local function startTicker()
             ticker = nil
             return
         end
-        updateSummary()
+        if lastScope == "hour" and window and window:IsShown() then UI.Refresh() else updateSummary() end
         updateStrip()
     end)
 end
@@ -479,11 +485,11 @@ local function createWindow()
     end
     restorePosition(window, "window", DEFAULT_WIDTH, DEFAULT_HEIGHT)
     local top = W.ContentTop()
-    local listTop = top + 70
+    local listTop = top + 96
 
     -- Toolbar (right-aligned icon buttons).
     local toolbar = CreateFrame("Frame", nil, window)
-    toolbar:SetPoint("TOPRIGHT", -8, -top)
+    toolbar:SetPoint("TOPRIGHT", -8, -(top + 26))
     toolbar:SetSize(144, 22)
     local x = 0
     local function tool(texture, tooltip, onClick)
@@ -516,11 +522,11 @@ local function createWindow()
     end)
     window.restartButton:SetPoint("RIGHT", toolbar, "LEFT", -8, 0)
     window.summary = W.CreateLabel(window, "GameFontHighlight", "", "LEFT")
-    window.summary:SetPoint("TOPLEFT", 14, -(top + 30))
+    window.summary:SetPoint("TOPLEFT", 14, -(top + 56))
     window.summary:SetPoint("RIGHT", window, "RIGHT", -14, 0)
     window.summary:SetWordWrap(false)
     window.note = W.CreateLabel(window, "GameFontHighlightSmall", "", "LEFT")
-    window.note:SetPoint("TOPLEFT", 14, -(top + 50))
+    window.note:SetPoint("TOPLEFT", 14, -(top + 76))
 
     -- List inset.
     local inset = W.CreateInset(window)
@@ -529,8 +535,8 @@ local function createWindow()
     window.inset = inset
     list = createList(inset)
 
-    window.tabs = W.CreateTabs(window, { "This Session", "All Time" }, function(index)
-        setViewMode(index == 1 and "session" or "alltime")
+    window.tabs = W.CreateTabs(window, { "This Session", "Last Hour", "This Zone", "All Time" }, function(index)
+        setViewMode(({ "session", "hour", "zone", "alltime" })[index])
     end, 8, -(top - 2))
 
     window:SetScript("OnShow", function()
