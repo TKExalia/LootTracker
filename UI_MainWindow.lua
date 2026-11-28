@@ -485,11 +485,12 @@ local function createWindow()
     end
     restorePosition(window, "window", DEFAULT_WIDTH, DEFAULT_HEIGHT)
     local top = W.ContentTop()
-    local listTop = top + 96
+    local tabOffset = W.IsModern() and 26 or 0
+    local listTop = top + 70 + tabOffset
 
     -- Toolbar (right-aligned icon buttons).
     local toolbar = CreateFrame("Frame", nil, window)
-    toolbar:SetPoint("TOPRIGHT", -8, -(top + 26))
+    toolbar:SetPoint("TOPRIGHT", -8, -(top + tabOffset))
     toolbar:SetSize(144, 22)
     local x = 0
     local function tool(texture, tooltip, onClick)
@@ -522,11 +523,11 @@ local function createWindow()
     end)
     window.restartButton:SetPoint("RIGHT", toolbar, "LEFT", -8, 0)
     window.summary = W.CreateLabel(window, "GameFontHighlight", "", "LEFT")
-    window.summary:SetPoint("TOPLEFT", 14, -(top + 56))
+    window.summary:SetPoint("TOPLEFT", 14, -(top + 30 + tabOffset))
     window.summary:SetPoint("RIGHT", window, "RIGHT", -14, 0)
     window.summary:SetWordWrap(false)
     window.note = W.CreateLabel(window, "GameFontHighlightSmall", "", "LEFT")
-    window.note:SetPoint("TOPLEFT", 14, -(top + 76))
+    window.note:SetPoint("TOPLEFT", 14, -(top + 50 + tabOffset))
 
     -- List inset.
     local inset = W.CreateInset(window)
