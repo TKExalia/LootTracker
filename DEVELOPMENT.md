@@ -6,8 +6,8 @@ Baseline: v0.4.4, tested in WoW Forever. Repository root is the installed addon 
 - Fishing attribution regression: opening a trunk during a fishing cast was followed by a catch attributed to Other Loot. Investigate state reset; logs show fishing GameObject ID 35591. Verify before relying on it.
 - Two identical nonstackable trunks caught simultaneously produced two ambiguous GUID candidates. Resolve only when evidence establishes the same source and matching quantities; never guess across sources.
 - Replace Fishing coin icon with the standard fishing profession icon.
-- Fish Rack: Camper's Lure was attributed to Other Loot; await diagnostic log.
-- Pool detection: compare pool and open-water logs. No mouseover dependency or inference from catch contents. Omit distinction if no reliable API.
+- Fishing Rack: verified GameObject ID 612090, Camper's Lure x5 attributed to nil. Attribute by object ID, not item or cast timing.
+- Pool detection: pool and open-water logs both expose GameObject ID 35591 in Tanaris. No reliable distinction in captured events. Keep unified Fishing; no mouseover or catch inference.
 
 ## Verified in game
 - Fishing, named containers, disenchanting attribution.
