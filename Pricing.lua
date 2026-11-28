@@ -125,8 +125,13 @@ function Pricing.Explain(itemKey, link)
     return rows
 end
 
-LL.RegisterEvent("ITEM_DATA_LOAD_RESULT", function()
-    Pricing.Flush()
+LL.RegisterEvent("ITEM_DATA_LOAD_RESULT", function(_, itemID)
+    itemID = LL.Plain(itemID)
+    if not itemID then return end
+    for key in pairs(memo) do
+        if Items.SplitKey(key) == itemID then memo[key] = nil end
+    end
+    LL.Fire("PRICES_CHANGED")
 end)
 
 LL.RegisterEvent("PLAYER_LOGIN", function()
