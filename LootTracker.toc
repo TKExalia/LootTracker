@@ -1,0 +1,29 @@
+## Interface: 16001
+## Title: LootTracker
+## Notes: Tracks every corpse you loot, values the drops, and reports your gold per hour with a persistent per-mob loot history.
+## Author: Daylight
+## Version: 0.4.4
+## IconTexture: Interface\Icons\INV_Misc_Coin_02
+## OptionalDeps: Auctionator, Auctioneer
+## SavedVariables: ForeverLedgerDB
+## SavedVariablesPerCharacter: ForeverLedgerCharDB
+## AddonCompartmentFunc: ForeverLedger_OnCompartmentClick
+## AddonCompartmentFuncOnEnter: ForeverLedger_OnCompartmentEnter
+## AddonCompartmentFuncOnLeave: ForeverLedger_OnCompartmentLeave
+
+Core.lua
+Items.lua
+Guid.lua
+Session.lua
+Ledger.lua
+Tracker.lua
+Pricing.lua
+Pricing_Auctionator.lua
+Pricing_Auctioneer.lua
+Report.lua
+Widgets.lua
+UI_MainWindow.lua
+UI_Settings.lua
+UI_History.lua
+UI_Minimap.lua
+Commands.lua

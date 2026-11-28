@@ -1,0 +1,708 @@
+-- Tracker: the event engine.
+--
+-- A loot window is snapshotted the moment it is ready: every slot with its
+-- link/quantity and, from GetLootSourceInfo, the corpse it came from. A
+-- kill is a corpse you opened. Slots that get cleared go into short-lived
+-- pending queues; the chat receipts that arrive after the window closes
+-- ("You receive loot: ...", "You loot 16 Copper") pop those queues, which
+-- is what ties each pickup to its mob. Crediting the chat amount rather
+-- than the slot amount makes party splits come out right by itself.
+
+local _, LL = ...
+
+local Tracker = {}
+LL.Tracker = Tracker
+
+local Items, Guid, Ledger = LL.Items, LL.Guid, LL.Ledger
+
+local CORPSE_TTL = 600      -- seconds a corpse GUID stays deduped
+local PENDING_TTL = 15      -- seconds a cleared slot waits for its receipt
+local ROLL_FALLBACK = 0   -- seconds a roll win may trail the corpse it came from
+local MOUSEOVER_THROTTLE = 0.25
+
+local state = {
+    snapshot = nil,
+    pendingItems = {},
+    pendingCoin = {},
+    recentCorpses = {},
+    lastCorpse = nil,
+}
+Tracker._state = state
+
+local tracing = false
+local lines = {}
+local debugFrame, debugEdit, debugStatus, recordButton
+local debugDirty = false
+local function updateStatus()
+    if debugStatus then debugStatus:SetText(tracing and "Recording" or "Stopped") end
+    if recordButton then recordButton:SetText(tracing and "Stop Recording" or "Start Recording") end
+end
+function Tracker.ShowDebug()
+    if not debugFrame then
+        local f = CreateFrame("Frame", "ForeverLedgerDebugFrame", UIParent, "BasicFrameTemplateWithInset")
+        local saved = LL.DB.settings.debugWindow or {}
+        f:SetSize(math.max(620, saved.w or 700), math.max(220, saved.h or 440)); f:SetPoint(saved.point or "CENTER", UIParent, saved.rel or "CENTER", saved.x or 0, saved.y or 0); f:SetClampedToScreen(true); f:SetFrameStrata("DIALOG"); f:EnableMouse(true); f:SetMovable(true); f:RegisterForDrag("LeftButton"); f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
+        local function saveGeometry()
+            local point, _, rel, x, y = f:GetPoint()
+            LL.DB.settings.debugWindow = {point=point, rel=rel, x=x, y=y, w=f:GetWidth(), h=f:GetHeight()}
+        end
+        f:SetScript("OnDragStop", function() f:StopMovingOrSizing(); saveGeometry() end)
+        local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); title:SetPoint("TOP", 0, -6); title:SetText("LootTracker debug")
+        local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate"); scroll:SetPoint("TOPLEFT", 12, -32); scroll:SetPoint("BOTTOMRIGHT", -30, 48)
+        local edit = CreateFrame("EditBox", nil, scroll); edit:SetMultiLine(true); edit:SetFontObject(ChatFontNormal); edit:SetWidth(f:GetWidth()-42); edit:SetAutoFocus(false); scroll:SetScrollChild(edit); debugEdit = edit
+        local function button(label, x, fn) local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate"); b:SetSize(110, 24); b:SetPoint("BOTTOMLEFT", x, 12); b:SetText(label); b:SetScript("OnClick", fn); return b end
+        button("Select All", 12, function() edit:SetText(table.concat(lines, "\n")); edit:SetFocus(); edit:HighlightText() end)
+        button("Clear", 130, function() lines = {}; edit:SetText("") end)
+        button("Refresh", 248, function() edit:SetText(table.concat(lines, "\n")) end)
+        recordButton = button("Start Recording", 366, function() Tracker.SetTracing(not tracing) end); recordButton:SetWidth(145)
+        debugStatus = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); debugStatus:SetPoint("BOTTOMRIGHT", -15, 18)
+        f:SetScript("OnUpdate", function()
+            if debugDirty and not edit:HasFocus() then edit:SetText(table.concat(lines, "\n")); debugDirty = false end
+        end)
+        local grip = LL.Widgets.AddResizeGrip(f, 620, 220, saveGeometry)
+        local startX, startY, startW, startH
+        local function stopResize()
+            grip:SetScript("OnUpdate", nil)
+            saveGeometry()
+        end
+        grip:SetScript("OnMouseDown", function(_, button)
+            if button ~= "LeftButton" then return end
+            local scale = f:GetEffectiveScale()
+            startX, startY = GetCursorPosition()
+            startW, startH = f:GetWidth(), f:GetHeight()
+            local left, top = f:GetLeft(), f:GetTop()
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+            grip:SetScript("OnUpdate", function()
+                if not IsMouseButtonDown("LeftButton") then stopResize(); return end
+                local x, y = GetCursorPosition()
+                f:SetSize(math.max(620, startW + (x-startX)/scale), math.max(220, startH - (y-startY)/scale))
+            end)
+        end)
+        grip:SetScript("OnMouseUp", stopResize)
+        f:HookScript("OnHide", stopResize)
+        f:HookScript("OnSizeChanged", function() edit:SetWidth(math.max(100, f:GetWidth()-42)) end)
+        debugFrame = f
+    end
+    debugEdit:SetText(table.concat(lines, "\n")); debugFrame:Show(); updateStatus()
+end
+function Tracker.SetTracing(on) tracing = on and true or false; updateStatus() end
+function Tracker.IsTracing() return tracing end
+
+local function trace(fmt, ...)
+    if tracing then
+        lines[#lines+1] = date("%H:%M:%S") .. " " .. string.format(fmt, ...)
+        debugDirty = true
+        if #lines > 2000 then table.remove(lines, 1) end
+    end
+end
+
+-- ---------------------------------------------------------------------
+-- Chat patterns, compiled from the client's own format strings so the
+-- engine works in any locale.
+-- ---------------------------------------------------------------------
+
+local function escape(s)
+    return (string.gsub(s, "[%(%)%.%%%+%-%*%?%[%]%^%$]", "%%%0"))
+end
+
+-- "%s" captures lazily, "%d" captures digits. Anchored both ends.
+local function patternFromFormat(fmt)
+    local p = escape(fmt)
+    p = string.gsub(p, "%%%%s", "(.-)")
+    p = string.gsub(p, "%%%%d", "(%%d+)")
+    return "^" .. p .. "$"
+end
+
+-- Each entry: which global string, what it means, and which capture
+-- (counting only %s/%d in order) holds the quantity / player name.
+local LOOT_FORMATS = {
+    { global = "LOOT_ITEM_SELF_MULTIPLE",         kind = "own",   qty = 2 },
+    { global = "LOOT_ITEM_SELF",                  kind = "own" },
+    { global = "LOOT_ROLL_YOU_WON_NO_SPAM_NEED",  kind = "own",   roll = true },
+    { global = "LOOT_ROLL_YOU_WON_NO_SPAM_GREED", kind = "own",   roll = true },
+    { global = "LOOT_ROLL_YOU_WON",               kind = "own",   roll = true },
+    { global = "LOOT_ITEM_MULTIPLE",              kind = "other", player = 1, qty = 3 },
+    { global = "LOOT_ITEM",                       kind = "other", player = 1 },
+    { global = "LOOT_ROLL_WON_NO_SPAM_NEED",      kind = "other", player = 2, roll = true },
+    { global = "LOOT_ROLL_WON_NO_SPAM_GREED",     kind = "other", player = 2, roll = true },
+    { global = "LOOT_ROLL_WON",                   kind = "other", player = 2, roll = true },
+}
+
+local MONEY_FORMATS = { "YOU_LOOT_MONEY_GUILD", "LOOT_MONEY_SPLIT_GUILD", "YOU_LOOT_MONEY", "LOOT_MONEY_SPLIT" }
+local SPLIT_FORMATS = { LOOT_MONEY_SPLIT_GUILD = true, LOOT_MONEY_SPLIT = true }
+local AMOUNT_FORMATS = { GOLD_AMOUNT = 10000, SILVER_AMOUNT = 100, COPPER_AMOUNT = 1 }
+
+local lootPatterns = {}
+local moneyPatterns = {}
+local amountPatterns = {}
+
+function Tracker.CompilePatterns()
+    lootPatterns = {}
+    for _, def in ipairs(LOOT_FORMATS) do
+        local fmt = _G[def.global]
+        if type(fmt) == "string" then
+            lootPatterns[#lootPatterns + 1] = {
+                pattern = patternFromFormat(fmt), kind = def.kind, qty = def.qty, player = def.player, roll = def.roll,
+            }
+        end
+    end
+    moneyPatterns = {}
+    for _, name in ipairs(MONEY_FORMATS) do
+        local fmt = _G[name]
+        if type(fmt) == "string" then
+            moneyPatterns[#moneyPatterns + 1] = { pattern = patternFromFormat(fmt), split = SPLIT_FORMATS[name] or false }
+        end
+    end
+    amountPatterns = {}
+    for name, mult in pairs(AMOUNT_FORMATS) do
+        local fmt = _G[name]
+        if type(fmt) == "string" then
+            -- Unanchored: several amounts sit in one string.
+            local p = escape(fmt)
+            p = string.gsub(p, "%%%%d", "(%%d+)")
+            amountPatterns[#amountPatterns + 1] = { pattern = p, mult = mult }
+        end
+    end
+end
+
+-- Returns kind ("own"/"other"), link, quantity, playerName, isRoll - or nil
+-- for anything that is not a loot receipt.
+function Tracker.ClassifyLootMessage(text)
+    text = LL.Plain(text)
+    if type(text) ~= "string" then return nil end
+    for _, entry in ipairs(lootPatterns) do
+        local captures = { string.match(text, entry.pattern) }
+        if captures[1] then
+            local _, _, _, link = Items.ParseLink(text)
+            if not link then return nil end
+            local qty = entry.qty and tonumber(captures[entry.qty]) or 1
+            local player = entry.player and captures[entry.player] or nil
+            return entry.kind, link, qty, player, entry.roll or false
+        end
+    end
+    local receipt = string.match(text, "^You receive item: (.+)$")
+    if receipt then
+        local _, _, _, link = Items.ParseLink(receipt)
+        if link then
+            local tail = string.sub(receipt, #link + 1)
+            local qty = tonumber(string.match(tail, "^x(%d+)%.?$"))
+            if qty or tail == "" or tail == "." then return "pendingOwn", link, qty or 1 end
+        end
+    end
+    return nil
+end
+
+-- Copper looted by the player, or nil when the message is not about the
+-- player's own loot.
+function Tracker.ParseMoneyMessage(text)
+    text = LL.Plain(text)
+    if type(text) ~= "string" then return nil end
+    local moneyText, split
+    for _, entry in ipairs(moneyPatterns) do
+        moneyText = string.match(text, entry.pattern)
+        if moneyText then
+            split = entry.split
+            break
+        end
+    end
+    if not moneyText then return nil end
+    local copper = Tracker.ParseAmount(moneyText)
+    if not copper then return nil end
+    return copper, split
+end
+
+-- Sums every gold/silver/copper amount found in a money string.
+function Tracker.ParseAmount(moneyText)
+    local total, found = 0, false
+    for _, entry in ipairs(amountPatterns) do
+        local n = string.match(moneyText, entry.pattern)
+        if n then
+            total = total + tonumber(n) * entry.mult
+            found = true
+        end
+    end
+    if not found then return nil end
+    return total
+end
+
+-- ---------------------------------------------------------------------
+-- Pending queues
+-- ---------------------------------------------------------------------
+
+local function purge(list, now)
+    local i = 1
+    while i <= #list do
+        if now - list[i].t > PENDING_TTL then
+            table.remove(list, i)
+        else
+            i = i + 1
+        end
+    end
+end
+
+-- Oldest matching entry, confirmed (slot seen cleared) before tentative
+-- (slot still full when the window closed).
+local function popItem(itemKey, now)
+    purge(state.pendingItems, now)
+    local fallback
+    for i, entry in ipairs(state.pendingItems) do
+        if entry.itemKey == itemKey then
+            if not entry.tentative then
+                table.remove(state.pendingItems, i)
+                return entry
+            end
+            fallback = fallback or i
+        end
+    end
+    if fallback then return table.remove(state.pendingItems, fallback) end
+    return nil
+end
+
+-- Exact amount first (solo loot), then oldest confirmed, then oldest.
+local function popCoin(copper, now)
+    purge(state.pendingCoin, now)
+    local list = state.pendingCoin
+    for i, entry in ipairs(list) do
+        if entry.copper == copper then return table.remove(list, i) end
+    end
+    for i, entry in ipairs(list) do
+        if not entry.tentative then return table.remove(list, i) end
+    end
+    return table.remove(list, 1)
+end
+
+local function purgeCorpses(now)
+    for guid, t in pairs(state.recentCorpses) do
+        if now - t > CORPSE_TTL then state.recentCorpses[guid] = nil end
+    end
+end
+
+-- ---------------------------------------------------------------------
+-- Loot window
+-- ---------------------------------------------------------------------
+
+local function readSlot(slot, now, newCorpses)
+    local kind = LL.Plain(GetLootSlotType(slot))
+    local icon, name, qty, currencyID, quality = GetLootSlotInfo(slot)
+    name = LL.Plain(name)
+    qty = LL.Plain(qty)
+    quality = LL.Plain(quality)
+    local s = { slot = slot, cleared = false, name = name, quality = quality }
+
+    if kind == 2 then
+        s.kind = "coin"
+    elseif kind == 1 then
+        s.kind = "item"
+        local link = LL.Plain(GetLootSlotLink(slot))
+        local itemID, suffixID, linkName = Items.ParseLink(link)
+        if itemID then
+            s.link = link
+            s.itemKey = Items.Key(itemID, suffixID)
+            s.name = linkName or name
+        end
+        s.qty = (type(qty) == "number" and qty > 0) and qty or 1
+    else
+        s.kind = "other"
+    end
+
+    local sources = { GetLootSourceInfo(slot) }
+    if tracing then for i = 1, #sources do trace("source %d: %s", i, tostring(LL.Plain(sources[i]))) end end
+    local primaryGuid = LL.Plain(sources[1])
+    local primaryQty = LL.Plain(sources[2])
+    local npcID = Guid.NpcID(primaryGuid)
+    if npcID then
+        s.guid = primaryGuid
+        s.npcID = npcID
+    end
+    if type(primaryGuid) == "string" and primaryGuid:match("^Item%-") then
+        local used = state.usedItem
+        if used and now - used.t < 15 and used.guid == primaryGuid then
+            s.npcID = used.disenchant and -2 or (used.id and -1000 - used.id)
+            if s.npcID then
+                if not used.consumptionChecked then
+                    used.consumptionChecked = true
+                    Ledger.RecordAction(s.npcID, used.disenchant and "Disenchanting" or used.name or ("Container " .. used.id))
+                    trace("consumed GUID %s matched=%s", primaryGuid, tostring(Ledger.Consume(primaryGuid)))
+                end
+                LL.DB.npcNames[s.npcID] = used.disenchant and "Disenchanting" or used.name or ("Container " .. used.id)
+            end
+        end
+    end
+    if s.kind == "coin" then
+        s.copper = tonumber(primaryQty) or (type(name) == "string" and Tracker.ParseAmount(name)) or 0
+    end
+
+    for i = 1, #sources, 2 do
+        local guid = LL.Plain(sources[i])
+        local id = Guid.NpcID(guid)
+        if id and not state.recentCorpses[guid] then
+            state.recentCorpses[guid] = now
+            newCorpses[#newCorpses + 1] = { guid = guid, npcID = id }
+        end
+    end
+    return s
+end
+
+local function bagSnapshot()
+    if not (C_Container and C_Container.GetContainerNumSlots and C_Item and C_Item.GetItemGUID and ItemLocation) then return nil end
+    local ok, result, reason = pcall(function()
+        local out = {}
+        for bag = 0, (NUM_BAG_SLOTS or 4) do
+            for slot = 1, C_Container.GetContainerNumSlots(bag) do
+                local info = LL.PlainTable(C_Container.GetContainerItemInfo(bag, slot))
+                if info and LL.Plain(info.itemID) then
+                    local guid = LL.Plain(C_Item.GetItemGUID(ItemLocation:CreateFromBagAndSlot(bag, slot)))
+                    local id, suffix = Items.ParseLink(LL.Plain(info.hyperlink))
+                    if not guid or not id then return nil, "missing GUID or link at " .. bag .. ":" .. slot end
+                    out[guid] = {key = Items.Key(id, suffix), count = LL.Plain(info.stackCount)}
+                end
+            end
+        end
+        return out
+    end)
+    if not ok or not result then trace("bag snapshot failed: %s", tostring(ok and reason or result)) end
+    return ok and result or nil
+end
+
+local function matchNewGuid(key, qty, before, after)
+    if qty ~= 1 or not before then return nil end
+    after = after or bagSnapshot()
+    if not after then return nil end
+    local found
+    for guid, item in pairs(after) do
+        if not before[guid] and item.key == key and item.count == 1 then
+            if found then trace("GUID ambiguous for %s", key); return nil end
+            found = guid
+        end
+    end
+    if found then before[found] = after[found] end
+    return found
+end
+
+function Tracker.ResolvePendingGuids(reason)
+    local pending = state.guidPending
+    if not pending or #pending == 0 then return end
+    local after = bagSnapshot()
+    local now = LL.Clock()
+    for i = #pending, 1, -1 do
+        local p = pending[i]
+        if p.before ~= state.bagBefore or now > p.expires then
+            trace("GUID expired %s", p.key); table.remove(pending, i)
+        elseif after then
+            local guid = matchNewGuid(p.key, 1, p.before, after)
+            if guid then
+                Ledger.AttachGuid(p.npcID, p.key, guid, p.all, p.session)
+                trace("GUID resolved %s via %s: %s", p.key, reason, guid)
+                table.remove(pending, i)
+            else
+                for candidate, item in pairs(after) do
+                    if item.key == p.key and item.count == 1 then trace("GUID candidate %s %s count=%s baseline=%s", p.key, candidate, tostring(item.count), tostring(p.before[candidate] ~= nil)) end
+                end
+            end
+        end
+    end
+end
+
+function Tracker.OnLootReady()
+    if state.snapshot then return end
+    if not LL.DB then return end
+    local num = LL.Plain(GetNumLootItems())
+    if type(num) ~= "number" then return end
+    local now = LL.Clock()
+    purgeCorpses(now)
+
+    Tracker.ResolvePendingGuids("next window")
+    state.bagBefore = bagSnapshot()
+    state.bagBeforeAt = now
+    trace("bag baseline: %s", state.bagBefore and "captured" or "unavailable")
+    local snap = { openedAt = now, slots = {} }
+    local newCorpses = {}
+    for slot = 1, num do
+        local s = readSlot(slot, now, newCorpses)
+        snap.slots[slot] = s
+        if s.npcID and s.npcID > 0 then
+            state.lastCorpse = { npcID = s.npcID, guid = s.guid, t = now }
+        end
+    end
+    state.snapshot = snap
+    if state.fishingAt and now - state.fishingAt < 40 and #newCorpses == 0 then
+        local fishing = false
+        for _, slot in ipairs(snap.slots) do
+            if not slot.npcID then slot.npcID = -1; fishing = true end
+        end
+        if fishing then
+            Ledger.RecordAction(-1, "Fishing")
+            if tracing then
+                local zone = GetRealZoneText and LL.Plain(GetRealZoneText())
+                trace("fishing context: zone=%s", tostring(zone))
+                for _, slot in ipairs(snap.slots) do
+                    local sources = { GetLootSourceInfo(slot.slot) }
+                    for i = 1, #sources, 2 do
+                        local kind, id = Guid.Parse(sources[i])
+                        trace("fishing source: kind=%s id=%s", tostring(kind), tostring(id))
+                    end
+                end
+            end
+        end
+        state.fishingAt = nil
+    end
+
+    for _, corpse in ipairs(newCorpses) do
+        local name = Guid.ResolveName(corpse.guid, corpse.npcID)
+        Ledger.RecordKill(corpse.npcID, name)
+        trace("kill: %s (#%d) %s", tostring(name), corpse.npcID, corpse.guid)
+    end
+    trace("loot window: %d slot(s), %d new corpse(s)", num, #newCorpses)
+    for _, s in ipairs(snap.slots) do
+        trace("  slot %d %s %s x%s from #%s", s.slot, s.kind, tostring(s.name), tostring(s.qty or s.copper), tostring(s.npcID))
+    end
+end
+
+local function queueSlot(s, now, tentative)
+    if s.kind == "item" and s.itemKey then
+        table.insert(state.pendingItems, { itemKey = s.itemKey, qty = s.qty, npcID = s.npcID, t = now, tentative = tentative })
+        trace("pending item%s: %s x%d (#%s)", tentative and " (tentative)" or "", s.name or s.itemKey, s.qty or 1, tostring(s.npcID))
+    elseif s.kind == "coin" and (s.copper or 0) > 0 then
+        table.insert(state.pendingCoin, { copper = s.copper, npcID = s.npcID, t = now, tentative = tentative })
+        trace("pending coin%s: %d (#%s)", tentative and " (tentative)" or "", s.copper, tostring(s.npcID))
+    end
+end
+
+function Tracker.OnSlotCleared(slot)
+    slot = LL.Plain(slot)
+    local snap = state.snapshot
+    local s = snap and type(slot) == "number" and snap.slots[slot]
+    if not s or s.cleared then return end
+    s.cleared = true
+    queueSlot(s, LL.Clock(), false)
+end
+
+-- The client sometimes closes an auto-looted window without reporting any
+-- slot as cleared. Whatever was still in it is queued tentatively so the
+-- receipts that follow can still find their corpse; unused entries expire.
+function Tracker.OnLootClosed()
+    local snap = state.snapshot
+    state.snapshot = nil
+    if not snap then return end
+    local now = LL.Clock()
+    for _, s in ipairs(snap.slots) do
+        if not s.cleared then
+            s.cleared = true
+            queueSlot(s, now, true)
+        end
+    end
+end
+
+-- ---------------------------------------------------------------------
+-- Chat receipts
+-- ---------------------------------------------------------------------
+
+-- Group members: the client targets whatever you loot, so a member's
+-- target at the moment their receipt arrives is the corpse it came from.
+local function groupUnits()
+    if IsInRaid and IsInRaid() then
+        local n = GetNumGroupMembers and GetNumGroupMembers() or 40
+        local units = {}
+        for i = 1, n do units[#units + 1] = "raid" .. i end
+        return units
+    elseif IsInGroup and IsInGroup() then
+        return { "party1", "party2", "party3", "party4" }
+    end
+    return {}
+end
+
+local function baseName(name)
+    if type(name) ~= "string" then return nil end
+    return string.match(name, "^([^%-]+)") or name
+end
+
+-- Returns npcID, guid of a dead creature a group member is targeting.
+-- With playerName only that member is considered.
+function Tracker.GuessCorpseFromGroup(playerName)
+    local wanted = baseName(playerName)
+    for _, unit in ipairs(groupUnits()) do
+        local name = baseName(LL.Plain(UnitName(unit)))
+        if name and (not wanted or name == wanted) then
+            local target = unit .. "target"
+            local guid = LL.Plain(UnitGUID(target))
+            local npcID = Guid.NpcID(guid)
+            if npcID and LL.Plain(UnitIsDead(target)) == true then
+                return npcID, guid
+            end
+        end
+    end
+    return nil
+end
+
+local function recentCorpse(now, window)
+    local last = state.lastCorpse
+    if last and (now - last.t) <= window then return last.npcID end
+    return nil
+end
+
+local function rollZone()
+    local zone = GetRealZoneText and LL.Plain(GetRealZoneText())
+    if type(zone) ~= "string" or zone == "" then return nil end
+    LL.DB.rollZones = LL.DB.rollZones or {}
+    local id = LL.DB.rollZones[zone]
+    if not id then
+        local nextID = -1000000000
+        for _, existing in pairs(LL.DB.rollZones) do if existing <= nextID then nextID = existing - 1 end end
+        id = nextID
+        LL.DB.rollZones[zone] = id
+    end
+    LL.DB.npcNames[id] = zone .. " (Group Loot)"
+    return id
+end
+
+local function attribute(itemKey, isRoll, now, kind, playerName)
+    local pending = popItem(itemKey, now)
+    if pending and pending.npcID then return pending.npcID, "window" end
+    if isRoll then
+        local zoneID = rollZone()
+        if zoneID then return zoneID, "roll zone" end
+    end
+    if pending then return pending.npcID, "window" end
+    if kind == "other" then
+        local npcID, guid = Tracker.GuessCorpseFromGroup(playerName)
+        if npcID then
+            if guid then
+                Guid.ResolveName(guid, npcID)
+                state.lastCorpse = { npcID = npcID, guid = guid, t = now }
+            end
+            return npcID, "looter target"
+        end
+    end
+    
+    return nil, "none"
+end
+
+function Tracker.OnChatLoot(text, playerName)
+    local kind, link, qty, player, isRoll = Tracker.ClassifyLootMessage(text)
+    if not kind then trace("unmatched loot receipt: %s", tostring(LL.Plain(text))); return end
+    local itemID, suffixID, name = Items.ParseLink(link)
+    if not itemID then return end
+    local itemKey = Items.Key(itemID, suffixID)
+    if Ledger.IsFiltered(itemKey) then
+        trace("ignored filtered item %s", name or itemKey)
+        return
+    end
+    local now = LL.Clock()
+    local npcID, how
+    if kind == "pendingOwn" then
+        local pending = popItem(itemKey, now)
+        if not pending then trace("unmatched item receipt: %s", tostring(LL.Plain(text))); return end
+        npcID, how, kind = pending.npcID, "window", "own"
+    else
+        npcID, how = attribute(itemKey, isRoll, now, kind, player or playerName)
+    end
+    if kind == "own" then
+        local before = how == "window" and now - (state.bagBeforeAt or 0) < 15 and state.bagBefore or nil
+        local guid = matchNewGuid(itemKey, qty, before)
+        Ledger.RecordItem(npcID, itemKey, name, link, qty, guid)
+        if not guid and before and qty == 1 then
+            local all, session = Ledger.ItemEntries(npcID, itemKey)
+            state.guidPending = state.guidPending or {}
+            local pending = {key=itemKey, npcID=npcID, before=before, all=all, session=session, expires=now+2}
+            table.insert(state.guidPending, pending)
+            if C_Timer and C_Timer.After then
+                for _, delay in ipairs({0.2, 0.5, 1, 2}) do
+                    C_Timer.After(delay, function() Tracker.ResolvePendingGuids("timer") end)
+                end
+            end
+        end
+        trace("tracked item GUID: %s", tostring(guid))
+        if npcID == -1 then Ledger.SetName(-1, "Fishing") end
+        trace("you: %s x%d -> #%s (%s)", name or itemKey, qty, tostring(npcID), how)
+    else
+        Ledger.RecordUnclaimed(npcID, itemKey, name, link, qty)
+        trace("%s: %s x%d -> #%s (%s)", tostring(player), name or itemKey, qty, tostring(npcID), how)
+    end
+end
+
+local COIN_GROUP_FALLBACK = 120
+
+function Tracker.OnChatMoney(text)
+    local copper, isSplit = Tracker.ParseMoneyMessage(text)
+    if not copper or copper <= 0 then return end
+    local now = LL.Clock()
+    local pending = popCoin(copper, now)
+    local npcID, how = pending and pending.npcID or nil, "window"
+    if not npcID and isSplit then
+        npcID = Tracker.GuessCorpseFromGroup(nil)
+        how = "group member target"
+        if not npcID then
+            npcID = recentCorpse(now, COIN_GROUP_FALLBACK)
+            how = "recent corpse"
+        end
+    end
+    Ledger.RecordCoin(npcID, copper)
+    trace("coin: %d -> #%s (%s)", copper, tostring(npcID), npcID and how or "none")
+end
+
+-- ---------------------------------------------------------------------
+-- Wiring
+-- ---------------------------------------------------------------------
+
+Tracker.CompilePatterns()
+
+LL.RegisterEvent("LOOT_READY", function() trace("event LOOT_READY"); Tracker.OnLootReady() end)
+LL.RegisterEvent("LOOT_OPENED", function() trace("event LOOT_OPENED"); Tracker.OnLootReady() end)
+LL.RegisterEvent("LOOT_SLOT_CLEARED", function(_, slot) trace("event LOOT_SLOT_CLEARED %s", tostring(LL.Plain(slot))); Tracker.OnSlotCleared(slot) end)
+LL.RegisterEvent("LOOT_CLOSED", function() trace("event LOOT_CLOSED"); Tracker.OnLootClosed() end)
+LL.RegisterEvent("CHAT_MSG_LOOT", function(_, text, playerName) trace("event CHAT_MSG_LOOT: %s", tostring(LL.Plain(text))); Tracker.OnChatLoot(text, playerName) end)
+LL.RegisterEvent("CHAT_MSG_MONEY", function(_, text) Tracker.OnChatMoney(text) end)
+
+LL.RegisterEvent("PLAYER_TARGET_CHANGED", function() Guid.LearnUnit("target") end)
+
+local lastMouseover = 0
+LL.RegisterEvent("UPDATE_MOUSEOVER_UNIT", function()
+    local now = LL.Clock()
+    if now - lastMouseover < MOUSEOVER_THROTTLE then return end
+    lastMouseover = now
+    Guid.LearnUnit("mouseover")
+end)
+
+-- Global strings can be replaced by localisation addons that load after us.
+LL.RegisterEvent("PLAYER_LOGIN", function() Tracker.CompilePatterns() end)
+
+-- Optional events vary by client. Keep unsupported registrations isolated.
+local function optional(event, fn) pcall(LL.RegisterEvent, event, fn) end
+optional("BAG_UPDATE_DELAYED", function() Tracker.ResolvePendingGuids("BAG_UPDATE_DELAYED") end)
+for _, event in ipairs({"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP"}) do
+    optional(event, function(ev, unit, cast, spell)
+        if LL.Plain(unit) ~= "player" then return end
+        spell = LL.Plain(spell)
+        local name = C_Spell and C_Spell.GetSpellName and LL.Plain(C_Spell.GetSpellName(spell))
+        trace("%s spell=%s name=%s", ev, tostring(spell), tostring(name))
+        if ev ~= "UNIT_SPELLCAST_CHANNEL_STOP" then
+            if spell == 13262 and state.usedItem and LL.Clock() - state.usedItem.t < 15 then state.usedItem.disenchant = true end
+            if spell == 7620 or spell == 131474 or name == "Fishing" then state.fishingAt = LL.Clock()
+            elseif ev == "UNIT_SPELLCAST_START" or ev == "UNIT_SPELLCAST_CHANNEL_START" then state.fishingAt = nil end
+        end
+    end)
+end
+-- Combat log registration is blocked by this client; retain corpse-based counting.
+for _, event in ipairs({"START_LOOT_ROLL", "CANCEL_LOOT_ROLL", "LOOT_ROLLS_COMPLETE", "LOOT_HISTORY_ROLL_COMPLETE", "ITEM_PUSH"}) do
+    optional(event, function(ev, ...) local args = {...}; local out = {}; for i = 1, #args do out[i] = tostring(LL.Plain(args[i])) end; trace("%s %s", ev, table.concat(out, " | ")) end)
+end
+if hooksecurefunc and C_Container and C_Container.UseContainerItem then
+    hooksecurefunc(C_Container, "UseContainerItem", function(bag, slot)
+        bag, slot = LL.Plain(bag), LL.Plain(slot)
+        if type(bag) ~= "number" or type(slot) ~= "number" then return end
+        local ok, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
+        info = ok and LL.PlainTable(info) or nil
+        local id = info and LL.Plain(info.itemID)
+        local link = info and LL.Plain(info.hyperlink)
+        local guid
+        if ItemLocation and C_Item and C_Item.GetItemGUID then
+            local success, value = pcall(function() return C_Item.GetItemGUID(ItemLocation:CreateFromBagAndSlot(bag, slot)) end)
+            if success then guid = LL.Plain(value) end
+        end
+        local name = type(link) == "string" and link:match("%[(.-)%]") or nil
+        Tracker.ResolvePendingGuids("item use")
+        state.usedItem = {t = LL.Clock(), id = id, name = name, guid = guid}
+        trace("UseContainerItem bag=%s slot=%s id=%s name=%s guid=%s", tostring(bag), tostring(slot), tostring(id), tostring(name), tostring(guid))
+    end)
+end
