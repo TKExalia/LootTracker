@@ -583,6 +583,9 @@ function Widgets.CreatePortrait(parent, size)
     fallback:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     holder.fallback = fallback
 
+    local function ensureModel()
+        if holder.model or holder.modelAttempted then return end
+        holder.modelAttempted = true
     local ok, model = pcall(CreateFrame, "PlayerModel", nil, holder)
     if ok and model and model.SetCreature then
         model:SetPoint("TOPLEFT", 1, -1)
@@ -591,11 +594,15 @@ function Widgets.CreatePortrait(parent, size)
         if model.SetCamDistanceScale then model:SetCamDistanceScale(1) end
         model:EnableMouse(false)
         holder.model = model
+        model:Hide()
+    end
+
     end
 
     function holder:SetCreatureID(npcID)
         if self.npcID == npcID then return end
         self.npcID = npcID
+        if npcID then ensureModel() end
         if self.model and npcID then
             self.model:Show()
             self.fallback:Hide()
