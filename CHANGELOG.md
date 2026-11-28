@@ -1,5 +1,10 @@
 # LootTracker changelog
 
+## v0.4.11 — pending in-game verification
+- Render only visible rows in classic scroll lists; lazily create creature models.
+- Cache item icons and avoid global metadata invalidation on item loads.
+- Coalesce UI refreshes and remove kills/hr from the summary and compact strip.
+
 ## v0.4.10 — pending in-game verification
 - Restore compact header spacing in WoW style; reserve extra tab space only in modern style.
 
