@@ -53,6 +53,7 @@ local function refreshToggles()
     canvas.unclaimedCheck:SetChecked(settings().showUnclaimed ~= false)
     canvas.portraitCheck:SetChecked(settings().showPortraits ~= false)
     canvas.skinCheck:SetChecked(settings().skin == "blizzard")
+    canvas.characterCheck:SetChecked(settings().characterLifetime == true)
 end
 
 local function buildCanvas()
@@ -105,7 +106,14 @@ local function buildCanvas()
     canvas.skinCheck:SetPoint("TOPLEFT", canvas.portraitCheck, "BOTTOMLEFT", 0, -4)
 
     local filterTitle = W.CreateLabel(canvas, "GameFontNormal", "Filtered items", "LEFT")
-    filterTitle:SetPoint("TOPLEFT", canvas.skinCheck, "BOTTOMLEFT", 4, -16)
+    canvas.characterCheck = W.CreateCheckbox(canvas, "All Time: current character only",
+        "Off: account-wide history. On: this character’s loot recorded since the feature was installed.",
+        function(checked)
+            settings().characterLifetime = checked
+            LL.Fire("SETTINGS_CHANGED")
+        end)
+    canvas.characterCheck:SetPoint("TOPLEFT", canvas.skinCheck, "BOTTOMLEFT", 0, -4)
+    filterTitle:SetPoint("TOPLEFT", canvas.characterCheck, "BOTTOMLEFT", 4, -16)
     local filterDesc = W.CreateLabel(canvas, "GameFontHighlightSmall",
         "Right-click an item in the ledger to filter it. Filtered items are never tracked and are hidden from history.", "LEFT")
     filterDesc:SetPoint("TOPLEFT", filterTitle, "BOTTOMLEFT", 0, -4)
