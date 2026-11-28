@@ -302,11 +302,19 @@ local function createScrollFrameList(parent)
     local pools = { header = {}, row = {} }
 
     local obj = { scrollFrame = scrollFrame, child = child }
-    function obj:SetElements(elements)
+    local elements, offsets = {}, {}
+    local function render()
+        local top = scrollFrame:GetVerticalScroll()
+        local bottom = top + scrollFrame:GetHeight()
         local used = { header = 0, row = 0 }
-        local y = 0
-        child:SetWidth(scrollFrame:GetWidth())
-        for _, data in ipairs(elements) do
+        local lo, hi = 1, #elements
+        while lo <= hi do
+            local mid = math.floor((lo + hi) / 2)
+            if offsets[mid] + elements[mid].height <= top then lo = mid + 1 else hi = mid - 1 end
+        end
+        for i = lo, #elements do
+            local data, y = elements[i], offsets[i]
+            if y >= bottom then break end
             local pool = pools[data.kind]
             used[data.kind] = used[data.kind] + 1
             local frame = pool[used[data.kind]]
@@ -319,12 +327,26 @@ local function createScrollFrameList(parent)
             frame:SetPoint("TOPRIGHT", 0, -y)
             if data.kind == "header" then initHeader(frame, data) else initRow(frame, data) end
             frame:Show()
-            y = y + data.height
         end
         for kind, pool in pairs(pools) do
             for i = used[kind] + 1, #pool do pool[i]:Hide() end
         end
+    end
+    scrollFrame:HookScript("OnVerticalScroll", render)
+    scrollFrame:HookScript("OnSizeChanged", render)
+    function obj:SetElements(newElements)
+        elements, offsets = newElements, {}
+        local y = 0
+        for i, data in ipairs(elements) do
+            offsets[i] = y
+            y = y + data.height
+        end
+        child:SetWidth(scrollFrame:GetWidth())
         child:SetHeight(math.max(y, 1))
+        if scrollFrame:GetVerticalScroll() > math.max(0, y - scrollFrame:GetHeight()) then
+            scrollFrame:SetVerticalScroll(math.max(0, y - scrollFrame:GetHeight()))
+        end
+        render()
     end
     function obj:GetWidth() return self.scrollFrame:GetWidth() end
     return obj
@@ -350,9 +372,9 @@ end
 local function sessionSummary(report)
     local t = report.totals
     local seconds = LL.Ledger.ScopeSeconds(lastScope)
-    local gph, kph = rateText(t.total, t.kills, seconds)
-    return string.format("%s%s%s /hr%s%s kills/hr%s%s",
-        LL.FormatDuration(seconds), SEP, gph, SEP, kph, SEP, LL.FormatMoney(t.total))
+    local gph = rateText(t.total, t.kills, seconds)
+    return string.format("%s%s%s /hr%s%s",
+        LL.FormatDuration(seconds), SEP, gph, SEP, LL.FormatMoney(t.total))
 end
 
 local function allTimeSummary(report)
@@ -363,8 +385,8 @@ end
 local function stripText(report)
     local t = report.totals
     local seconds = LL.Session.GetActiveSeconds()
-    local gph, kph = rateText(t.total, t.kills, seconds)
-    return string.format("%s%s%s/hr%s%s kills/hr%s%s", LL.FormatDuration(seconds), SEP, gph, SEP, kph, SEP, LL.FormatMoney(t.total))
+    local gph = rateText(t.total, t.kills, seconds)
+    return string.format("%s%s%s/hr%s%s", LL.FormatDuration(seconds), SEP, gph, SEP, LL.FormatMoney(t.total))
 end
 
 local function updateSummary()
@@ -426,7 +448,7 @@ end
 function UI.Refresh()
     if refreshScheduled then return end
     refreshScheduled = true
-    C_Timer.After(0, doRefresh)
+    C_Timer.After(0.25, doRefresh)
 end
 
 local function startTicker()
