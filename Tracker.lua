@@ -727,7 +727,14 @@ for _, event in ipairs({"UNIT_HEALTH", "UNIT_FLAGS", "UNIT_DIED", "PLAYER_KILLIN
         if ev == "UNIT_HEALTH" or ev == "UNIT_FLAGS" then
             if unit ~= "target" then return end
             local ok, guid, dead = pcall(function() return LL.Plain(UnitGUID(unit)), LL.Plain(UnitIsDead(unit)) end)
-            if ok then trace("%s target=%s dead=%s", ev, tostring(guid), tostring(dead)) end
+            if ok then
+                local function probe(fn)
+                    if not fn then return "unavailable" end
+                    local success, value = pcall(function() return LL.Plain(fn(unit)) end)
+                    return success and tostring(value) or "blocked"
+                end
+                trace("%s target=%s dead=%s tapDenied=%s tapped=%s tappedByPlayer=%s tappedByAllThreat=%s", ev, tostring(guid), tostring(dead), probe(UnitIsTapDenied), probe(UnitIsTapped), probe(UnitIsTappedByPlayer), probe(UnitIsTappedByAllThreatList))
+            end
         else
             trace("%s %s", ev, tostring(unit))
         end
