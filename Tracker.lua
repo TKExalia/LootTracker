@@ -426,27 +426,26 @@ function Tracker.OnLootReady()
         end
     end
     state.snapshot = snap
-    if state.fishingAt and now - state.fishingAt < 40 and #newCorpses == 0 then
-        local fishing = false
-        for _, slot in ipairs(snap.slots) do
-            if not slot.npcID then slot.npcID = -1; fishing = true end
-        end
-        if fishing then
-            Ledger.RecordAction(-1, "Fishing")
-            if tracing then
-                local zone = GetRealZoneText and LL.Plain(GetRealZoneText())
-                trace("fishing context: zone=%s", tostring(zone))
-                for _, slot in ipairs(snap.slots) do
-                    local sources = { GetLootSourceInfo(slot.slot) }
-                    for i = 1, #sources, 2 do
-                        local kind, id = Guid.Parse(sources[i])
-                        trace("fishing source: kind=%s id=%s", tostring(kind), tostring(id))
-                    end
-                end
+    local actions = {}
+    for _, slot in ipairs(snap.slots) do
+        if not slot.npcID then
+            local sources = { GetLootSourceInfo(slot.slot) }
+            local kind, id = Guid.Parse(sources[1])
+            if kind == "GameObject" and id == 35591 then
+                slot.npcID = -1
+                actions[-1] = "Fishing"
+            elseif kind == "GameObject" and id == 612090 then
+                slot.npcID = -3
+                actions[-3] = "Fishing Rack"
             end
         end
-        state.fishingAt = nil
     end
+    for id, name in pairs(actions) do
+        Ledger.RecordAction(id, name)
+        Ledger.SetName(id, name)
+        trace("object loot: %s (#%d)", name, id)
+    end
+    if actions[-1] then state.fishingAt = nil end
 
     for _, corpse in ipairs(newCorpses) do
         local name = Guid.ResolveName(corpse.guid, corpse.npcID)
