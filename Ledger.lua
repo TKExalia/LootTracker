@@ -16,13 +16,104 @@ local function newMob(name)
     return { name = name, kills = 0, coin = 0, items = {}, unclaimed = {}, lastUpdate = 0 }
 end
 
-local function scopeTable(scope)
-    if scope == "session" then return LL.CharDB.session end
-    return LL.DB
+local function empty()
+    return { mobs = {}, unattributed = { coin = 0, items = {}, unclaimed = {} } }
+end
+
+local function recent()
+    local db = LL.CharDB
+    db.recentLoot = db.recentLoot or {}
+    db.recentStart = db.recentStart or LL.Now()
+    local cutoff = LL.Now() - 3600
+    while db.recentLoot[1] and db.recentLoot[1].time <= cutoff do
+        table.remove(db.recentLoot, 1)
+    end
+    return db.recentLoot
+end
+
+local function zone()
+    local name, kind, _, _, _, _, _, instanceID = GetInstanceInfo()
+    name, kind, instanceID = LL.Plain(name), LL.Plain(kind), LL.Plain(instanceID)
+    local inside = kind and kind ~= "none"
+    local label = inside and name or LL.Plain(GetRealZoneText())
+    if not label or label == "" then return LL.CharDB.zoneLoot end
+    local key = tostring(kind) .. ":" .. tostring(instanceID) .. ":" .. label
+    local z = LL.CharDB.zoneLoot
+    if not z or z.key ~= key then
+        z = empty()
+        z.key, z.label, z.inside, z.startTime = key, label, inside, LL.Now()
+        LL.CharDB.zoneLoot = z
+    end
+    return z
+end
+
+function Ledger.Zone()
+    return zone()
 end
 
 local function scopes()
-    return LL.DB, LL.CharDB.session
+    local bucket = empty()
+    bucket.time = LL.Now()
+    local list = recent()
+    list[#list + 1] = bucket
+    return LL.DB, LL.CharDB.session, zone() or empty(), bucket
+end
+
+local function allScopes()
+    local out = { LL.DB, LL.CharDB.session, zone() }
+    for _, bucket in ipairs(recent()) do out[#out + 1] = bucket end
+    return out
+end
+
+local function scopeTable(scope)
+    if scope == "session" then return LL.CharDB.session end
+    if scope == "zone" then return zone() or empty() end
+    if scope == "hour" then
+        local out = empty()
+        local function merge(dst, src)
+            for _, field in ipairs({"kills", "coin", "actions"}) do
+                if src[field] then dst[field] = (dst[field] or 0) + src[field] end
+            end
+            dst.name = src.name or dst.name
+            dst.lastUpdate = math.max(dst.lastUpdate or 0, src.lastUpdate or 0)
+            for _, field in ipairs({"items", "unclaimed"}) do
+                dst[field] = dst[field] or {}
+                for key, item in pairs(src[field] or {}) do
+                    local e = dst[field][key] or {count=0, consumed=0}
+                    e.name, e.link = item.name or e.name, item.link or e.link
+                    e.count = e.count + item.count
+                    e.consumed = e.consumed + (item.consumed or 0)
+                    dst[field][key] = e
+                end
+            end
+        end
+        for _, bucket in ipairs(recent()) do
+            merge(out.unattributed, bucket.unattributed)
+            for id, rec in pairs(bucket.mobs) do
+                out.mobs[id] = out.mobs[id] or {}
+                merge(out.mobs[id], rec)
+            end
+        end
+        return out
+    end
+    return LL.DB
+end
+
+function Ledger.ScopeSeconds(scope)
+    if scope == "zone" then
+        local z = zone()
+        return z and math.max(0, LL.Now() - z.startTime) or 0
+    elseif scope == "hour" then
+        recent()
+        return math.min(3600, math.max(0, LL.Now() - LL.CharDB.recentStart))
+    end
+    return LL.Session.GetActiveSeconds()
+end
+
+for _, event in ipairs({"PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA"}) do
+    LL.RegisterEvent(event, function()
+        if LL.CharDB then zone(); LL.Fire("LEDGER_CHANGED") end
+    end)
 end
 
 local function mobIn(container, npcID, name)
@@ -116,12 +207,33 @@ function Ledger.AttachGuid(npcID, key, guid, all, session)
     end
     attach(all, currentAll)
     attach(session, currentSession)
+    if session and session == currentSession then
+        local containers = allScopes()
+        for i = #containers, 3, -1 do
+            local c = containers[i]
+            local rec = npcID and c.mobs[npcID] or (not npcID and c.unattributed)
+            local e = rec and rec.items[key]
+            if e then
+                e.guids = e.guids or {}
+                local assigned = 0
+                for _ in pairs(e.guids) do assigned = assigned + 1 end
+                if assigned + (e.consumed or 0) < e.count then
+                    e.guids[guid] = true
+                    if i > 3 then break end
+                end
+            end
+        end
+        local z = zone()
+        local rec = z and (npcID and z.mobs[npcID] or (not npcID and z.unattributed))
+        local e = rec and rec.items[key]
+        if e then e.guids = e.guids or {}; e.guids[guid] = true end
+    end
 end
 
 function Ledger.Consume(guid)
     if not guid then return false end
     local changed = false
-    for _, container in ipairs({ scopes() }) do
+    for _, container in ipairs(allScopes()) do
         local function consume(rec)
             for _, entry in pairs(rec.items or {}) do
                 if entry.guids and entry.guids[guid] then
@@ -175,7 +287,7 @@ end
 function Ledger.SetName(npcID, name)
     if not name then return end
     local changed = false
-    for _, container in ipairs({ scopes() }) do
+    for _, container in ipairs(allScopes()) do
         local rec = container.mobs[npcID]
         if rec and not rec.name then
             rec.name = name
@@ -186,20 +298,23 @@ function Ledger.SetName(npcID, name)
 end
 
 function Ledger.ResetMob(npcID)
-    for _, container in ipairs({ scopes() }) do
+    for _, container in ipairs(allScopes()) do
         container.mobs[npcID] = nil
     end
     LL.Fire("LEDGER_CHANGED")
 end
 
 function Ledger.ResetOther()
-    for _, container in ipairs({ scopes() }) do
+    for _, container in ipairs(allScopes()) do
         container.unattributed = { coin = 0, items = {}, unclaimed = {} }
     end
     LL.Fire("LEDGER_CHANGED")
 end
 
 function Ledger.ResetAll()
+    LL.CharDB.recentLoot = {}
+    LL.CharDB.recentStart = LL.Now()
+    LL.CharDB.zoneLoot = nil
     LL.DB.mobs = {}
     LL.DB.unattributed = { coin = 0, items = {}, unclaimed = {} }
     LL.Session.ClearHistory()
