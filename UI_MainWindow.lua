@@ -464,7 +464,7 @@ local function setViewMode(mode)
 end
 
 local function createWindow()
-    window = W.CreateWindow("ForeverLedgerFrame", "LootTracker", DEFAULT_WIDTH, DEFAULT_HEIGHT)
+    window = W.CreateWindow("ForeverLedgerFrame", "LootTracker v" .. tostring(LL.VERSION), DEFAULT_WIDTH, DEFAULT_HEIGHT)
     W.SetPortrait(window, W.LOGO)
     -- Escape closes the full window; the compact strip is not registered
     -- and stays put.
