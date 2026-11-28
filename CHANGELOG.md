@@ -1,5 +1,9 @@
 # LootTracker changelog
 
+## v0.4.12 — pending in-game verification
+- Track lifetime loot per character alongside existing account history.
+- Add a setting to switch the All Time view; old account records are not migrated.
+
 ## v0.4.11 — pending in-game verification
 - Render only visible rows in classic scroll lists; lazily create creature models.
 - Cache item icons and avoid global metadata invalidation on item loads.
