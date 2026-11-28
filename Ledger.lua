@@ -75,6 +75,7 @@ function Ledger.CounterText(sec)
     local id = sec.npcID
     local n = sec.actions
     if id == -1 then return n and (n .. (n == 1 and " catch" or " catches")) or "Catches not yet counted" end
+    if id == -3 then return n and (n .. " opened") or "Openings not yet counted" end
     if id == -2 then return n and (n .. " disenchanted") or "Disenchants not yet counted" end
     if id and id <= -1000000000 then return "Group loot" end
     if id and id < -1000 then return n and (n .. " opened") or "Openings not yet counted" end
