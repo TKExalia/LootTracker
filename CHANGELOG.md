@@ -1,5 +1,8 @@
 # LootTracker changelog
 
+## v0.4.7 — pending in-game verification
+- Use the question mark icon for Other Loot.
+
 ## v0.4.6 — pending in-game verification
 - Use actual item icons for containers and Fishing Rack, and spell icon for Disenchanting.
 
