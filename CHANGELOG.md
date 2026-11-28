@@ -1,5 +1,9 @@
 # LootTracker changelog
 
+## v0.4.9 — pending in-game verification
+- Add rolling Last Hour and current Zone/Dungeon views, independent of session history.
+- New views collect data from installation onward.
+
 ## v0.4.8 — pending in-game verification
 - Display the installed addon version in the main window title using metadata.
 
