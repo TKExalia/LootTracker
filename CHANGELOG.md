@@ -1,3 +1,15 @@
+# LootTracker changelog
+
+## v0.4.5 — pending in-game verification
+- Identify Fishing and Fishing Rack by observed GameObject IDs.
+- Resolve matching batches of identical item GUIDs.
+- Use fishing profession icon and Fishing Rack opening counter.
+- Keep pool and open-water fishing unified.
+
+## v0.4.4
+- Source-specific action counters, Escape behavior, group roll zone fallback and fishing diagnostics.
+
+## Upstream history
 # LootLedger by Daylight
 
 ## [v1.1.0](https://github.com/dayightt/LootLedger---An-OSRS-Style-Loot-Tracker-for-WoWForever/tree/v1.1.0) (2026-09-19)
