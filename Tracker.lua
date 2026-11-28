@@ -719,6 +719,20 @@ for _, event in ipairs({"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNI
         end
     end)
 end
+-- Diagnostic only: establish which death/empty-loot signals are available.
+for _, event in ipairs({"UNIT_HEALTH", "UNIT_FLAGS", "UNIT_DIED", "PLAYER_KILLING_BLOW", "CHAT_MSG_COMBAT_XP_GAIN"}) do
+    optional(event, function(ev, unit, ...)
+        if not tracing then return end
+        unit = LL.Plain(unit)
+        if ev == "UNIT_HEALTH" or ev == "UNIT_FLAGS" then
+            if unit ~= "target" then return end
+            local ok, guid, dead = pcall(function() return LL.Plain(UnitGUID(unit)), LL.Plain(UnitIsDead(unit)) end)
+            if ok then trace("%s target=%s dead=%s", ev, tostring(guid), tostring(dead)) end
+        else
+            trace("%s %s", ev, tostring(unit))
+        end
+    end)
+end
 -- Combat log registration is blocked by this client; retain corpse-based counting.
 for _, event in ipairs({"START_LOOT_ROLL", "CANCEL_LOOT_ROLL", "LOOT_ROLLS_COMPLETE", "LOOT_HISTORY_ROLL_COMPLETE", "ITEM_PUSH"}) do
     optional(event, function(ev, ...) local args = {...}; local out = {}; for i = 1, #args do out[i] = tostring(LL.Plain(args[i])) end; trace("%s %s", ev, table.concat(out, " | ")) end)
