@@ -122,7 +122,7 @@ local function initHeader(frame, data)
         frame.portrait:Show()
         if sec.isOther or (sec.npcID and sec.npcID < 0) then
             frame.portrait:ShowFallback()
-            frame.portrait.fallback:SetTexture(W.COIN_ICON)
+            frame.portrait.fallback:SetTexture(sec.npcID == -1 and "Interface\\Icons\\Trade_Fishing" or W.COIN_ICON)
         elseif sec.npcID then
             frame.portrait.fallback:SetTexture(W.SKULL_ICON)
             frame.portrait:SetCreatureID(sec.npcID)
