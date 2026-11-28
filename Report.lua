@@ -150,8 +150,8 @@ function Report.Build(scope)
         },
     }
 
-    if scope == "session" then
-        local seconds = LL.Session.GetActiveSeconds()
+    if scope ~= "alltime" then
+        local seconds = Ledger.ScopeSeconds(scope)
         result.totals.activeSeconds = seconds
         if seconds >= MIN_RATE_SECONDS then
             local hours = seconds / 3600
