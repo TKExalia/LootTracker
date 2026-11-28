@@ -52,10 +52,13 @@ local function toQuery(v)
 end
 
 -- Synchronous; never waits on the item cache.
+local iconCache = {}
 function Items.Icon(v)
     local query = toQuery(v)
     if not query then return nil end
+    if iconCache[query] then return iconCache[query] end
     local _, _, _, _, icon = C_Item.GetItemInfoInstant(query)
+    if icon then iconCache[query] = icon end
     return icon
 end
 
@@ -94,5 +97,5 @@ end
 LL.RegisterEvent("ITEM_DATA_LOAD_RESULT", function(_, itemID, success)
     itemID = LL.Plain(itemID)
     if itemID then loadRequested[itemID] = nil end
-    Items.Flush()
+    -- Successfully cached item metadata remains valid when another item loads.
 end)
