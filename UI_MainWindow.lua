@@ -402,7 +402,7 @@ local function updateSummary()
     else
         window.summary:SetText(allTimeSummary(lastReport))
         window.restartButton:Hide()
-        window.note:SetText(lastReport.anyUnpriced and (GREY .. "some items have no price yet|r") or "")
+        window.note:SetText((settings().characterLifetime and "Current character" or "All characters") .. (lastReport.anyUnpriced and (GREY .. " - some items have no price yet|r") or ""))
     end
 end
 
@@ -523,7 +523,7 @@ local function createWindow()
     end
     window.collapseButton = tool("Interface\\Buttons\\UI-Panel-CollapseButton-Up", "Collapse to a compact strip", function() UI.SetCompact(true) end)
     window.resetButton = tool("Interface\\Buttons\\CancelButton-Up", "Reset All", function()
-        W.Confirm("RESET_ALL", "Wipe every mob, the session and the history for this character?", function() LL.Ledger.ResetAll() end)
+        W.Confirm("RESET_ALL", "Wipe account-wide loot and this character’s lifetime, recent loot, session and history?", function() LL.Ledger.ResetAll() end)
     end)
     window.resetButton.tooltipBody = "Wipes all-time records, this character's session and its history."
     window.settingsButton = tool("Interface\\Icons\\INV_Misc_Gear_01", "Settings", function() UI.OpenSettings() end)
