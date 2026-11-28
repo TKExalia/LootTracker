@@ -324,6 +324,30 @@ function Ledger.ResetOther()
     LL.Fire("LEDGER_CHANGED")
 end
 
+function Ledger.ResetScope(scope, characterOnly)
+    if scope == "hour" then
+        LL.CharDB.recentLoot = {}
+        LL.CharDB.recentStart = LL.Now()
+    elseif scope == "zone" then
+        local z = zone()
+        if z then
+            z.mobs = {}
+            z.unattributed = empty().unattributed
+            z.startTime = LL.Now()
+        end
+    elseif scope == "alltime" then
+        if characterOnly then
+            LL.CharDB.lifetime = empty()
+        else
+            LL.DB.mobs = {}
+            LL.DB.unattributed = empty().unattributed
+        end
+    else
+        return
+    end
+    LL.Fire("LEDGER_CHANGED")
+end
+
 function Ledger.ResetAll()
     LL.CharDB.lifetime = empty()
     LL.CharDB.recentLoot = {}
