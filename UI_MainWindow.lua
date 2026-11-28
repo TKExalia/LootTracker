@@ -401,7 +401,9 @@ local function updateSummary()
     if not window or not window:IsShown() or not lastReport then return end
     if lastScope ~= "alltime" then
         window.summary:SetText(sessionSummary(lastReport))
-        window.restartButton:SetShown(lastScope == "session")
+        window.restartButton:Show()
+        local z = lastScope == "zone" and LL.Ledger.Zone()
+        window.restartButton:SetText(lastScope == "session" and "Restart Session" or lastScope == "hour" and "Reset Hour" or (z and z.inside and "Reset Dungeon" or "Reset Zone"))
         if lastReport.anyUnpriced then
             window.note:SetText(GREY .. "some items have no price yet|r")
         else
@@ -409,7 +411,8 @@ local function updateSummary()
         end
     else
         window.summary:SetText(allTimeSummary(lastReport))
-        window.restartButton:Hide()
+        window.restartButton:Show()
+        window.restartButton:SetText("Reset All Time")
         window.note:SetText((settings().characterLifetime and "Current character" or "All characters") .. (lastReport.anyUnpriced and (GREY .. " - some items have no price yet|r") or ""))
     end
 end
@@ -549,7 +552,18 @@ local function createWindow()
 
     -- Summary line and Restart Session.
     window.restartButton = W.CreateButton(window, "Restart Session", 110, 20, function()
-        W.Confirm("RESTART", "Archive this session to the history and start a new one?", function() LL.Session.Restart() end)
+        local scope = lastScope
+        if scope == "session" then
+            W.Confirm("RESTART", "Archive this session to the history and start a new one?", function() LL.Session.Restart() end)
+        elseif scope == "hour" or scope == "zone" then
+            local z = scope == "zone" and LL.Ledger.Zone()
+            local label = scope == "hour" and "Last Hour" or (z and z.inside and "This Dungeon" or "This Zone")
+            W.Confirm("RESET_TIMED", "Clear " .. label .. " and restart its timer? Other tabs are unaffected.", function() LL.Ledger.ResetScope(scope) end)
+        elseif scope == "alltime" then
+            local characterOnly = settings().characterLifetime == true
+            local label = characterOnly and "this character's" or "the account-wide"
+            W.Confirm("RESET_LIFETIME", "Permanently clear " .. label .. " All Time history? Other tabs and the other lifetime view are unaffected.", function() LL.Ledger.ResetScope(scope, characterOnly) end)
+        end
     end)
     window.restartButton:SetPoint("RIGHT", toolbar, "LEFT", -8, 0)
     window.summary = W.CreateLabel(window, "GameFontHighlight", "", "LEFT")
