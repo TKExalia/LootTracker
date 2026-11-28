@@ -51,22 +51,29 @@ function Ledger.Zone()
     return zone()
 end
 
+local function characterLifetime()
+    LL.CharDB.lifetime = LL.CharDB.lifetime or empty()
+    return LL.CharDB.lifetime
+end
+
 local function scopes()
     local bucket = empty()
     bucket.time = LL.Now()
     local list = recent()
     list[#list + 1] = bucket
-    return LL.DB, LL.CharDB.session, zone() or empty(), bucket
+    return LL.DB, LL.CharDB.session, zone() or empty(), bucket, characterLifetime()
 end
 
-local function allScopes()
-    local out = { LL.DB, LL.CharDB.session, zone() }
+local function allScopes(includeLifetime)
+    local out = { LL.DB, LL.CharDB.session, zone() or empty() }
     for _, bucket in ipairs(recent()) do out[#out + 1] = bucket end
+    if includeLifetime then out[#out + 1] = characterLifetime() end
     return out
 end
 
 local function scopeTable(scope)
     if scope == "session" then return LL.CharDB.session end
+    if scope == "alltime" and LL.DB.settings.characterLifetime then return characterLifetime() end
     if scope == "zone" then return zone() or empty() end
     if scope == "hour" then
         local out = empty()
@@ -207,6 +214,12 @@ function Ledger.AttachGuid(npcID, key, guid, all, session)
     end
     attach(all, currentAll)
     attach(session, currentSession)
+    if all and all == currentAll then
+        local c = characterLifetime()
+        local rec = npcID and c.mobs[npcID] or (not npcID and c.unattributed)
+        local e = rec and rec.items[key]
+        if e then e.guids = e.guids or {}; e.guids[guid] = true end
+    end
     if session and session == currentSession then
         local containers = allScopes()
         for i = #containers, 3, -1 do
@@ -233,7 +246,7 @@ end
 function Ledger.Consume(guid)
     if not guid then return false end
     local changed = false
-    for _, container in ipairs(allScopes()) do
+    for _, container in ipairs(allScopes(true)) do
         local function consume(rec)
             for _, entry in pairs(rec.items or {}) do
                 if entry.guids and entry.guids[guid] then
@@ -287,7 +300,7 @@ end
 function Ledger.SetName(npcID, name)
     if not name then return end
     local changed = false
-    for _, container in ipairs(allScopes()) do
+    for _, container in ipairs(allScopes(true)) do
         local rec = container.mobs[npcID]
         if rec and not rec.name then
             rec.name = name
@@ -298,20 +311,21 @@ function Ledger.SetName(npcID, name)
 end
 
 function Ledger.ResetMob(npcID)
-    for _, container in ipairs(allScopes()) do
+    for _, container in ipairs(allScopes(true)) do
         container.mobs[npcID] = nil
     end
     LL.Fire("LEDGER_CHANGED")
 end
 
 function Ledger.ResetOther()
-    for _, container in ipairs(allScopes()) do
+    for _, container in ipairs(allScopes(true)) do
         container.unattributed = { coin = 0, items = {}, unclaimed = {} }
     end
     LL.Fire("LEDGER_CHANGED")
 end
 
 function Ledger.ResetAll()
+    LL.CharDB.lifetime = empty()
     LL.CharDB.recentLoot = {}
     LL.CharDB.recentStart = LL.Now()
     LL.CharDB.zoneLoot = nil
