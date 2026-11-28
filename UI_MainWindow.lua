@@ -122,7 +122,21 @@ local function initHeader(frame, data)
         frame.portrait:Show()
         if sec.isOther or (sec.npcID and sec.npcID < 0) then
             frame.portrait:ShowFallback()
-            frame.portrait.fallback:SetTexture(sec.npcID == -1 and "Interface\\Icons\\Trade_Fishing" or W.COIN_ICON)
+            local id = sec.npcID
+            local texture
+            if id == -1 then
+                texture = "Interface\\Icons\\Trade_Fishing"
+            elseif id == -2 then
+                texture = "Interface\\Icons\\Spell_Holy_RemoveCurse"
+                if C_Spell and C_Spell.GetSpellTexture then
+                    texture = LL.Plain(C_Spell.GetSpellTexture(13262)) or texture
+                end
+            elseif id == -3 then
+                texture = LL.Items.Icon(279965)
+            elseif id and id < -1000 and id > -1000000000 then
+                texture = LL.Items.Icon(-1000 - id)
+            end
+            frame.portrait.fallback:SetTexture(texture or W.COIN_ICON)
         elseif sec.npcID then
             frame.portrait.fallback:SetTexture(W.SKULL_ICON)
             frame.portrait:SetCreatureID(sec.npcID)
