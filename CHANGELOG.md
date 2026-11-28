@@ -1,5 +1,8 @@
 # LootTracker changelog
 
+## v0.4.6 — pending in-game verification
+- Use actual item icons for containers and Fishing Rack, and spell icon for Disenchanting.
+
 ## v0.4.5 — pending in-game verification
 - Identify Fishing and Fishing Rack by observed GameObject IDs.
 - Resolve matching batches of identical item GUIDs.
