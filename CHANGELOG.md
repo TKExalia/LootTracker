@@ -1,5 +1,9 @@
 # LootTracker changelog
 
+## v0.4.14 — pending in-game verification
+- Add independent reset buttons for Last Hour, This Zone/Dungeon and the selected All Time view, with confirmation.
+- Preserve other scopes when resetting an individual tab.
+
 ## v0.4.13 — pending in-game verification
 - Display per-source hourly action rates in timed views after 60 seconds (updated on row refresh).
 - Add diagnostic-only death event tracing; no new kill counting yet.
