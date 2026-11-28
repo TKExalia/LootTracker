@@ -124,7 +124,9 @@ local function initHeader(frame, data)
             frame.portrait:ShowFallback()
             local id = sec.npcID
             local texture
-            if id == -1 then
+            if sec.isOther then
+                texture = "Interface\\Icons\\INV_Misc_QuestionMark"
+            elseif id == -1 then
                 texture = "Interface\\Icons\\Trade_Fishing"
             elseif id == -2 then
                 texture = "Interface\\Icons\\Spell_Holy_RemoveCurse"
