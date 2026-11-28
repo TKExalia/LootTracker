@@ -1,5 +1,9 @@
 # LootTracker changelog
 
+## v0.4.13 — pending in-game verification
+- Display per-source hourly action rates in timed views after 60 seconds (updated on row refresh).
+- Add diagnostic-only death event tracing; no new kill counting yet.
+
 ## v0.4.12 — pending in-game verification
 - Track lifetime loot per character alongside existing account history.
 - Add a setting to switch the All Time view; old account records are not migrated.
