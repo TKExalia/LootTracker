@@ -385,9 +385,46 @@ function Tracker.ResolvePendingGuids(reason)
     if not pending or #pending == 0 then return end
     local after = bagSnapshot()
     local now = LL.Clock()
+    -- Resolve multiple new single-item GUIDs only when all matching
+    -- pending receipts refer to the same ledger entries and baseline.
+    if after then
+        local groups = {}
+        for _, p in ipairs(pending) do
+            if p.before == state.bagBefore and now <= p.expires then
+                local g = groups[p.key] or {}
+                groups[p.key] = g
+                g[#g + 1] = p
+            end
+        end
+        for key, group in pairs(groups) do
+            local first = group[1]
+            local safe = #group > 1
+            for _, p in ipairs(group) do
+                if p.npcID ~= first.npcID or p.all ~= first.all or p.session ~= first.session then safe = false end
+            end
+            local candidates = {}
+            if safe then
+                for guid, item in pairs(after) do
+                    if not first.before[guid] and item.key == key and item.count == 1 then
+                        candidates[#candidates + 1] = guid
+                    end
+                end
+                if #candidates == #group then
+                    for _, guid in ipairs(candidates) do
+                        Ledger.AttachGuid(first.npcID, key, guid, first.all, first.session)
+                        first.before[guid] = after[guid]
+                        trace("GUID resolved batch %s: %s", key, guid)
+                    end
+                    for _, p in ipairs(group) do p.resolved = true end
+                end
+            end
+        end
+    end
     for i = #pending, 1, -1 do
         local p = pending[i]
-        if p.before ~= state.bagBefore or now > p.expires then
+        if p.resolved then
+            table.remove(pending, i)
+        elseif p.before ~= state.bagBefore or now > p.expires then
             trace("GUID expired %s", p.key); table.remove(pending, i)
         elseif after then
             local guid = matchNewGuid(p.key, 1, p.before, after)
