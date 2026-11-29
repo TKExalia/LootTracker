@@ -116,7 +116,7 @@ function Session.BuildHistoryEntry(label)
     local s = Session.Get()
     local totals = LL.Ledger.Totals("session")
     local entry = {
-        label = label or Session.LabelFor(),
+        label = label or s.customName or Session.LabelFor(),
         startTime = s.startTime,
         endTime = LL.Now(),
         activeSeconds = Session.GetActiveSeconds(),
@@ -173,6 +173,37 @@ end
 
 function Session.History()
     return LL.CharDB.history
+end
+
+-- Combine only original archived records from a single scope. Combined
+-- records cannot be selected as inputs, preventing overlapping aggregates.
+function Session.CombineHistory(scope, selected)
+    if scope ~= "session" and scope ~= "zone" then return nil end
+    local history = scope == "zone" and LL.Ledger.ZoneHistory() or Session.History()
+    local snapshots, seconds, first, last = {}, 0, nil, nil
+    for _, record in ipairs(history) do
+        if selected[record] and record.snapshot and not record.combined
+            and (scope ~= "zone" or not record.inside or record.finished) then
+            snapshots[#snapshots+1] = record.snapshot
+            seconds = seconds + (record.activeSeconds or 0)
+            first = math.min(first or record.startTime, record.startTime)
+            last = math.max(last or record.endTime, record.endTime)
+        end
+    end
+    if #snapshots < 2 then return nil end
+    local entry = {
+        label = "Combined (" .. #snapshots .. " records)",
+        combined = true, finished = true, startTime = first, endTime = last,
+        activeSeconds = seconds, snapshot = LL.Ledger.MergeSnapshots(snapshots),
+    }
+    local report = LL.Report.Build(scope, entry)
+    entry.kills, entry.coin, entry.itemValue, entry.total =
+        report.totals.kills, report.totals.coin, report.totals.itemValue, report.totals.total
+    entry.topMobs, entry.topItems = topMobs(report.sections, 5), topItems(report.sections, 10)
+    table.insert(history, 1, entry)
+    -- Do not evict originals merely because a combination was created.
+    LL.Fire("HISTORY_CHANGED")
+    return entry
 end
 
 function Session.DeleteHistory(index)
