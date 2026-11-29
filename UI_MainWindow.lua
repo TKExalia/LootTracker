@@ -226,16 +226,15 @@ local function showEntryTooltip(button)
             local function addStats(label, stats)
                 local hits, samples = stats.dropHits or 0, stats.dropSamples or 0
                 local rate = samples > 0 and string.format("%.2f%% (%d/%d)", 100 * hits / samples, hits, samples) or "No samples"
-                local perDrop, perKill = "-", "-"
+                local perDrop = "-"
                 if (stats.quantitySamples or 0) > 0 then
                     if (stats.quantityHits or 0) > 0 then
                         perDrop = string.format("%.2f", stats.dropQuantity / stats.quantityHits)
                     end
-                    perKill = string.format("%.2f", stats.dropQuantity / stats.quantitySamples)
                 end
-                GameTooltip:AddDoubleLine(label, rate .. "  ·  " .. perDrop .. "/" .. perKill, 1, 1, 1, 1, 1, 1)
+                GameTooltip:AddDoubleLine(label, rate .. "  ·  " .. perDrop, 1, 1, 1, 1, 1, 1)
             end
-            GameTooltip:AddDoubleLine("Drop Stats", "Rate  ·  Avg Qty (drop/kill)", 1, 0.82, 0, 1, 0.82, 0)
+            GameTooltip:AddDoubleLine("Drop Stats", "Rate  ·  Avg Qty/drop", 1, 0.82, 0, 1, 0.82, 0)
             addStats(dropScopeLabel(scope), entry)
             if scope ~= "alltime" then
                 local rec = LL.Ledger.Mobs("alltime")[entry.npcID] or {}

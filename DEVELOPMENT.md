@@ -1,6 +1,6 @@
 # LootTracker — development handover
 
-Updated 29 November 2026. Current baseline: v0.4.26, main branch. This is a handover of development history and observed tests, not a fresh source audit.
+Updated 29 November 2026. Current baseline: v0.4.27, main branch. This is a handover of development history and observed tests, not a fresh source audit.
 
 ## Workflow and constraints
 - Canonical repository: https://github.com/TKExalia/LootTracker. User clones directly into Interface/AddOns/LootTracker, pulls with GitHub Desktop, then /reload. Commit changes to main and bump TOC version and CHANGELOG.md.
@@ -34,7 +34,7 @@ Updated 29 November 2026. Current baseline: v0.4.26, main branch. This is a hand
 - Debug: /lt debuglog, automatic rolling 500-line circular buffer, pause/resume/clear/select all. Copy before reload/logout; not persisted. No time expiry so AFK does not itself erase logs.
 
 ## Deferred gameplay backlog
-- v0.4.24 tooltip Shift switching user-confirmed. Verify v0.4.26 single-line simultaneous scope comparison, no-sample scopes and both lifetime modes.
+- v0.4.24 tooltip Shift switching user-confirmed. Verify v0.4.27 single-line simultaneous scope comparison, no-sample scopes and both lifetime modes.
 - Intermittent normal mob loot attributed to Other Loot: observed once, no log. Capture rolling log on recurrence; do not guess cause.
 - Group Need/Greed attribution: next dungeon.
 - Fishing Rack attribution/icon and simultaneous identical trunks: next fishing session.

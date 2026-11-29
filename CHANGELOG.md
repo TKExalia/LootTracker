@@ -1,5 +1,9 @@
 # LootTracker changelog
 
+## v0.4.27
+- Remove average quantity per kill from tooltips; retain drop rate and average quantity per drop. Preserve historical statistics.
+
+
 ## v0.4.26 — single-line scope statistics
 - Use one shared heading and one line per scope for rate and average quantities; remove the extra spacer.
 
