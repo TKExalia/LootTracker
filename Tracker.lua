@@ -813,6 +813,30 @@ LL.RegisterEvent("PLAYER_LOGIN", function() Tracker.CompilePatterns() end)
 
 -- Optional events vary by client. Keep unsupported registrations isolated.
 local function optional(event, fn) pcall(LL.RegisterEvent, event, fn) end
+
+-- Diagnose reset notifications before using them to split dungeon records.
+optional("CHAT_MSG_SYSTEM", function(_, message)
+    trace("CHAT_MSG_SYSTEM: %s", tostring(LL.Plain(message)))
+end)
+optional("INSTANCE_RESET", function(_, ...)
+    local parts = {}
+    for i = 1, select("#", ...) do
+        parts[i] = tostring(LL.Plain(select(i, ...)))
+    end
+    trace("INSTANCE_RESET: %s", table.concat(parts, " | "))
+end)
+optional("INSTANCE_RESET_FAILED", function(_, ...)
+    local parts = {}
+    for i = 1, select("#", ...) do
+        parts[i] = tostring(LL.Plain(select(i, ...)))
+    end
+    trace("INSTANCE_RESET_FAILED: %s", table.concat(parts, " | "))
+end)
+optional("PLAYER_ENTERING_WORLD", function()
+    local name, kind, _, _, _, _, _, mapID = GetInstanceInfo()
+    trace("instance transition: %s | %s | map=%s", tostring(LL.Plain(name)), tostring(LL.Plain(kind)), tostring(LL.Plain(mapID)))
+end)
+
 optional("BAG_UPDATE_DELAYED", function() Tracker.ResolvePendingGuids("BAG_UPDATE_DELAYED") end)
 for _, event in ipairs({"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP"}) do
     optional(event, function(ev, unit, cast, spell)

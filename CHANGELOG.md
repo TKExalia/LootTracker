@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.40
+- Trace system messages, instance reset events and instance transitions to investigate reliable dungeon run boundaries.
+
 ## v0.4.38
 - Archive zone and dungeon loot on departure and manual reset, with history arrows on the Zone tab.
 - Resume the latest unfinished dungeon record by map identity, pausing its timer outside. Manual reset separates runs because unique instance identity is not established.
