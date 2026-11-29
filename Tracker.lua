@@ -463,6 +463,29 @@ function Tracker.OnLootReady()
         end
     end
     state.snapshot = snap
+    if num == 0 then
+        -- Empty windows have no ordinary loot slot to identify the corpse.
+        -- Prefer a source GUID if the client exposes one; otherwise require
+        -- a currently hovered, dead, loot-eligible creature.
+        local ok, source = pcall(function() return LL.Plain(GetLootSourceInfo(0)) end)
+        local guid = ok and Guid.NpcID(source) and source or nil
+        local mouseOK, mouseGuid, dead, denied = pcall(function()
+            return LL.Plain(UnitGUID("mouseover")), LL.Plain(UnitIsDead("mouseover")), LL.Plain(UnitIsTapDenied("mouseover"))
+        end)
+        trace("empty loot: source=%s mouseover=%s dead=%s tapDenied=%s", tostring(source), tostring(mouseGuid), tostring(dead), tostring(denied))
+        if not guid and mouseOK and dead == true and denied == false and Guid.NpcID(mouseGuid) then
+            guid = mouseGuid
+        end
+        if guid and not state.recentCorpses[guid] then
+            state.recentCorpses[guid] = now
+            newCorpses[#newCorpses + 1] = {guid = guid, npcID = Guid.NpcID(guid)}
+            trace("empty corpse credited: %s", guid)
+        elseif guid then
+            trace("empty corpse already counted: %s", guid)
+        else
+            trace("empty loot: no identifiable corpse")
+        end
+    end
     local actions = {}
     for _, slot in ipairs(snap.slots) do
         if not slot.npcID then
