@@ -602,7 +602,7 @@ local function doRefresh()
         window.historyLabel:SetShown(show)
         window.historyPrev:SetEnabled(index < #available)
         window.historyNext:SetEnabled(index > 0)
-        window.historyLabel:SetText(index == 0 and (lastScope == "zone" and "Current zone / dungeon" or "Current session") or ((historyEntry.label or "Session") .. " · " .. date("%b %d, %H:%M", historyEntry.startTime) .. " (" .. index .. "/" .. #available .. ")"))
+        window.historyLabel:SetText((index == 0 and (lastScope == "zone" and "Current zone / dungeon" or "Current session") or ((historyEntry.label or "Session") .. " · " .. date("%b %d, %H:%M", historyEntry.startTime) .. " (" .. index .. "/" .. #available .. ")")) .. "  v")
         window.inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -(W.ContentTop() + (W.IsRuneLite() and 57 or 70) + (W.IsModern() and 26 or 0) + (show and 25 or 0)))
         lastReport = LL.Report.Build(lastScope, show and historyEntry or nil)
         list:SetElements(buildElements(lastReport))
@@ -769,7 +769,34 @@ local function createWindow()
     end)
     window.historyLive:SetPoint("TOPRIGHT", -8, -(top + 58 + tabOffset))
     window.historyNext:SetPoint("RIGHT", window.historyLive, "LEFT", -2, 0)
-    window.historyLabel = W.CreateLabel(window, "GameFontHighlightSmall", "", "CENTER")
+    window.historyLabel = W.CreateButton(window, "", 100, 20, function()
+        local scope = lastScope
+        local current = scope == "zone" and "Current zone / dungeon" or "Current session"
+        local entries = {{text = current, func = function()
+            if lastScope == scope then historyEntry = nil; UI.Refresh() end
+        end}}
+        for _, record in ipairs(scope == "zone" and LL.Ledger.ZoneHistory() or LL.Session.History()) do
+            if record.snapshot then
+                local selected = record
+                entries[#entries+1] = {
+                    text = (record.label or "Session") .. " - " .. date("%b %d, %H:%M", record.startTime),
+                    func = function()
+                        if lastScope == scope then historyEntry = selected; UI.Refresh() end
+                    end,
+                }
+            end
+        end
+        if MenuUtil and MenuUtil.CreateContextMenu then
+            MenuUtil.CreateContextMenu(window.historyLabel, function(_, root)
+                root:CreateTitle("Select record")
+                if root.SetScrollMode then root:SetScrollMode(300) end
+                for _, entry in ipairs(entries) do root:CreateButton(entry.text, entry.func) end
+            end)
+        else
+            W.ContextMenu(window.historyLabel, "Select record", entries)
+        end
+    end)
+    window.historyLabel:ClearAllPoints()
     window.historyLabel:SetPoint("LEFT", window.historyPrev, "RIGHT", 4, 0)
     window.historyLabel:SetPoint("RIGHT", window.historyNext, "LEFT", -4, 0)
     -- List inset.

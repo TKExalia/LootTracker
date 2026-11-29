@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.43
+- Make the history navigation label a clickable record selector for sessions and zones, retaining previous, next and live buttons.
+
 ## v0.4.42
 - Right-click items, coins or source headers to remove loot from the displayed record only, including archived sessions and zones. Filtering remains separate. Item removal preserves observed drop statistics.
 
