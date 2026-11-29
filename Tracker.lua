@@ -509,7 +509,20 @@ function Tracker.OnLootReady()
 
     for _, corpse in ipairs(newCorpses) do
         local name = Guid.ResolveName(corpse.guid, corpse.npcID)
-        Ledger.RecordKill(corpse.npcID, name)
+        -- Only sample windows attributable to one corpse. Count each
+        -- item key once, regardless of stack size or repeated slots.
+        local observed
+        if #newCorpses == 1 then
+            observed = {}
+            for _, slot in ipairs(snap.slots) do
+                if slot.guid ~= corpse.guid then
+                    observed = nil
+                    break
+                end
+                if slot.itemKey then observed[slot.itemKey] = true end
+            end
+        end
+        Ledger.RecordKill(corpse.npcID, name, observed)
         trace("kill: %s (#%d) %s", tostring(name), corpse.npcID, corpse.guid)
     end
     trace("loot window: %d slot(s), %d new corpse(s)", num, #newCorpses)
