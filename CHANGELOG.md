@@ -1,5 +1,8 @@
 # LootTracker changelog
 
+## v0.4.37
+- Archive complete session loot snapshots on restart and navigate them with arrows on the Session tab. Older summary-only history remains available in the history window.
+
 ## v0.4.36
 - Deduplicate group roll announcements and matching loot receipts within three seconds, per winner and item.
 

@@ -533,11 +533,12 @@ local function stripText(report)
     return string.format("%s%s%s/hr%s%s", LL.FormatDuration(seconds), SEP, gph, SEP, LL.FormatMoney(t.total))
 end
 
+local historyEntry
 local function updateSummary()
     if not window or not window:IsShown() or not lastReport then return end
     if lastScope ~= "alltime" then
         window.summary:SetText(sessionSummary(lastReport))
-        window.restartButton:Show()
+        window.restartButton:SetShown(lastScope ~= "session" or not historyEntry)
         local z = lastScope == "zone" and LL.Ledger.Zone()
         window.restartButton:SetText(lastScope == "session" and "Restart Session" or lastScope == "hour" and "Reset Hour" or (z and z.inside and "Reset Dungeon" or "Reset Zone"))
         if lastReport.anyUnpriced then
@@ -576,7 +577,27 @@ local function doRefresh()
         iconsPerRow = computeIconsPerRow()
         lastScope = settings().viewMode
         if lastScope ~= "alltime" and lastScope ~= "hour" and lastScope ~= "zone" then lastScope = "session" end
-        lastReport = LL.Report.Build(lastScope)
+        local history = LL.Session.History()
+        local available = {}
+        for _, entry in ipairs(history) do
+            if entry.snapshot then available[#available+1] = entry end
+        end
+        if historyEntry then
+            local found
+            for _, entry in ipairs(available) do if entry == historyEntry then found = true end end
+            if not found then historyEntry = nil end
+        end
+        local index = 0
+        for i, entry in ipairs(available) do if entry == historyEntry then index = i end end
+        local show = lastScope == "session"
+        window.historyPrev:SetShown(show)
+        window.historyNext:SetShown(show)
+        window.historyLabel:SetShown(show)
+        window.historyPrev:SetEnabled(index < #available)
+        window.historyNext:SetEnabled(index > 0)
+        window.historyLabel:SetText(index == 0 and "Current session" or (date("%b %d, %H:%M", historyEntry.startTime) .. " (" .. index .. "/" .. #available .. ")"))
+        window.inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -(W.ContentTop() + (W.IsRuneLite() and 57 or 70) + (W.IsModern() and 26 or 0) + (show and 25 or 0)))
+        lastReport = LL.Report.Build(lastScope, show and historyEntry or nil)
         list:SetElements(buildElements(lastReport))
         updateSummary()
         window.tabs:Select(({session=1, hour=2, zone=3, alltime=4})[lastScope])
@@ -722,6 +743,23 @@ local function createWindow()
     window.note = W.CreateLabel(window, "GameFontHighlightSmall", "", "LEFT")
     window.note:SetPoint("TOPLEFT", 14, -(top + 50 + tabOffset))
 
+    local function navigate(delta)
+        local entries = {}
+        for _, entry in ipairs(LL.Session.History()) do
+            if entry.snapshot then entries[#entries+1] = entry end
+        end
+        local index = 0
+        for i, entry in ipairs(entries) do if entry == historyEntry then index = i end end
+        historyEntry = entries[math.max(0, math.min(#entries, index + delta))]
+        UI.Refresh()
+    end
+    window.historyPrev = W.CreateButton(window, "<", 24, 20, function() navigate(1) end)
+    window.historyNext = W.CreateButton(window, ">", 24, 20, function() navigate(-1) end)
+    window.historyPrev:SetPoint("TOPLEFT", 8, -(top + 58 + tabOffset))
+    window.historyNext:SetPoint("TOPRIGHT", -8, -(top + 58 + tabOffset))
+    window.historyLabel = W.CreateLabel(window, "GameFontHighlightSmall", "", "CENTER")
+    window.historyLabel:SetPoint("LEFT", window.historyPrev, "RIGHT", 4, 0)
+    window.historyLabel:SetPoint("RIGHT", window.historyNext, "LEFT", -4, 0)
     -- List inset.
     local inset = W.CreateInset(window)
     inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -listTop)
@@ -730,6 +768,7 @@ local function createWindow()
     list = createList(inset)
 
     window.tabs = W.CreateTabs(window, { "This Session", "Last Hour", "This Zone", "All Time" }, function(index)
+        historyEntry = nil
         setViewMode(({ "session", "hour", "zone", "alltime" })[index])
     end, 8, -(top - 2))
 

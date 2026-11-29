@@ -156,6 +156,9 @@ end
 function Session.Restart(label)
     Session.Suspend()
     local entry = Session.BuildHistoryEntry(label)
+    local s = Session.Get()
+    -- The old live session is detached by Start; keep its complete data.
+    entry.snapshot = {mobs = s.mobs, unattributed = s.unattributed}
     table.insert(LL.CharDB.history, 1, entry)
     while #LL.CharDB.history > MAX_HISTORY do
         table.remove(LL.CharDB.history)

@@ -79,13 +79,13 @@ local function buildEntries(items, unclaimedItems, coin, state, showUnclaimed)
     return entries, itemValue
 end
 
-function Report.Build(scope)
+function Report.Build(scope, archived)
     scope = scope or "session"
     local settings = LL.DB.settings
     local showUnclaimed = settings.showUnclaimed ~= false
     local state = { anyUnpriced = false }
     local sections = {}
-    local snapshot = Ledger.Snapshot(scope)
+    local snapshot = archived and archived.snapshot or Ledger.Snapshot(scope)
 
     for npcID, rec in pairs(snapshot.mobs) do
         local entries, itemValue = buildEntries(rec.items, rec.unclaimed, rec.coin, state, showUnclaimed)
@@ -166,7 +166,7 @@ function Report.Build(scope)
     }
 
     if scope ~= "alltime" then
-        local seconds = Ledger.ScopeSeconds(scope)
+        local seconds = archived and archived.activeSeconds or Ledger.ScopeSeconds(scope)
         result.totals.activeSeconds = seconds
         if seconds >= MIN_RATE_SECONDS then
             local hours = seconds / 3600
