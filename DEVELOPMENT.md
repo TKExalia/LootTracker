@@ -60,5 +60,16 @@ After review: add targeted automated tests, fix confirmed issues, then update RE
 ## Next feature proposal: optional RuneLite-style grid view
 User wants to explore an alternative layout inspired by the RuneLite Loot Tracker screenshot: compact source headers with count and total value, square item grid, yellow quantity overlays, dark backgrounds and subtle borders. Preserve current list layout as an option, existing tooltips, scopes, filters, pricing and history. Exact layout, sizing, sorting and implementation remain to be decided. Review UI virtualization before implementation; do not regress performance. Pause comprehensive review while exploring this feature; remaining review targets and deferred tests remain open.
 
+## Current checkpoint (v0.4.43)
+
+- RuneLite style implemented alongside Modern and Blizzard.
+- Session and zone history navigation, dungeon re-entry persistence and paused dungeon timers implemented; zone navigation and re-entry verified in game.
+- Successful English system reset message confirmed solo. Automatic separation implemented with default-on toggle; test enabled/disabled and non-leader receipt later (instance reset limit).
+- Scoped item/source removal verified in game.
+- History dropdown implemented; awaiting in-game test on session and zone tabs.
+- Next: history selection and combining. Merge underlying snapshots, durations and drop statistics, preserve originals, prevent overlapping combinations and never add to lifetime totals. Review existing history manager and aggregation code first.
+- Deferred: group loot deduplication, lockbox receipt attribution, remaining review targets above.
+
 ## Starting a new conversation
-Read this file, CHANGELOG.md and relevant current source from GitHub. Continue with the comprehensive code review; deferred gameplay tests are not blockers. Treat the current source as authoritative if these notes are stale.
+
+Review context size after roughly 5–10 development iterations or sooner after large logs/source reviews. This is a heuristic, not a measured limit. Proactively recommend a fresh conversation at a suitable checkpoint. Before switching, update this checkpoint with version, verified features, outstanding tests, known issues and next task. Read DEVELOPMENT.md, CHANGELOG.md and relevant current source at the start of the next conversation. The current checkpoint supersedes older task proposals above.
