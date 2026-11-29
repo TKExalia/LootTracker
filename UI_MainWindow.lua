@@ -223,39 +223,35 @@ local function showEntryTooltip(button)
         end
         if entry.npcID then
             local scope = lastScope or "session"
-            local shifted = scope ~= "alltime" and IsShiftKeyDown()
-            local statsScope = shifted and "alltime" or scope
-            local stats = entry
-            if shifted then
+            local function addStats(label, stats)
+                GameTooltip:AddLine(label, 1, 1, 1)
+                local hits, samples = stats.dropHits or 0, stats.dropSamples or 0
+                if samples > 0 then
+                    GameTooltip:AddDoubleLine("Drop Rate", string.format("%.2f%% (%d/%d)", 100 * hits / samples, hits, samples))
+                else
+                    GameTooltip:AddDoubleLine("Drop Rate", "No samples")
+                end
+                local perDrop, perKill = "-", "-"
+                if (stats.quantitySamples or 0) > 0 then
+                    if (stats.quantityHits or 0) > 0 then
+                        perDrop = string.format("%.2f", stats.dropQuantity / stats.quantityHits)
+                    end
+                    perKill = string.format("%.2f", stats.dropQuantity / stats.quantitySamples)
+                end
+                GameTooltip:AddDoubleLine("Avg. Qty (drop / kill)", perDrop .. " / " .. perKill)
+            end
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine("Drop Stats", 1, 0.82, 0)
+            addStats(dropScopeLabel(scope), entry)
+            if scope ~= "alltime" then
                 local rec = LL.Ledger.Mobs("alltime")[entry.npcID] or {}
-                stats = {
+                addStats(dropScopeLabel("alltime"), {
                     dropSamples = rec.dropSamples,
                     dropHits = (rec.dropHits or {})[entry.itemKey] or 0,
                     quantitySamples = rec.quantitySamples,
                     quantityHits = (rec.quantityHits or {})[entry.itemKey] or 0,
                     dropQuantity = (rec.dropQuantity or {})[entry.itemKey] or 0,
-                }
-            end
-            GameTooltip:AddLine(" ")
-            GameTooltip:AddLine("Drop statistics - " .. dropScopeLabel(statsScope), 1, 0.82, 0)
-            local hits, samples = stats.dropHits or 0, stats.dropSamples or 0
-            if samples > 0 then
-                GameTooltip:AddDoubleLine("Observed drop rate", string.format("%.2f%% (%d/%d corpses)", 100 * hits / samples, hits, samples))
-                if hits > 0 then
-                    GameTooltip:AddLine(string.format("Approximately 1 in %.2f", samples / hits), 0.7, 0.7, 0.7)
-                end
-            else
-                GameTooltip:AddLine("No sampled corpses in this scope", 0.7, 0.7, 0.7)
-            end
-            if (stats.quantitySamples or 0) > 0 then
-                if stats.quantityHits > 0 then
-                    GameTooltip:AddDoubleLine("Average quantity per drop", string.format("%.2f", stats.dropQuantity / stats.quantityHits))
-                end
-                GameTooltip:AddDoubleLine("Average quantity per kill", string.format("%.2f", stats.dropQuantity / stats.quantitySamples))
-                GameTooltip:AddLine(string.format("Quantity sample: %d corpses", stats.quantitySamples), 0.7, 0.7, 0.7)
-            end
-            if scope ~= "alltime" then
-                GameTooltip:AddLine(shifted and ("Release Shift for " .. dropScopeLabel(scope) .. " statistics") or "Hold Shift for All Time statistics", 0.7, 0.7, 0.7)
+                })
             end
         end
         GameTooltip:AddLine(GREY .. "Right-click to filter this item|r")
@@ -279,25 +275,12 @@ local function acquireEntryButton(row, index)
     local button = row.buttons[index]
     if button then return button end
     button = W.CreateItemButton(row)
-    button:SetScript("OnEnter", function(self)
-        self.tooltipShift = IsShiftKeyDown()
-        showEntryTooltip(self)
-    end)
+    button:SetScript("OnEnter", showEntryTooltip)
     button:SetScript("OnLeave", function(self)
-        self.tooltipShift = nil
         if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
     end)
     button:HookScript("OnHide", function(self)
-        self.tooltipShift = nil
         if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
-    end)
-    button:HookScript("OnUpdate", function(self)
-        if self.tooltipShift == nil or not GameTooltip:IsOwned(self) then return end
-        local shift = IsShiftKeyDown()
-        if shift ~= self.tooltipShift then
-            self.tooltipShift = shift
-            showEntryTooltip(self)
-        end
     end)
     button:SetScript("OnClick", onEntryClick)
     row.buttons[index] = button

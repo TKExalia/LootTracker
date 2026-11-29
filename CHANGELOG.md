@@ -1,5 +1,11 @@
 # LootTracker changelog
 
+## v0.4.25 — compact drop statistics comparison
+- Display current scope and All Time statistics together, with explicit scope labels and no Shift interaction.
+- Compact drop rate and average quantity per drop/kill into two lines per scope; omit redundant sample and reciprocal-rate lines.
+- Show All Time only once on its own tab.
+
+
 ## v0.4.24 — scoped drop statistics
 - Explicitly label the statistics scope in item tooltips, including the selected lifetime mode.
 - Hold Shift to show All Time statistics without changing displayed loot quantity or value; release to restore the current tab.
