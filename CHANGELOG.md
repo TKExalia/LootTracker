@@ -1,5 +1,11 @@
 # LootTracker changelog
 
+## v0.4.23 — Last Hour aggregation
+- Reuse the rolling-hour aggregate until a ledger mutation or bucket expiry invalidates it.
+- Build each report from one scope snapshot, keeping totals and sections consistent.
+- Add regression coverage for cache reuse, mutation, consumption, reset and exact expiry boundaries.
+
+
 ## v0.4.22 — receipt GUID scope correctness
 - Attach delayed bag GUIDs to the exact five scope entries recorded by the loot receipt rather than searching current/recent records.
 - Prevent delayed matches from writing to replaced session, zone, lifetime or expired Last Hour buckets; preserve simultaneous identical-item batch matching.

@@ -20,6 +20,11 @@ local function empty()
     return { mobs = {}, unattributed = { coin = 0, items = {}, unclaimed = {} } }
 end
 
+local hourCache, hourList
+local function invalidateHour()
+    hourCache, hourList = nil, nil
+end
+
 local function recent()
     local db = LL.CharDB
     db.recentLoot = db.recentLoot or {}
@@ -33,6 +38,7 @@ local function recent()
         expired = expired + 1
     end
     if expired > 0 then
+        invalidateHour()
         local remaining = #list - expired
         for i = 1, remaining do list[i] = list[i + expired] end
         for i = remaining + 1, #list do list[i] = nil end
@@ -66,6 +72,7 @@ local function characterLifetime()
 end
 
 local function scopes()
+    invalidateHour()
     local bucket = empty()
     bucket.time = LL.Now()
     local list = recent()
@@ -85,6 +92,8 @@ local function scopeTable(scope)
     if scope == "alltime" and LL.DB.settings.characterLifetime then return characterLifetime() end
     if scope == "zone" then return zone() or empty() end
     if scope == "hour" then
+        local list = recent()
+        if hourCache and hourList == list then return hourCache end
         local out = empty()
         local function merge(dst, src)
             for _, field in ipairs({"kills", "coin", "actions", "dropSamples"}) do
@@ -120,13 +129,14 @@ local function scopeTable(scope)
                 end
             end
         end
-        for _, bucket in ipairs(recent()) do
+        for _, bucket in ipairs(list) do
             merge(out.unattributed, bucket.unattributed)
             for id, rec in pairs(bucket.mobs) do
                 out.mobs[id] = out.mobs[id] or {}
                 merge(out.mobs[id], rec)
             end
         end
+        hourCache, hourList = out, list
         return out
     end
     return LL.DB
@@ -169,6 +179,11 @@ local function addItem(list, itemKey, name, link, qty)
     end
     if not entry.link and link then entry.link = link end
     entry.count = entry.count + (qty or 1)
+end
+
+-- Read-only snapshot for consumers that need several fields of one scope.
+function Ledger.Snapshot(scope)
+    return scopeTable(scope)
 end
 
 function Ledger.Mobs(scope)
@@ -263,6 +278,7 @@ function Ledger.AttachGuid(npcID, key, guid, receipt)
 end
 
 function Ledger.Consume(guid)
+    invalidateHour()
     if not guid then return false end
     local changed = false
     for _, container in ipairs(allScopes(true)) do
@@ -317,6 +333,7 @@ end
 -- Fills in a name for records created before it was known. Never
 -- overwrites a name that is already set.
 function Ledger.SetName(npcID, name)
+    invalidateHour()
     if not name then return end
     local changed = false
     for _, container in ipairs(allScopes(true)) do
@@ -330,6 +347,7 @@ function Ledger.SetName(npcID, name)
 end
 
 function Ledger.ResetMob(npcID)
+    invalidateHour()
     for _, container in ipairs(allScopes(true)) do
         container.mobs[npcID] = nil
     end
@@ -337,6 +355,7 @@ function Ledger.ResetMob(npcID)
 end
 
 function Ledger.ResetOther()
+    invalidateHour()
     for _, container in ipairs(allScopes(true)) do
         container.unattributed = { coin = 0, items = {}, unclaimed = {} }
     end
@@ -344,6 +363,7 @@ function Ledger.ResetOther()
 end
 
 function Ledger.ResetScope(scope, characterOnly)
+    invalidateHour()
     if scope == "hour" then
         LL.CharDB.recentLoot = {}
         LL.CharDB.recentStart = LL.Now()
@@ -368,6 +388,7 @@ function Ledger.ResetScope(scope, characterOnly)
 end
 
 function Ledger.ResetAll()
+    invalidateHour()
     LL.CharDB.lifetime = empty()
     LL.CharDB.recentLoot = {}
     LL.CharDB.recentStart = LL.Now()
@@ -380,8 +401,8 @@ function Ledger.ResetAll()
 end
 
 -- Derived totals for a scope: kills, coin, and the number of claimed items.
-function Ledger.Totals(scope)
-    local container = scopeTable(scope)
+function Ledger.Totals(scope, snapshot)
+    local container = snapshot or scopeTable(scope)
     local totals = { kills = 0, coin = container.unattributed.coin or 0, itemCount = 0 }
     for _, rec in pairs(container.mobs) do
         totals.kills = totals.kills + (rec.kills or 0)

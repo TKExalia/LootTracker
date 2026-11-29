@@ -85,8 +85,9 @@ function Report.Build(scope)
     local showUnclaimed = settings.showUnclaimed ~= false
     local state = { anyUnpriced = false }
     local sections = {}
+    local snapshot = Ledger.Snapshot(scope)
 
-    for npcID, rec in pairs(Ledger.Mobs(scope)) do
+    for npcID, rec in pairs(snapshot.mobs) do
         local entries, itemValue = buildEntries(rec.items, rec.unclaimed, rec.coin, state, showUnclaimed)
         if npcID > 0 and (rec.dropSamples or 0) > 0 then
             for _, entry in ipairs(entries) do
@@ -127,11 +128,11 @@ function Report.Build(scope)
         end)
     end
 
-    local totals = Ledger.Totals(scope)
+    local totals = Ledger.Totals(scope, snapshot)
     local itemValue = 0
     for _, sec in ipairs(sections) do itemValue = itemValue + sec.itemValue end
 
-    local other = Ledger.Unattributed(scope)
+    local other = snapshot.unattributed
     local otherEntries, otherValue = buildEntries(other.items, other.unclaimed, other.coin, state, showUnclaimed)
     if #otherEntries > 0 then
         itemValue = itemValue + otherValue

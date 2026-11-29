@@ -1,6 +1,6 @@
 # LootTracker — development handover
 
-Updated 29 November 2026. Current baseline: v0.4.22, main branch. This is a handover of development history and observed tests, not a fresh source audit.
+Updated 29 November 2026. Current baseline: v0.4.23, main branch. This is a handover of development history and observed tests, not a fresh source audit.
 
 ## Workflow and constraints
 - Canonical repository: https://github.com/TKExalia/LootTracker. User clones directly into Interface/AddOns/LootTracker, pulls with GitHub Desktop, then /reload. Commit changes to main and bump TOC version and CHANGELOG.md.
@@ -54,7 +54,7 @@ Known review targets (suspected risks, not all confirmed):
 6. Zone key uses instance map ID rather than unique run ID; same-instance resets and non-dungeon instance types may need review. Scope reset confirmation may race zone changes.
 7. Review random suffix item-key collisions, archive behavior, debug window geometry, and always-on diagnostic overhead.
 
-After review: add targeted automated tests, fix confirmed issues, then update README and this handover. Preserve tested behavior and user data. First source-review pass completed for delayed item GUID scope matching. Exact receipt references now guard delayed attachment to all five scopes, including cross-zone/session/reset and expired-hour cases. Added standalone regression harness at tests/ledger_guid.lua (not executed in this environment; no Lua interpreter available). Also fixed quadratic front-removal for expired hour buckets and prevented competing identical pending receipts from grabbing a single GUID. Hour aggregation is still recomputed on every visible refresh; remaining review targets are open.
+After review: add targeted automated tests, fix confirmed issues, then update README and this handover. Preserve tested behavior and user data. First source-review pass completed for delayed item GUID scope matching. Exact receipt references now guard delayed attachment to all five scopes, including cross-zone/session/reset and expired-hour cases. Added standalone regression harness at tests/ledger_guid.lua (not executed in this environment; no Lua interpreter available). Also fixed quadratic front-removal for expired hour buckets and prevented competing identical pending receipts from grabbing a single GUID. Hour aggregation now caches the read-only aggregate until a mutation or expiry and Report.Build uses a single snapshot. The UI still refreshes once per second in Last Hour; pricing and rendering costs have not been benchmarked. Review targets 3–7 remain open.
 
 ## Starting a new conversation
 Read this file, CHANGELOG.md and relevant current source from GitHub. Continue with the comprehensive code review; deferred gameplay tests are not blockers. Treat the current source as authoritative if these notes are stale.
