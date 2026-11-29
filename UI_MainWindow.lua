@@ -707,7 +707,7 @@ local function createWindow()
         end
     end)
     if W.IsRuneLite() then
-        window.restartButton:SetPoint("BOTTOMRIGHT", -20, 5)
+        window.restartButton:SetPoint("BOTTOM", 0, 5)
     else
         window.restartButton:SetPoint("RIGHT", toolbar, "LEFT", -8, 0)
     end

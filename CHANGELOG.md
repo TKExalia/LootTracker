@@ -1,5 +1,8 @@
 # LootTracker changelog
 
+## v0.4.33
+- Center the RuneLite restart/reset button in the footer, away from the resize grip.
+
 ## v0.4.32
 - RuneLite: shorten summary labels, remove empty grid cells and move the scope restart/reset button to the bottom-right footer.
 
