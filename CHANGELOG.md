@@ -3,6 +3,11 @@
 
 # LootTracker changelog
 
+## v0.4.44
+- Select and combine completed original history records without modifying lifetime totals or originals.
+- Rename active and archived session and zone records, including combinations.
+- Gameplay verification pending.
+
 ## v0.4.43
 - Make the history navigation label a clickable record selector for sessions and zones, retaining previous, next and live buttons.
 
