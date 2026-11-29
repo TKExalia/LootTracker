@@ -15,6 +15,7 @@ local SEP = "  |cff777777·|r  "
 
 local window, strip, list
 local lastReport, lastScope
+local historyEntry
 local iconsPerRow = 8
 local refreshScheduled = false
 local ticker
@@ -59,16 +60,12 @@ local function onHeaderClick(frame, button)
     local sec = frame.section
     if not sec then return end
     if button == "RightButton" then
-        local entries = {}
-        if sec.isOther then
-            entries[1] = { text = "Clear other loot", func = function()
-                W.Confirm("RESET_OTHER", "Clear all loot that had no mob behind it?", function() LL.Ledger.ResetOther() end)
-            end }
-        else
-            entries[1] = { text = "Reset this mob", func = function()
-                W.Confirm("RESET_MOB", string.format("Reset everything recorded for %s?", sec.name), function() LL.Ledger.ResetMob(sec.npcID) end)
-            end }
-        end
+        local targets = LL.Ledger.RemovalTargets(lastScope, historyEntry)
+        local entries = {{ text = "Remove source from this record", func = function()
+            W.Confirm("REMOVE_SOURCE_SCOPED", "Remove " .. sec.name .. " from this record only?", function()
+                LL.Ledger.RemoveScoped(targets, sec.npcID)
+            end)
+        end }}
         W.ContextMenu(frame, sec.name, entries)
         return
     end
@@ -293,21 +290,29 @@ local function showEntryTooltip(button)
             addStats(dropScopeLabel(scope), entry, lifetime)
             if lifetime then addStats(dropScopeLabel("alltime"), lifetime) end
         end
-        GameTooltip:AddLine(GREY .. "Right-click to filter this item|r")
+        GameTooltip:AddLine(GREY .. "Right-click for loot options|r")
     end
     GameTooltip:Show()
 end
 
 local function onEntryClick(button, mouseButton)
     local entry = button.entry
-    if not entry or mouseButton ~= "RightButton" or entry.kind ~= "item" then return end
-    W.ContextMenu(button, entry.name, {
-        { text = "Filter this item", func = function()
+    if not entry or mouseButton ~= "RightButton" then return end
+    local targets = LL.Ledger.RemovalTargets(lastScope, historyEntry)
+    local npcID = button.sourceNPC
+    local entries = {{ text = "Remove from this record", func = function()
+        W.Confirm("REMOVE_ITEM_SCOPED", "Remove " .. (entry.name or "loot") .. " from this record only?", function()
+            LL.Ledger.RemoveScoped(targets, npcID, entry)
+        end)
+    end }}
+    if entry.kind == "item" then
+        entries[#entries+1] = { text = "Filter this item", func = function()
             W.Confirm("FILTER_ITEM", string.format("Stop tracking %s and hide it everywhere?", entry.name or entry.itemKey), function()
                 LL.Ledger.Filter(entry.itemKey, entry.name, entry.link)
             end)
-        end },
-    })
+        end }
+    end
+    W.ContextMenu(button, entry.name, entries)
 end
 
 local function acquireEntryButton(row, index)
@@ -353,6 +358,7 @@ local function initRow(frame, data)
         button:ClearAllPoints()
         button:SetPoint("LEFT", x, 0)
         button.entry = entry
+        button.sourceNPC = data.section.npcID
         local icon = entry.icon
         if type(icon) ~= "number" and type(icon) ~= "string" then icon = "Interface\\Icons\\INV_Misc_QuestionMark" end
         if entry.kind == "coin" then
@@ -533,7 +539,6 @@ local function stripText(report)
     return string.format("%s%s%s/hr%s%s", LL.FormatDuration(seconds), SEP, gph, SEP, LL.FormatMoney(t.total))
 end
 
-local historyEntry
 local function updateSummary()
     if not window or not window:IsShown() or not lastReport then return end
     if lastScope ~= "alltime" then

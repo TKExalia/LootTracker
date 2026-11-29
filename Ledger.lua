@@ -424,6 +424,41 @@ function Ledger.SetName(npcID, name)
     if changed then LL.Fire("LEDGER_CHANGED") end
 end
 
+-- Capture the actual backing records when opening a menu, not the
+-- currently selected tab when its confirmation is eventually accepted.
+function Ledger.RemovalTargets(scope, archived)
+    if archived then return {archived.snapshot} end
+    if scope == "hour" then
+        local targets = {}
+        for _, bucket in ipairs(recent()) do targets[#targets+1] = bucket end
+        return targets
+    end
+    return {scopeTable(scope)}
+end
+
+function Ledger.RemoveScoped(targets, npcID, entry)
+    invalidateHour()
+    for _, container in ipairs(targets) do
+        if not entry then
+            if npcID then container.mobs[npcID] = nil
+            else container.unattributed = empty().unattributed end
+        else
+            local rec = npcID and container.mobs[npcID] or (not npcID and container.unattributed)
+            if rec then
+                if entry.kind == "coin" then
+                    rec.coin = 0
+                else
+                    local items = entry.unclaimed and rec.unclaimed or rec.items
+                    if items then items[entry.itemKey] = nil end
+                    -- Observed drop statistics are independent of claimed loot.
+                end
+            end
+        end
+    end
+    LL.Fire("LEDGER_CHANGED")
+    LL.Fire("HISTORY_CHANGED")
+end
+
 function Ledger.ResetMob(npcID)
     invalidateHour()
     for _, container in ipairs(allScopes(true)) do
