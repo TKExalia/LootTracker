@@ -16,6 +16,7 @@ local SEP = "  |cff777777·|r  "
 local window, strip, list
 local lastReport, lastScope
 local historyEntry
+local historySelection = {session = {}, zone = {}}
 local iconsPerRow = 8
 local refreshScheduled = false
 local ticker
@@ -602,7 +603,8 @@ local function doRefresh()
         window.historyLabel:SetShown(show)
         window.historyPrev:SetEnabled(index < #available)
         window.historyNext:SetEnabled(index > 0)
-        window.historyLabel:SetText((index == 0 and (lastScope == "zone" and "Current zone / dungeon" or "Current session") or ((historyEntry.label or "Session") .. " · " .. date("%b %d, %H:%M", historyEntry.startTime) .. " (" .. index .. "/" .. #available .. ")")) .. "  v")
+        local live = show and (lastScope == "zone" and LL.Ledger.Zone() or LL.Session.Get())
+        window.historyLabel:SetText((index == 0 and ((live and live.customName) or (lastScope == "zone" and "Current zone / dungeon" or "Current session")) or ((historyEntry.customName or historyEntry.label or "Session") .. " · " .. date("%b %d, %H:%M", historyEntry.startTime) .. " (" .. index .. "/" .. #available .. ")")) .. "  v")
         window.inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -(W.ContentTop() + (W.IsRuneLite() and 57 or 70) + (W.IsModern() and 26 or 0) + (show and 25 or 0)))
         lastReport = LL.Report.Build(lastScope, show and historyEntry or nil)
         list:SetElements(buildElements(lastReport))
@@ -772,18 +774,47 @@ local function createWindow()
     window.historyLabel = W.CreateButton(window, "", 100, 20, function()
         local scope = lastScope
         local current = scope == "zone" and "Current zone / dungeon" or "Current session"
+        local selectedRecords = historySelection[scope]
         local entries = {{text = current, func = function()
             if lastScope == scope then historyEntry = nil; UI.Refresh() end
         end}}
+        entries[#entries+1] = {text = "Rename displayed record", func = function()
+            local target = historyEntry or (scope == "zone" and LL.Ledger.Zone() or LL.Session.Get())
+            if not target then return end
+            StaticPopupDialogs["LOOTTRACKER_RENAME_RECORD"] = {
+                text = "Rename record (blank restores default)", button1 = "Save", button2 = "Cancel",
+                hasEditBox = true, timeout = 0, whileDead = true, hideOnEscape = true,
+                OnShow = function(self) local edit = self.editBox or self.EditBox; edit:SetText(target.customName or ""); edit:HighlightText() end,
+                OnAccept = function(self)
+                    local edit = self.editBox or self.EditBox
+                    local name = edit:GetText():match("^%s*(.-)%s*$")
+                    target.customName = name ~= "" and name or nil
+                    LL.Fire("HISTORY_CHANGED"); UI.Refresh()
+                end,
+            }
+            StaticPopup_Show("LOOTTRACKER_RENAME_RECORD")
+        end}
+        entries[#entries+1] = {text = "Combine selected records", func = function()
+            local combined = LL.Session.CombineHistory(scope, selectedRecords)
+            if combined then historySelection[scope] = {}; historyEntry = combined; UI.Refresh()
+            else print("LootTracker: select at least two completed original records.") end
+        end}
+        entries[#entries+1] = {text = "Clear selection", func = function() historySelection[scope] = {} end}
         for _, record in ipairs(scope == "zone" and LL.Ledger.ZoneHistory() or LL.Session.History()) do
             if record.snapshot then
                 local selected = record
                 entries[#entries+1] = {
-                    text = (record.label or "Session") .. " - " .. date("%b %d, %H:%M", record.startTime),
+                    text = (record.customName or record.label or "Session") .. " - " .. date("%b %d, %H:%M", record.startTime),
                     func = function()
                         if lastScope == scope then historyEntry = selected; UI.Refresh() end
                     end,
                 }
+                if not record.combined and (scope ~= "zone" or not record.inside or record.finished) then
+                    entries[#entries+1] = {
+                        text = (selectedRecords[selected] and "[x] " or "[ ] ") .. (record.customName or record.label or "Session") .. " - " .. date("%b %d, %H:%M", record.startTime),
+                        func = function() selectedRecords[selected] = not selectedRecords[selected] end,
+                    }
+                end
             end
         end
         if MenuUtil and MenuUtil.CreateContextMenu then
