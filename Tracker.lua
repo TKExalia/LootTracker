@@ -30,7 +30,7 @@ local state = {
 Tracker._state = state
 
 local tracing = true
-local LOG_CAPACITY = 100
+local LOG_CAPACITY = 500
 local lines, logHead, logCount = {}, 1, 0
 local function logText()
     local ordered = {}
