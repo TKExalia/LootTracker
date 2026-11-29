@@ -1,5 +1,9 @@
 # LootTracker changelog
 
+## v0.4.18 — average drop quantities
+- Track observed stack quantities and show average quantity per drop and per sampled kill.
+- Quantity samples begin with this version; existing drop-rate samples are preserved.
+
 ## v0.4.17 — observed drop rates
 - Sample identifiable single-corpse loot windows, including empty corpses, and count each item key once per corpse.
 - Show observed drop probability and sample size in item tooltips; historical quantities are not used as samples.
