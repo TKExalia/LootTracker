@@ -88,6 +88,14 @@ function Report.Build(scope)
 
     for npcID, rec in pairs(Ledger.Mobs(scope)) do
         local entries, itemValue = buildEntries(rec.items, rec.unclaimed, rec.coin, state, showUnclaimed)
+        if npcID > 0 and (rec.dropSamples or 0) > 0 then
+            for _, entry in ipairs(entries) do
+                if entry.kind == "item" then
+                    entry.dropSamples = rec.dropSamples
+                    entry.dropHits = (rec.dropHits or {})[entry.itemKey] or 0
+                end
+            end
+        end
         sections[#sections + 1] = {
             npcID = npcID,
             name = rec.name or string.format("Unknown (#%d)", npcID),
