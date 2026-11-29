@@ -1,6 +1,6 @@
 # LootTracker — development handover
 
-Updated 29 November 2026. Current baseline: v0.4.29, main branch. This is a handover of development history and observed tests, not a fresh source audit.
+Updated 29 November 2026. Current baseline: v0.4.45, main branch. This is a handover of development history and observed tests, not a fresh source audit.
 
 ## Workflow and constraints
 - Canonical repository: https://github.com/TKExalia/LootTracker. User clones directly into Interface/AddOns/LootTracker, pulls with GitHub Desktop, then /reload. Commit changes to main and bump TOC version and CHANGELOG.md.
@@ -60,7 +60,12 @@ After review: add targeted automated tests, fix confirmed issues, then update RE
 ## Next feature proposal: optional RuneLite-style grid view
 User wants to explore an alternative layout inspired by the RuneLite Loot Tracker screenshot: compact source headers with count and total value, square item grid, yellow quantity overlays, dark backgrounds and subtle borders. Preserve current list layout as an option, existing tooltips, scopes, filters, pricing and history. Exact layout, sizing, sorting and implementation remain to be decided. Review UI virtualization before implementation; do not regress performance. Pause comprehensive review while exploring this feature; remaining review targets and deferred tests remain open.
 
-## Current checkpoint (v0.4.44)
+## Current checkpoint (v0.4.45)
+
+- Session renaming, reload persistence and history navigation verified.
+- Container drop sampling implemented for identifiable complete loot windows only; direct receipts and empty windows excluded. Fishing and disenchanting deliberately excluded.
+- Next gameplay test: open multiple identical containers and verify drop samples and consumed GUIDs. Batch GUID matching already exists.
+- History combination selection mode implemented; reopening menu between selections remains a UX limitation. Combining archived records into active session remains outstanding.
 
 - RuneLite style implemented alongside Modern and Blizzard.
 - Session and zone history navigation, dungeon re-entry persistence and paused dungeon timers implemented; zone navigation and re-entry verified in game.
