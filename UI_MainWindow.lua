@@ -740,11 +740,7 @@ local function createWindow()
             W.Confirm("RESET_LIFETIME", "Permanently clear " .. label .. " All Time history? Other tabs and the other lifetime view are unaffected.", function() LL.Ledger.ResetScope(scope, characterOnly) end)
         end
     end)
-    if W.IsRuneLite() then
-        window.restartButton:SetPoint("BOTTOM", 0, 5)
-    else
-        window.restartButton:SetPoint("RIGHT", toolbar, "LEFT", -8, 0)
-    end
+    window.restartButton:SetPoint("BOTTOM", 0, 5)
     window.summary = W.CreateLabel(window, "GameFontHighlight", "", "LEFT")
     window.summary:SetPoint("TOPLEFT", W.IsRuneLite() and 5 or 14, -(top + 30 + tabOffset))
     window.summary:SetPoint("RIGHT", window, "RIGHT", W.IsRuneLite() and -5 or -14, 0)
@@ -833,7 +829,7 @@ local function createWindow()
     -- List inset.
     local inset = W.CreateInset(window)
     inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -listTop)
-    inset:SetPoint("BOTTOMRIGHT", W.IsRuneLite() and -1 or -8, W.IsRuneLite() and 30 or 8)
+    inset:SetPoint("BOTTOMRIGHT", W.IsRuneLite() and -1 or -8, 30)
     window.inset = inset
     list = createList(inset)
 
