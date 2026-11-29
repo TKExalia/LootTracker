@@ -75,6 +75,29 @@ User wants to explore an alternative layout inspired by the RuneLite Loot Tracke
 - History selection, detached aggregation and custom names implemented. Combined records and unfinished dungeon records cannot be combination inputs. In-game verification pending; test rename and combination before further feature work.
 - Deferred: group loot deduplication, lockbox receipt attribution, remaining review targets above.
 
+## Latest handover — end of 29 November 2026 session
+
+This section supersedes earlier test statuses and next-task proposals.
+
+Verified:
+- Session renaming, reload persistence, archiving, history navigation and scoped removal.
+- UBRS log confirms three roll wins (one own, two other players) attributed to roll zone, with all three duplicate receipt messages ignored.
+
+Outstanding gameplay tests:
+- Container drop statistics and simultaneous identical container GUID matching: open at least three identical containers, inspect tooltip and debug log. Only identifiable full windows sampled; direct receipts and empty windows excluded. Fishing and disenchanting intentionally have no drop statistics.
+- Non-leader dungeon reset: user ran same dungeon twice and believes records merged. Cause unconfirmed; capture reset and re-entry log while another party member resets. Solo reset message previously verified. Toggle-off test deferred.
+- History combining: no suitable completed dungeon records available yet. Test archived originals, summed loot/duration, unchanged lifetime totals. Current UI requires reopening between selections. Combining archived records back into active session remains unimplemented.
+- Reset footer alignment latest adjustment not explicitly verified.
+
+New findings from UBRS log:
+- UNIT_HEALTH trace floods rolling buffer with repeated nil-target entries. Prioritize suppressing redundant diagnostics without changing tracking behavior.
+- Roll dedup passed observed cases; boss attribution fell back to dungeon. No reliable source GUID observed for roll starts.
+- Tarnished Undermine Real slot classified as other; investigate currency handling separately.
+- Comprehend Scroll outputs (You receive item:) unmatched; investigate only with reliable attribution/consumption evidence. Conjured water ignored correctly.
+- No changes made in response to UBRS log yet.
+
+Next development task: reduce diagnostic noise, then finish history combination UX and active-session merge with overlap safeguards. Add regression tests; do not claim execution unless actually run. Continue agreed work without requiring gameplay tests that the user cannot conveniently perform. One test at a time when needed.
+
 ## Starting a new conversation
 
 Review context size after roughly 5–10 development iterations or sooner after large logs/source reviews. This is a heuristic, not a measured limit. Proactively recommend a fresh conversation at a suitable checkpoint. Before switching, update this checkpoint with version, verified features, outstanding tests, known issues and next task. Read DEVELOPMENT.md, CHANGELOG.md and relevant current source at the start of the next conversation. The current checkpoint supersedes older task proposals above.
