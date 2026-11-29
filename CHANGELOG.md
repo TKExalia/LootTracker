@@ -1,5 +1,9 @@
 # LootTracker changelog
 
+## v0.4.19 — rolling debug log
+- Enable recording automatically on load; retain the latest 2,000 entries in a bounded circular buffer.
+- Preserve pause, resume, clear and copy controls. Logs remain in memory until reload or logout.
+
 ## v0.4.18 — average drop quantities
 - Track observed stack quantities and show average quantity per drop and per sampled kill.
 - Quantity samples begin with this version; existing drop-rate samples are preserved.
