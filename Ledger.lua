@@ -78,8 +78,14 @@ local function scopeTable(scope)
     if scope == "hour" then
         local out = empty()
         local function merge(dst, src)
-            for _, field in ipairs({"kills", "coin", "actions"}) do
+            for _, field in ipairs({"kills", "coin", "actions", "dropSamples"}) do
                 if src[field] then dst[field] = (dst[field] or 0) + src[field] end
+            end
+            if src.dropHits then
+                dst.dropHits = dst.dropHits or {}
+                for key, count in pairs(src.dropHits) do
+                    dst.dropHits[key] = (dst.dropHits[key] or 0) + count
+                end
             end
             dst.name = src.name or dst.name
             dst.lastUpdate = math.max(dst.lastUpdate or 0, src.lastUpdate or 0)
@@ -153,10 +159,17 @@ function Ledger.Unattributed(scope)
     return scopeTable(scope).unattributed
 end
 
-function Ledger.RecordKill(npcID, name)
+function Ledger.RecordKill(npcID, name, observedItems)
     for _, container in ipairs({ scopes() }) do
         local rec = mobIn(container, npcID, name)
         rec.kills = rec.kills + 1
+        if observedItems then
+            rec.dropSamples = (rec.dropSamples or 0) + 1
+            rec.dropHits = rec.dropHits or {}
+            for key in pairs(observedItems) do
+                rec.dropHits[key] = (rec.dropHits[key] or 0) + 1
+            end
+        end
     end
     LL.Fire("LEDGER_CHANGED")
 end
