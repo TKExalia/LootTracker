@@ -1,5 +1,9 @@
 # LootTracker changelog
 
+## v0.4.17 — observed drop rates
+- Sample identifiable single-corpse loot windows, including empty corpses, and count each item key once per corpse.
+- Show observed drop probability and sample size in item tooltips; historical quantities are not used as samples.
+
 ## v0.4.16 — experimental empty corpse tracking
 - Count identifiable empty corpse loot windows using the existing GUID deduplication; fallback requires a dead, non-denied mouseover creature.
 - Skip unidentified empty windows; in-game validation required.
