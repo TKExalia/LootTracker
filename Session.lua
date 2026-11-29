@@ -116,7 +116,8 @@ function Session.BuildHistoryEntry(label)
     local s = Session.Get()
     local totals = LL.Ledger.Totals("session")
     local entry = {
-        label = label or s.customName or Session.LabelFor(),
+        label = label or Session.LabelFor(),
+        customName = s.customName,
         startTime = s.startTime,
         endTime = LL.Now(),
         activeSeconds = Session.GetActiveSeconds(),
