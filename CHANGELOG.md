@@ -3,6 +3,12 @@
 
 # LootTracker changelog
 
+## v0.4.45
+- Sample drop rates and quantities for identifiable single-container loot windows; exclude fishing and disenchanting.
+- Separate history browsing and combination selection modes.
+- Adjust reset button alignment.
+- Container statistics and simultaneous GUID matching await gameplay verification.
+
 ## v0.4.44
 - Select and combine completed original history records without modifying lifetime totals or originals.
 - Rename active and archived session and zone records, including combinations.
