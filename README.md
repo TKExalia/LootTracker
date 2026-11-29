@@ -63,3 +63,8 @@ Fishing, Fishing Rack, container openings and disenchanting have dedicated sourc
 ## License
 
 MIT - see [LICENSE](LICENSE). Based on [LootLedger by Daylight](https://github.com/dayightt/LootLedger---An-OSRS-Style-Loot-Tracker-for-WoWForever).
+
+
+### Developer regression tests
+
+Run `lua tests/ledger_guid.lua` with a local Lua interpreter. The harness uses mocked WoW APIs and does not replace in-game gameplay validation.

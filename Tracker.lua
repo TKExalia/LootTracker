@@ -414,7 +414,13 @@ function Tracker.ResolvePendingGuids(reason)
             local first = group[1]
             local safe = #group > 1
             for _, p in ipairs(group) do
-                if p.npcID ~= first.npcID or p.all ~= first.all or p.session ~= first.session then safe = false end
+                if p.npcID ~= first.npcID then safe = false end
+                if #p.receipt ~= #first.receipt then safe = false
+                else
+                    for i, ref in ipairs(p.receipt) do
+                        if ref.container ~= first.receipt[i].container or ref.entry ~= first.receipt[i].entry then safe = false; break end
+                    end
+                end
             end
             local candidates = {}
             if safe then
@@ -425,7 +431,7 @@ function Tracker.ResolvePendingGuids(reason)
                 end
                 if #candidates == #group then
                     for _, guid in ipairs(candidates) do
-                        Ledger.AttachGuid(first.npcID, key, guid, first.all, first.session)
+                        Ledger.AttachGuid(first.npcID, key, guid, first.receipt)
                         first.before[guid] = after[guid]
                         trace("GUID resolved batch %s: %s", key, guid)
                     end
@@ -443,7 +449,7 @@ function Tracker.ResolvePendingGuids(reason)
         elseif after then
             local guid = matchNewGuid(p.key, 1, p.before, after)
             if guid then
-                Ledger.AttachGuid(p.npcID, p.key, guid, p.all, p.session)
+                Ledger.AttachGuid(p.npcID, p.key, guid, p.receipt)
                 trace("GUID resolved %s via %s: %s", p.key, reason, guid)
                 table.remove(pending, i)
             else
@@ -686,11 +692,10 @@ function Tracker.OnChatLoot(text, playerName)
     if kind == "own" then
         local before = how == "window" and now - (state.bagBeforeAt or 0) < 15 and state.bagBefore or nil
         local guid = matchNewGuid(itemKey, qty, before)
-        Ledger.RecordItem(npcID, itemKey, name, link, qty, guid)
-        if not guid and before and qty == 1 then
-            local all, session = Ledger.ItemEntries(npcID, itemKey)
+        local receipt = Ledger.RecordItem(npcID, itemKey, name, link, qty, guid)
+        if receipt and not guid and before and qty == 1 then
             state.guidPending = state.guidPending or {}
-            local pending = {key=itemKey, npcID=npcID, before=before, all=all, session=session, expires=now+2}
+            local pending = {key=itemKey, npcID=npcID, before=before, receipt=receipt, expires=now+2}
             table.insert(state.guidPending, pending)
             if C_Timer and C_Timer.After then
                 for _, delay in ipairs({0.2, 0.5, 1, 2}) do

@@ -1,5 +1,11 @@
 # LootTracker changelog
 
+## v0.4.22 — receipt GUID scope correctness
+- Attach delayed bag GUIDs to the exact five scope entries recorded by the loot receipt rather than searching current/recent records.
+- Prevent delayed matches from writing to replaced session, zone, lifetime or expired Last Hour buckets; preserve simultaneous identical-item batch matching.
+- Add standalone Lua regression tests for receipt references, scope resets and delayed GUID attachment.
+
+
 ## v0.4.21
 - Retain the latest 500 debug entries without time-based expiry.
 

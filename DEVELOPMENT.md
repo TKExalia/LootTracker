@@ -1,6 +1,6 @@
 # LootTracker — development handover
 
-Updated 29 November 2026. Current baseline: v0.4.21, main branch. This is a handover of development history and observed tests, not a fresh source audit.
+Updated 29 November 2026. Current baseline: v0.4.22, main branch. This is a handover of development history and observed tests, not a fresh source audit.
 
 ## Workflow and constraints
 - Canonical repository: https://github.com/TKExalia/LootTracker. User clones directly into Interface/AddOns/LootTracker, pulls with GitHub Desktop, then /reload. Commit changes to main and bump TOC version and CHANGELOG.md.
@@ -54,7 +54,7 @@ Known review targets (suspected risks, not all confirmed):
 6. Zone key uses instance map ID rather than unique run ID; same-instance resets and non-dungeon instance types may need review. Scope reset confirmation may race zone changes.
 7. Review random suffix item-key collisions, archive behavior, debug window geometry, and always-on diagnostic overhead.
 
-After review: add targeted automated tests, fix confirmed issues, then update README and this handover. Preserve tested behavior and user data. No fresh source audit or automated test execution has been performed as part of this handover.
+After review: add targeted automated tests, fix confirmed issues, then update README and this handover. Preserve tested behavior and user data. First source-review pass completed for delayed item GUID scope matching. Exact receipt references now guard delayed attachment to all five scopes, including cross-zone/session/reset and expired-hour cases. Added standalone regression harness at tests/ledger_guid.lua (not run in-game). Remaining review targets 2–7 are open.
 
 ## Starting a new conversation
 Read this file, CHANGELOG.md and relevant current source from GitHub. Continue with the comprehensive code review; deferred gameplay tests are not blockers. Treat the current source as authoritative if these notes are stale.

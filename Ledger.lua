@@ -210,66 +210,47 @@ function Ledger.CounterText(sec)
     return sec.kills .. (sec.kills == 1 and " kill" or " kills")
 end
 
+-- Keep the exact receipt entries across the five scopes. Matching a delayed
+-- bag GUID by NPC and item key alone can corrupt a later hour/zone/session.
 function Ledger.RecordItem(npcID, itemKey, name, link, qty, guid)
     if Ledger.IsFiltered(itemKey) then return false end
+    local receipt = {}
     for _, container in ipairs({ scopes() }) do
         local rec = npcID and mobIn(container, npcID, nil) or container.unattributed
         addItem(rec.items, itemKey, name, link, qty)
+        local entry = rec.items[itemKey]
+        receipt[#receipt + 1] = { container = container, entry = entry }
         if guid and qty == 1 then
-            local entry = rec.items[itemKey]
             entry.guids = entry.guids or {}
             entry.guids[guid] = true
         end
     end
     LL.Fire("LEDGER_CHANGED")
-    return true
+    return receipt
 end
 
-function Ledger.ItemEntries(npcID, key)
-    local function entry(container)
-        local rec = npcID and container.mobs[npcID] or (not npcID and container.unattributed)
-        return rec and rec.items[key]
-    end
-    return entry(LL.DB), entry(LL.CharDB.session)
-end
-
-function Ledger.AttachGuid(npcID, key, guid, all, session)
-    local currentAll, currentSession = Ledger.ItemEntries(npcID, key)
-    local function attach(entry, current)
-        if entry and entry == current then
-            entry.guids = entry.guids or {}
-            entry.guids[guid] = true
-        end
-    end
-    attach(all, currentAll)
-    attach(session, currentSession)
-    if all and all == currentAll then
-        local c = characterLifetime()
-        local rec = npcID and c.mobs[npcID] or (not npcID and c.unattributed)
-        local e = rec and rec.items[key]
-        if e then e.guids = e.guids or {}; e.guids[guid] = true end
-    end
-    if session and session == currentSession then
-        local containers = allScopes()
-        for i = #containers, 3, -1 do
-            local c = containers[i]
-            local rec = npcID and c.mobs[npcID] or (not npcID and c.unattributed)
-            local e = rec and rec.items[key]
-            if e then
-                e.guids = e.guids or {}
-                local assigned = 0
-                for _ in pairs(e.guids) do assigned = assigned + 1 end
-                if assigned + (e.consumed or 0) < e.count then
-                    e.guids[guid] = true
-                    if i > 3 then break end
+-- A removed hour bucket, reset scope, or old zone is never written again.
+function Ledger.AttachGuid(npcID, key, guid, receipt)
+    if not guid or type(receipt) ~= "table" then return false end
+    local valid = { [LL.DB] = true, [LL.CharDB.session] = true, [characterLifetime()] = true }
+    local currentZone = zone()
+    if currentZone then valid[currentZone] = true end
+    for _, bucket in ipairs(recent()) do valid[bucket] = true end
+    local changed = false
+    for _, ref in ipairs(receipt) do
+        local container, entry = ref.container, ref.entry
+        if valid[container] then
+            local rec = npcID and container.mobs[npcID] or (not npcID and container.unattributed)
+            if rec and rec.items[key] == entry then
+                entry.guids = entry.guids or {}
+                if not entry.guids[guid] then
+                    entry.guids[guid] = true
+                    changed = true
                 end
             end
         end
-        local z = zone()
-        local rec = z and (npcID and z.mobs[npcID] or (not npcID and z.unattributed))
-        local e = rec and rec.items[key]
-        if e then e.guids = e.guids or {}; e.guids[guid] = true end
     end
+    return changed
 end
 
 function Ledger.Consume(guid)
