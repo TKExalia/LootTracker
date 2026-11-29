@@ -4,6 +4,8 @@
 - Attach delayed bag GUIDs to the exact five scope entries recorded by the loot receipt rather than searching current/recent records.
 - Prevent delayed matches from writing to replaced session, zone, lifetime or expired Last Hour buckets; preserve simultaneous identical-item batch matching.
 - Add standalone Lua regression tests for receipt references, scope resets and delayed GUID attachment.
+- Avoid misassigning a single new bag GUID when several identical pending receipts compete for it.
+- Expire Last Hour buckets using a single compaction instead of repeated front removals.
 
 
 ## v0.4.21

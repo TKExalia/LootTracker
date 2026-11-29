@@ -440,13 +440,21 @@ function Tracker.ResolvePendingGuids(reason)
             end
         end
     end
+    -- A single candidate is not evidence for a particular receipt when
+    -- multiple pending receipts share its item key and bag baseline.
+    local ambiguous = {}
+    for _, p in ipairs(pending) do
+        if not p.resolved and p.before == state.bagBefore and now <= p.expires then
+            ambiguous[p.key] = (ambiguous[p.key] or 0) + 1
+        end
+    end
     for i = #pending, 1, -1 do
         local p = pending[i]
         if p.resolved then
             table.remove(pending, i)
         elseif p.before ~= state.bagBefore or now > p.expires then
             trace("GUID expired %s", p.key); table.remove(pending, i)
-        elseif after then
+        elseif after and (ambiguous[p.key] or 0) <= 1 then
             local guid = matchNewGuid(p.key, 1, p.before, after)
             if guid then
                 Ledger.AttachGuid(p.npcID, p.key, guid, p.receipt)

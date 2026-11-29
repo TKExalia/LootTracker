@@ -25,8 +25,17 @@ local function recent()
     db.recentLoot = db.recentLoot or {}
     db.recentStart = db.recentStart or LL.Now()
     local cutoff = LL.Now() - 3600
-    while db.recentLoot[1] and db.recentLoot[1].time <= cutoff do
-        table.remove(db.recentLoot, 1)
+    -- Remove expired buckets in a single compaction (table.remove(1)
+    -- repeatedly shifts the entire history for every expired entry).
+    local list = db.recentLoot
+    local expired = 0
+    while list[expired + 1] and list[expired + 1].time <= cutoff do
+        expired = expired + 1
+    end
+    if expired > 0 then
+        local remaining = #list - expired
+        for i = 1, remaining do list[i] = list[i + expired] end
+        for i = remaining + 1, #list do list[i] = nil end
     end
     return db.recentLoot
 end

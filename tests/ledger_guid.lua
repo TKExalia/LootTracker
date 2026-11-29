@@ -52,4 +52,7 @@ ledger.RecordItem(123, "item:4", "item:4", nil, 1)
 ledger.AttachGuid(123, "item:4", "GUID-D", expired)
 eq(expired[4].entry.guids, nil, "expired bucket untouched")
 eq(expired[1].entry.guids["GUID-D"], true, "account lifetime still attaches")
+-- The hour view must preserve only the unexpired bucket after compaction.
+local hour = ledger.Mobs("hour")
+eq(hour[123].items["item:4"].count, 1, "hour keeps new bucket only")
 print("ledger GUID regression tests passed")
