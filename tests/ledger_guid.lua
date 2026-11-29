@@ -1,7 +1,6 @@
 -- Run with: lua tests/ledger_guid.lua
 -- Minimal standalone WoW mock; exercises real Ledger.lua.
 local now, zoneName = 10000, "Zone A"
-local listeners = {}
 local LL = {
     DB = {mobs={}, unattributed={coin=0,items={},unclaimed={}}, filters={}, settings={}},
     CharDB = {session={mobs={},unattributed={coin=0,items={},unclaimed={}}}},
@@ -13,7 +12,7 @@ local LL = {
 }
 function GetInstanceInfo() return nil, "none", nil, nil, nil, nil, nil, 0 end
 function GetRealZoneText() return zoneName end
-local chunk = assert(loadfile("Ledger.lua"))
+local chunk = assert(loadfile("Ledger.lua") or loadfile("../Ledger.lua"))
 chunk("LootTracker", LL)
 local ledger = LL.Ledger
 local function eq(actual, expected, label)
