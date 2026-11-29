@@ -1,5 +1,9 @@
 # LootTracker changelog
 
+## v0.4.29
+- Independently colour current-scope drop rate and average quantity green/red when above/below All Time at displayed precision; equal or missing values and All Time remain neutral.
+
+
 ## v0.4.28
 - Shorten the tooltip heading to Avg Qty; calculation unchanged.
 

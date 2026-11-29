@@ -223,29 +223,48 @@ local function showEntryTooltip(button)
         end
         if entry.npcID then
             local scope = lastScope or "session"
-            local function addStats(label, stats)
+            local function values(stats)
                 local hits, samples = stats.dropHits or 0, stats.dropSamples or 0
-                local rate = samples > 0 and string.format("%.2f%% (%d/%d)", 100 * hits / samples, hits, samples) or "No samples"
-                local perDrop = "-"
-                if (stats.quantitySamples or 0) > 0 then
-                    if (stats.quantityHits or 0) > 0 then
-                        perDrop = string.format("%.2f", stats.dropQuantity / stats.quantityHits)
-                    end
-                end
-                GameTooltip:AddDoubleLine(label, rate .. "  ·  " .. perDrop, 1, 1, 1, 1, 1, 1)
+                local rate = samples > 0 and hits / samples or nil
+                local qty = (stats.quantityHits or 0) > 0 and (stats.quantitySamples or 0) > 0
+                    and stats.dropQuantity / stats.quantityHits or nil
+                return rate, qty, hits, samples
             end
-            GameTooltip:AddDoubleLine("Drop Stats", "Rate  ·  Avg Qty", 1, 0.82, 0, 1, 0.82, 0)
-            addStats(dropScopeLabel(scope), entry)
+            local function compare(label, value, baseline)
+                if value == nil or baseline == nil then return label end
+                -- Compare at displayed precision so identical-looking values stay neutral.
+                if value > baseline then return "|cff55ff55" .. label .. "|r" end
+                if value < baseline then return "|cffff5555" .. label .. "|r" end
+                return label
+            end
+            local function addStats(label, stats, baseline)
+                local rate, qty, hits, samples = values(stats)
+                local rateText = rate and string.format("%.2f%% (%d/%d)", rate * 100, hits, samples) or "No samples"
+                local qtyText = qty and string.format("%.2f", qty) or "-"
+                if baseline then
+                    local baseRate, baseQty = values(baseline)
+                    local function rounded(v, scale)
+                        return v and math.floor(v * scale + 0.5) or nil
+                    end
+                    rateText = compare(rateText, rounded(rate, 10000), rounded(baseRate, 10000))
+                    qtyText = compare(qtyText, rounded(qty, 100), rounded(baseQty, 100))
+                end
+                GameTooltip:AddDoubleLine(label, rateText .. "  ·  " .. qtyText, 1, 1, 1, 1, 1, 1)
+            end
+            local lifetime
             if scope ~= "alltime" then
                 local rec = LL.Ledger.Mobs("alltime")[entry.npcID] or {}
-                addStats(dropScopeLabel("alltime"), {
+                lifetime = {
                     dropSamples = rec.dropSamples,
                     dropHits = (rec.dropHits or {})[entry.itemKey] or 0,
                     quantitySamples = rec.quantitySamples,
                     quantityHits = (rec.quantityHits or {})[entry.itemKey] or 0,
                     dropQuantity = (rec.dropQuantity or {})[entry.itemKey] or 0,
-                })
+                }
             end
+            GameTooltip:AddDoubleLine("Drop Stats", "Rate  ·  Avg Qty", 1, 0.82, 0, 1, 0.82, 0)
+            addStats(dropScopeLabel(scope), entry, lifetime)
+            if lifetime then addStats(dropScopeLabel("alltime"), lifetime) end
         end
         GameTooltip:AddLine(GREY .. "Right-click to filter this item|r")
     end
