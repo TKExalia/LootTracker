@@ -93,6 +93,9 @@ function Report.Build(scope)
                 if entry.kind == "item" then
                     entry.dropSamples = rec.dropSamples
                     entry.dropHits = (rec.dropHits or {})[entry.itemKey] or 0
+                    entry.quantitySamples = rec.quantitySamples
+                    entry.quantityHits = (rec.quantityHits or {})[entry.itemKey] or 0
+                    entry.dropQuantity = (rec.dropQuantity or {})[entry.itemKey] or 0
                 end
             end
         end
