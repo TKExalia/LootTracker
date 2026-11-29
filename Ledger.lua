@@ -276,26 +276,30 @@ function Ledger.Unattributed(scope)
     return scopeTable(scope).unattributed
 end
 
+local function recordObservedItems(rec, observedItems)
+    if observedItems then
+        rec.dropSamples = (rec.dropSamples or 0) + 1
+        rec.dropHits = rec.dropHits or {}
+        rec.quantitySamples = (rec.quantitySamples or 0) + 1
+        rec.quantityHits = rec.quantityHits or {}
+        rec.dropQuantity = rec.dropQuantity or {}
+        rec.quantityMin = rec.quantityMin or {}
+        rec.quantityMax = rec.quantityMax or {}
+        for key, qty in pairs(observedItems) do
+            rec.quantityMin[key] = math.min(rec.quantityMin[key] or qty, qty)
+            rec.quantityMax[key] = math.max(rec.quantityMax[key] or qty, qty)
+            rec.quantityHits[key] = (rec.quantityHits[key] or 0) + 1
+            rec.dropQuantity[key] = (rec.dropQuantity[key] or 0) + qty
+            rec.dropHits[key] = (rec.dropHits[key] or 0) + 1
+        end
+    end
+end
+
 function Ledger.RecordKill(npcID, name, observedItems)
     for _, container in ipairs({ scopes() }) do
         local rec = mobIn(container, npcID, name)
         rec.kills = rec.kills + 1
-        if observedItems then
-            rec.dropSamples = (rec.dropSamples or 0) + 1
-            rec.dropHits = rec.dropHits or {}
-            rec.quantitySamples = (rec.quantitySamples or 0) + 1
-            rec.quantityHits = rec.quantityHits or {}
-            rec.dropQuantity = rec.dropQuantity or {}
-            rec.quantityMin = rec.quantityMin or {}
-            rec.quantityMax = rec.quantityMax or {}
-            for key, qty in pairs(observedItems) do
-                rec.quantityMin[key] = math.min(rec.quantityMin[key] or qty, qty)
-                rec.quantityMax[key] = math.max(rec.quantityMax[key] or qty, qty)
-                rec.quantityHits[key] = (rec.quantityHits[key] or 0) + 1
-                rec.dropQuantity[key] = (rec.dropQuantity[key] or 0) + qty
-                rec.dropHits[key] = (rec.dropHits[key] or 0) + 1
-            end
-        end
+        recordObservedItems(rec, observedItems)
     end
     LL.Fire("LEDGER_CHANGED")
 end
@@ -304,6 +308,14 @@ function Ledger.RecordAction(npcID, name)
     for _, container in ipairs({ scopes() }) do
         local rec = mobIn(container, npcID, name)
         rec.actions = (rec.actions or 0) + 1
+    end
+    LL.Fire("LEDGER_CHANGED")
+end
+
+function Ledger.RecordContainerSample(npcID, name, observedItems)
+    if not npcID or npcID >= -1000 or npcID <= -1000000000 or not observedItems then return end
+    for _, container in ipairs({ scopes() }) do
+        recordObservedItems(mobIn(container, npcID, name), observedItems)
     end
     LL.Fire("LEDGER_CHANGED")
 end
