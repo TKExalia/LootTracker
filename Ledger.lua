@@ -87,6 +87,17 @@ local function scopeTable(scope)
                     dst.dropHits[key] = (dst.dropHits[key] or 0) + count
                 end
             end
+            if src.quantitySamples then
+                dst.quantitySamples = (dst.quantitySamples or 0) + src.quantitySamples
+                dst.quantityHits = dst.quantityHits or {}
+                dst.dropQuantity = dst.dropQuantity or {}
+                for key, count in pairs(src.quantityHits or {}) do
+                    dst.quantityHits[key] = (dst.quantityHits[key] or 0) + count
+                end
+                for key, count in pairs(src.dropQuantity or {}) do
+                    dst.dropQuantity[key] = (dst.dropQuantity[key] or 0) + count
+                end
+            end
             dst.name = src.name or dst.name
             dst.lastUpdate = math.max(dst.lastUpdate or 0, src.lastUpdate or 0)
             for _, field in ipairs({"items", "unclaimed"}) do
@@ -166,7 +177,12 @@ function Ledger.RecordKill(npcID, name, observedItems)
         if observedItems then
             rec.dropSamples = (rec.dropSamples or 0) + 1
             rec.dropHits = rec.dropHits or {}
-            for key in pairs(observedItems) do
+            rec.quantitySamples = (rec.quantitySamples or 0) + 1
+            rec.quantityHits = rec.quantityHits or {}
+            rec.dropQuantity = rec.dropQuantity or {}
+            for key, qty in pairs(observedItems) do
+                rec.quantityHits[key] = (rec.quantityHits[key] or 0) + 1
+                rec.dropQuantity[key] = (rec.dropQuantity[key] or 0) + qty
                 rec.dropHits[key] = (rec.dropHits[key] or 0) + 1
             end
         end
