@@ -1,5 +1,8 @@
 # LootTracker changelog
 
+## v0.4.21
+- Retain the latest 500 debug entries without time-based expiry.
+
 ## v0.4.20
 - Reduce rolling debug buffer to 100 entries.
 
