@@ -89,9 +89,10 @@ function Report.Build(scope)
 
     for npcID, rec in pairs(snapshot.mobs) do
         local entries, itemValue = buildEntries(rec.items, rec.unclaimed, rec.coin, state, showUnclaimed)
-        if npcID > 0 and (rec.dropSamples or 0) > 0 then
+        if npcID > 0 then
             for _, entry in ipairs(entries) do
                 if entry.kind == "item" then
+                    entry.npcID = npcID
                     entry.dropSamples = rec.dropSamples
                     entry.dropHits = (rec.dropHits or {})[entry.itemKey] or 0
                     entry.quantitySamples = rec.quantitySamples

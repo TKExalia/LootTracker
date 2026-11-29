@@ -182,6 +182,16 @@ end
 -- Icon row element
 -- ---------------------------------------------------------------------
 
+local function dropScopeLabel(scope)
+    if scope == "alltime" then
+        return settings().characterLifetime and "All Time (Current Character)" or "All Time (Account-wide)"
+    elseif scope == "zone" then
+        local z = LL.Ledger.Zone()
+        return z and z.inside and "This Dungeon" or "This Zone"
+    end
+    return scope == "hour" and "Last Hour" or "This Session"
+end
+
 local function showEntryTooltip(button)
     local entry = button.entry
     if not entry then return end
@@ -211,20 +221,41 @@ local function showEntryTooltip(button)
                 GameTooltip:AddLine(GREY .. "No price known yet|r")
             end
         end
-        if entry.dropSamples and entry.dropSamples > 0 then
-            local hits, samples = entry.dropHits, entry.dropSamples
-            local rate = string.format("%.2f%% (%d/%d corpses)", 100 * hits / samples, hits, samples)
-            GameTooltip:AddDoubleLine("Observed drop rate", rate)
-            if hits > 0 then
-                GameTooltip:AddLine(string.format("Approximately 1 in %.2f", samples / hits), 0.7, 0.7, 0.7)
+        if entry.npcID then
+            local scope = lastScope or "session"
+            local shifted = scope ~= "alltime" and IsShiftKeyDown()
+            local statsScope = shifted and "alltime" or scope
+            local stats = entry
+            if shifted then
+                local rec = LL.Ledger.Mobs("alltime")[entry.npcID] or {}
+                stats = {
+                    dropSamples = rec.dropSamples,
+                    dropHits = (rec.dropHits or {})[entry.itemKey] or 0,
+                    quantitySamples = rec.quantitySamples,
+                    quantityHits = (rec.quantityHits or {})[entry.itemKey] or 0,
+                    dropQuantity = (rec.dropQuantity or {})[entry.itemKey] or 0,
+                }
             end
-            GameTooltip:AddLine("Sampled loot windows since tracking began", 0.7, 0.7, 0.7)
-            if entry.quantitySamples and entry.quantitySamples > 0 then
-                if entry.quantityHits > 0 then
-                    GameTooltip:AddDoubleLine("Average quantity per drop", string.format("%.2f", entry.dropQuantity / entry.quantityHits))
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine("Drop statistics - " .. dropScopeLabel(statsScope), 1, 0.82, 0)
+            local hits, samples = stats.dropHits or 0, stats.dropSamples or 0
+            if samples > 0 then
+                GameTooltip:AddDoubleLine("Observed drop rate", string.format("%.2f%% (%d/%d corpses)", 100 * hits / samples, hits, samples))
+                if hits > 0 then
+                    GameTooltip:AddLine(string.format("Approximately 1 in %.2f", samples / hits), 0.7, 0.7, 0.7)
                 end
-                GameTooltip:AddDoubleLine("Average quantity per kill", string.format("%.2f", entry.dropQuantity / entry.quantitySamples))
-                GameTooltip:AddLine(string.format("Quantity sample: %d corpses", entry.quantitySamples), 0.7, 0.7, 0.7)
+            else
+                GameTooltip:AddLine("No sampled corpses in this scope", 0.7, 0.7, 0.7)
+            end
+            if (stats.quantitySamples or 0) > 0 then
+                if stats.quantityHits > 0 then
+                    GameTooltip:AddDoubleLine("Average quantity per drop", string.format("%.2f", stats.dropQuantity / stats.quantityHits))
+                end
+                GameTooltip:AddDoubleLine("Average quantity per kill", string.format("%.2f", stats.dropQuantity / stats.quantitySamples))
+                GameTooltip:AddLine(string.format("Quantity sample: %d corpses", stats.quantitySamples), 0.7, 0.7, 0.7)
+            end
+            if scope ~= "alltime" then
+                GameTooltip:AddLine(shifted and ("Release Shift for " .. dropScopeLabel(scope) .. " statistics") or "Hold Shift for All Time statistics", 0.7, 0.7, 0.7)
             end
         end
         GameTooltip:AddLine(GREY .. "Right-click to filter this item|r")
@@ -248,8 +279,26 @@ local function acquireEntryButton(row, index)
     local button = row.buttons[index]
     if button then return button end
     button = W.CreateItemButton(row)
-    button:SetScript("OnEnter", showEntryTooltip)
-    button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    button:SetScript("OnEnter", function(self)
+        self.tooltipShift = IsShiftKeyDown()
+        showEntryTooltip(self)
+    end)
+    button:SetScript("OnLeave", function(self)
+        self.tooltipShift = nil
+        if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    end)
+    button:HookScript("OnHide", function(self)
+        self.tooltipShift = nil
+        if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    end)
+    button:HookScript("OnUpdate", function(self)
+        if self.tooltipShift == nil or not GameTooltip:IsOwned(self) then return end
+        local shift = IsShiftKeyDown()
+        if shift ~= self.tooltipShift then
+            self.tooltipShift = shift
+            showEntryTooltip(self)
+        end
+    end)
     button:SetScript("OnClick", onEntryClick)
     row.buttons[index] = button
     return button

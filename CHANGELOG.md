@@ -1,5 +1,11 @@
 # LootTracker changelog
 
+## v0.4.24 — scoped drop statistics
+- Explicitly label the statistics scope in item tooltips, including the selected lifetime mode.
+- Hold Shift to show All Time statistics without changing displayed loot quantity or value; release to restore the current tab.
+- Show an explicit no-samples message when the selected scope has no observed corpses.
+
+
 ## v0.4.23 — Last Hour aggregation
 - Reuse the rolling-hour aggregate until a ledger mutation or bucket expiry invalidates it.
 - Build each report from one scope snapshot, keeping totals and sections consistent.
