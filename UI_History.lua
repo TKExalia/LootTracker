@@ -22,7 +22,7 @@ end
 
 function UI.PrintHistoryEntry(entry)
     LL.Print(string.format("Session |cffffffff%s|r - %s, %d %s, %s (%s/hr)",
-        tostring(entry.label), LL.FormatDuration(entry.activeSeconds or 0), entry.kills or 0,
+        tostring(entry.customName or entry.label), LL.FormatDuration(entry.activeSeconds or 0), entry.kills or 0,
         (entry.kills or 0) == 1 and "kill" or "kills", LL.FormatMoney(entry.total or 0), gph(entry)))
     LL.Print(string.format("  Coin %s  |cff777777·|r  Items %s  |cff777777·|r  %s to %s",
         LL.FormatMoney(entry.coin or 0), LL.FormatMoney(entry.itemValue or 0), dateText(entry.startTime), dateText(entry.endTime)))
@@ -72,7 +72,7 @@ local function refresh()
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", 0, -y)
         row:SetPoint("TOPRIGHT", 0, -y)
-        row.label:SetText(tostring(entry.label))
+        row.label:SetText(tostring(entry.customName or entry.label))
         row.sub:SetText(string.format("%s%s  ·  %s  ·  %s/hr  ·  %s|r",
             GREY, LL.FormatDuration(entry.activeSeconds or 0), LL.FormatMoney(entry.total or 0), gph(entry), dateText(entry.endTime)))
         row:SetScript("OnClick", function() UI.PrintHistoryEntry(entry) end)
