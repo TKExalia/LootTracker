@@ -1,5 +1,9 @@
 # LootTracker changelog
 
+## v0.4.31
+- RuneLite: arrowless scrollbar, tighter list margins, full-width tabs, labelled summary and single-line source headers with rounded hourly rates.
+- Draw Modern and RuneLite quality borders above item textures.
+
 ## v0.4.30 — RuneLite style
 - Add a selectable RuneLite-inspired charcoal loot grid with contiguous cells, empty final-row slots, compact headers and top-left yellow quantities.
 - Retain portrait toggle, existing controls, resizing and shared virtualized rendering.

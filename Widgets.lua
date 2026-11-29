@@ -491,9 +491,25 @@ function Widgets.CreateItemButton(parent)
         if normal then normal:SetAlpha(0) end
         local frame = CreateFrame("Frame", nil, button, "BackdropTemplate")
         frame:SetAllPoints(button)
-        frame:SetFrameLevel(button:GetFrameLevel())
+        frame:SetFrameLevel(button:GetFrameLevel() + 1)
         backdrop(frame, { 0, 0, 0, 0 }, T.border)
         button.Frame = frame
+        -- Draw quality edges above the icon, without covering count text.
+        frame.edges = {}
+        for _, side in ipairs({"TOP", "BOTTOM", "LEFT", "RIGHT"}) do
+            local edge = button:CreateTexture(nil, "OVERLAY", nil, 7)
+            if side == "TOP" or side == "BOTTOM" then
+                edge:SetPoint(side .. "LEFT", button, side .. "LEFT")
+                edge:SetPoint(side .. "RIGHT", button, side .. "RIGHT")
+                edge:SetHeight(1)
+            else
+                edge:SetPoint("TOP" .. side, button, "TOP" .. side)
+                edge:SetPoint("BOTTOM" .. side, button, "BOTTOM" .. side)
+                edge:SetWidth(1)
+            end
+            frame.edges[#frame.edges + 1] = edge
+        end
+        frame:SetBackdropBorderColor(0, 0, 0, 0)
         if button.icon then button.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
         if button.Count then
             button.Count:SetFont(T.font, 12, "OUTLINE")
@@ -561,6 +577,14 @@ function Widgets.FillItemButton(button, icon, count, quality, link, dimmed)
             button.Frame:SetBackdropBorderColor(r, g, b, 0.9)
         else
             button.Frame:SetBackdropBorderColor(unpack(Widgets.IsModern() and T.border or {0, 0, 0, 0}))
+        end
+        if button.Frame.edges then
+            local r, g, b = Widgets.QualityColor(quality)
+            for _, edge in ipairs(button.Frame.edges) do
+                if quality and quality > 1 then edge:SetColorTexture(r, g, b, 1)
+                else edge:SetColorTexture(unpack(T.border)) end
+            end
+            button.Frame:SetBackdropBorderColor(0, 0, 0, 0)
         end
         if button.IconBorder then button.IconBorder:Hide() end
     end

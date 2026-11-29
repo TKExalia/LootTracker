@@ -84,8 +84,8 @@ local function buildHeader(frame)
 
     if W.IsRuneLite() then
         local bg = frame:CreateTexture(nil, "BACKGROUND")
-        bg:SetPoint("TOPLEFT", 2, -4)
-        bg:SetPoint("BOTTOMRIGHT", -2, 0)
+        bg:SetPoint("TOPLEFT", 0, -4)
+        bg:SetPoint("BOTTOMRIGHT", 0, 0)
         bg:SetColorTexture(0.075, 0.075, 0.075, 1)
     end
     local highlight = frame:CreateTexture(nil, "HIGHLIGHT")
@@ -165,7 +165,7 @@ local function initHeader(frame, data)
     frame.arrow:SetTexture(sec.collapsed and "Interface\\Buttons\\UI-PlusButton-Up" or "Interface\\Buttons\\UI-MinusButton-Up")
 
     frame.name:ClearAllPoints()
-    frame.name:SetPoint("TOPLEFT", left + 20, W.IsRuneLite() and -5 or -7)
+    frame.name:SetPoint(W.IsRuneLite() and "LEFT" or "TOPLEFT", left + 20, W.IsRuneLite() and 0 or -7)
     frame.name:SetPoint("RIGHT", frame.value, "LEFT", -8, 0)
     frame.name:SetText((sec.unnamed and GREY or "") .. sec.name .. (sec.unnamed and "|r" or ""))
     if W.IsModern() then frame.name:SetTextColor(unpack(W.THEME.text)) end
@@ -184,6 +184,19 @@ local function initHeader(frame, data)
             end
         end
         frame.kills:SetText(GREY .. counter .. "|r")
+    end
+    if W.IsRuneLite() then
+        local count = sec.actions or (sec.npcID and sec.npcID > 0 and sec.kills)
+        local suffix = count and (" x " .. count) or ""
+        local seconds = lastScope ~= "alltime" and LL.Ledger.ScopeSeconds(lastScope)
+        if count and seconds and seconds >= 60 then
+            suffix = suffix .. string.format(" (%.0f/hr)", count * 3600 / seconds)
+        end
+        frame.name:SetText(sec.name .. GREY .. suffix .. "|r")
+        frame.name:SetWordWrap(false)
+        frame.kills:Hide()
+    else
+        frame.kills:Show()
     end
     frame.value:SetText(LL.FormatMoney(sec.value))
 end
@@ -322,7 +335,7 @@ local function initRow(frame, data)
             if not cell then
                 cell = CreateFrame("Frame", nil, frame, "BackdropTemplate")
                 cell:SetSize(W.ICON_SIZE, W.ICON_SIZE)
-                cell:SetPoint("LEFT", 8 + (i - 1) * W.ICON_SIZE, 0)
+                cell:SetPoint("LEFT", (i - 1) * W.ICON_SIZE, 0)
                 W.Backdrop(cell, {0.115, 0.115, 0.115, 1}, {0.16, 0.16, 0.16, 1})
                 frame.cells[i] = cell
             end
@@ -330,7 +343,7 @@ local function initRow(frame, data)
         end
         for i = iconsPerRow + 1, #frame.cells do frame.cells[i]:Hide() end
     end
-    local x = 8
+    local x = W.IsRuneLite() and 0 or 8
     for i, entry in ipairs(data.entries) do
         local button = acquireEntryButton(frame, i)
         button:ClearAllPoints()
@@ -386,9 +399,39 @@ local function createScrollBoxList(parent)
 end
 
 local function createScrollFrameList(parent)
-    local scrollFrame = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
-    scrollFrame:SetPoint("TOPLEFT", 4, -4)
-    scrollFrame:SetPoint("BOTTOMRIGHT", -26, 4)
+    local rune = W.IsRuneLite()
+    local scrollFrame
+    if rune then scrollFrame = CreateFrame("ScrollFrame", nil, parent)
+    else scrollFrame = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate") end
+    scrollFrame:SetPoint("TOPLEFT", rune and 0 or 4, rune and 0 or -4)
+    scrollFrame:SetPoint("BOTTOMRIGHT", rune and -9 or -26, rune and 0 or 4)
+    if rune then
+        local slider = CreateFrame("Slider", nil, parent)
+        slider:SetOrientation("VERTICAL")
+        slider:SetPoint("TOPRIGHT", -1, 0)
+        slider:SetPoint("BOTTOMRIGHT", -1, 0)
+        slider:SetWidth(7)
+        slider:SetMinMaxValues(0, 1)
+        slider:SetValueStep(1)
+        local thumb = slider:CreateTexture(nil, "ARTWORK")
+        thumb:SetColorTexture(0.42, 0.42, 0.42, 1)
+        thumb:SetSize(6, 28)
+        slider:SetThumbTexture(thumb)
+        slider:SetScript("OnValueChanged", function(_, value) scrollFrame:SetVerticalScroll(value) end)
+        local function sync()
+            local range = math.max(0, scrollFrame:GetVerticalScrollRange())
+            slider:SetMinMaxValues(0, math.max(1, range))
+            slider:SetValue(math.min(range, scrollFrame:GetVerticalScroll()))
+            slider:SetShown(range > 0)
+        end
+        scrollFrame:HookScript("OnScrollRangeChanged", sync)
+        scrollFrame:HookScript("OnVerticalScroll", sync)
+        scrollFrame:EnableMouseWheel(true)
+        scrollFrame:SetScript("OnMouseWheel", function(self, delta)
+            self:SetVerticalScroll(math.max(0, math.min(self:GetVerticalScrollRange(), self:GetVerticalScroll() - delta * 36)))
+        end)
+        slider:Hide()
+    end
     local child = CreateFrame("Frame", nil, scrollFrame)
     child:SetSize(1, 1)
     scrollFrame:SetScrollChild(child)
@@ -446,6 +489,7 @@ local function createScrollFrameList(parent)
 end
 
 local function createList(parent)
+    if W.IsRuneLite() then return createScrollFrameList(parent), "scrollframe" end
     local ok, result = pcall(createScrollBoxList, parent)
     if ok and result then return result, "scrollbox" end
     LL.Print(GREY .. "ScrollBox unavailable (" .. tostring(result) .. "), using the classic list.|r")
@@ -466,6 +510,9 @@ local function sessionSummary(report)
     local t = report.totals
     local seconds = LL.Ledger.ScopeSeconds(lastScope)
     local gph = rateText(t.total, t.kills, seconds)
+    if W.IsRuneLite() then
+        return string.format("Time: %s%sGold/hr: %s%sTotal Gold: %s", LL.FormatDuration(seconds), SEP, gph, SEP, LL.FormatMoney(t.total))
+    end
     return string.format("%s%s%s /hr%s%s",
         LL.FormatDuration(seconds), SEP, gph, SEP, LL.FormatMoney(t.total))
 end
@@ -516,7 +563,7 @@ end
 local function computeIconsPerRow()
     if not list then return iconsPerRow end
     local width = list:GetWidth() or 0
-    return math.max(1, math.floor((width - 12) / (W.ICON_SIZE + iconGap())))
+    return math.max(1, math.floor((width - (W.IsRuneLite() and 0 or 12)) / (W.ICON_SIZE + iconGap())))
 end
 
 local function doRefresh()
@@ -532,7 +579,16 @@ local function doRefresh()
         local z = LL.Ledger.Zone()
         local tab = window.tabs.tabs[3]
         local label = z and z.inside and "This Dungeon" or "This Zone"
-        if tab.text then tab.text:SetText(label); tab:SetWidth(tab.text:GetStringWidth()+18)
+        if tab.text then
+            tab.text:SetText(label)
+            if W.IsRuneLite() then
+                for i, t in ipairs(window.tabs.tabs) do
+                    t:ClearAllPoints()
+                    t:SetWidth((window:GetWidth() - 2) / 4)
+                    if i == 1 then t:SetPoint("TOPLEFT", window, "TOPLEFT", 1, -W.ContentTop() + 2)
+                    else t:SetPoint("LEFT", window.tabs.tabs[i-1], "RIGHT", 0, 0) end
+                end
+            else tab:SetWidth(tab.text:GetStringWidth()+18) end
         else tab:SetText(label); if PanelTemplates_TabResize then pcall(PanelTemplates_TabResize, tab, 0) end end
         window.sortButton.tooltipText = settings().sortMode == "value" and "Sorted by value" or "Sorted by recent activity"
         window.sortButton.tooltipBody = "Click to switch"
@@ -599,12 +655,12 @@ local function createWindow()
         UI.Refresh()
     end)
     window.OnSizeChangedThrottled = function()
-        if computeIconsPerRow() ~= iconsPerRow then UI.Refresh() end
+        if W.IsRuneLite() or computeIconsPerRow() ~= iconsPerRow then UI.Refresh() end
     end
     restorePosition(window, "window", DEFAULT_WIDTH, DEFAULT_HEIGHT)
     local top = W.ContentTop()
     local tabOffset = W.IsModern() and 26 or 0
-    local listTop = top + 70 + tabOffset
+    local listTop = top + (W.IsRuneLite() and 57 or 70) + tabOffset
 
     -- Toolbar (right-aligned icon buttons).
     local toolbar = CreateFrame("Frame", nil, window)
@@ -660,8 +716,8 @@ local function createWindow()
 
     -- List inset.
     local inset = W.CreateInset(window)
-    inset:SetPoint("TOPLEFT", 8, -listTop)
-    inset:SetPoint("BOTTOMRIGHT", -8, 8)
+    inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -listTop)
+    inset:SetPoint("BOTTOMRIGHT", W.IsRuneLite() and -1 or -8, W.IsRuneLite() and 1 or 8)
     window.inset = inset
     list = createList(inset)
 
