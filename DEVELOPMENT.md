@@ -1,31 +1,60 @@
-# Development notes
+# LootTracker — development handover
 
-Baseline: v0.4.4, tested in WoW Forever. Repository root is the installed addon folder. Preserve SavedVariables names ForeverLedgerDB and ForeverLedgerCharDB. Keep Auctionator pricing unchanged.
+Updated 29 November 2026. Current baseline: v0.4.21, main branch. This is a handover of development history and observed tests, not a fresh source audit.
 
-## v0.4.5 changes committed — awaiting in-game tests
-- Fishing attribution regression: opening a trunk during a fishing cast was followed by a catch attributed to Other Loot. Implemented object ID attribution using 35591, observed in pool and open-water logs.
-- Two identical nonstackable trunks caught simultaneously produced two ambiguous GUID candidates. Implemented batch matching for equal candidate and pending counts with identical ledger entries. Test by catching and opening two trunks.
-- Implemented Trade_Fishing icon.
-- Fishing Rack: verified GameObject ID 612090, Camper's Lure x5 attributed to nil. Implemented object ID attribution and opening counter.
-- Pool detection: pool and open-water logs both expose GameObject ID 35591 in Tanaris. No reliable distinction in captured events. Keep unified Fishing; no mouseover or catch inference.
+## Workflow and constraints
+- Canonical repository: https://github.com/TKExalia/LootTracker. User clones directly into Interface/AddOns/LootTracker, pulls with GitHub Desktop, then /reload. Commit changes to main and bump TOC version and CHANGELOG.md.
+- WoW Forever, not vanilla or retail: do not assume APIs or AoE looting. Combat log registration was blocked; use guarded optional events and LL.Plain for restricted values.
+- Preserve MIT upstream credit (Daylight), SavedVariables ForeverLedgerDB and ForeverLedgerCharDB, existing loot history and working Auctionator pricing.
+- Work autonomously on agreed tasks; stop for necessary user input, significant decisions, or completion. Keep responses concise; one gameplay test at a time. Do not claim unperformed tests.
 
-## Verified in game
-- Fishing, named containers, disenchanting attribution.
-- Container coin attribution and alternate "You receive item:" receipts when matched to pending loot.
-- Tracked consumed items retain drop history and lose their value contribution; untracked originals must not be deducted.
-- v0.4.4: Escape no longer closes main window; Catches, Opened and Disenchanted counters work. Historical counters not reconstructed.
-- Group loot zone fallback implemented according to prior development notes but still needs in-game verification. Prefer reliable NPC, then zone for confirmed roll wins, otherwise Other Loot.
+## Current features and verification
+| Feature | Status |
+|---|---|
+| Fishing, named containers, disenchanting, consumed GUID value exclusion | Verified basic cases |
+| Fishing object ID 35591 | Verified; pool and open water indistinguishable; do not infer pool |
+| Fishing Rack object ID 612090 | Implemented; attribution/icon retest deferred |
+| Simultaneous identical nonstackable trunks | Batch GUID matching implemented; test deferred |
+| Four scopes: This Session, Last Hour, This Zone/Dungeon, All Time | Verified transitions and reload persistence |
+| Last Hour expiry | Provisionally passed; user may have reset |
+| Independent scope resets | User confirmed working |
+| Account-wide/current-character All Time toggle | User confirmed cross-character isolation |
+| UI virtualization and lazy portraits | User confirmed major CPU improvement; no portrait options needed |
+| Per-source hourly rates | Implemented; not separately verified |
+| Empty corpse counting | v0.4.16 verified: one normal and one empty corpse yielded two kills |
+| Observed drop rate | v0.4.17 verified 100% (2/2) for two stack drops |
+| Average quantity per drop and per kill | v0.4.18 user confirmed looks good |
+| Automatic rolling debug log | v0.4.21 retains 500 lines, no time expiry; runtime wrap/performance not separately verified |
 
-## Backlog
-- Count kills without loot; combat-log event registration previously triggered a blocked-action error.
-- Improve All Time performance and support per-character totals.
-- Archive and restart sessions on dungeon entry without duplicates.
-- Animated/static/disabled portrait options.
-- Quest rewards grouped by quest, including gold, items and completion count.
-- Investigate random suffix item-key collisions.
-- Verify debug window position persistence and group loot.
+## Attribution and statistics
+- Kills mean corpses opened, not every combat kill. Normal windows use GetLootSourceInfo(slot) GUIDs, deduped for 600 seconds. Empty windows probe slot 0 (returned nil in test), then use dead mouseover creature with UnitIsTapDenied false. Verified Dust Stormer GUID matched death and empty window. Mouseover fallback remains heuristic; no AoE looting in Forever. Do not count UNIT_DIED alone: it fires for other players too.
+- Drop rates count each item key once per identifiable single-corpse window, including empty windows. Exclude ambiguous windows. Numerator is offered drops, not necessarily items received. Historical data before v0.4.17 is not included. Quantity samples start v0.4.18, separately from probability samples; sum stack quantities per corpse.
+- Container/disenchant consumption must match exact tracked item GUID, retain original quantity/history and exclude consumed value. Untracked originals must not be deducted. Bag snapshot and delayed GUID matching are used.
+- Group loot preference: reliable NPC, then zone for confirmed roll win, otherwise Other Loot. Needs validation.
+- Debug: /lt debuglog, automatic rolling 500-line circular buffer, pause/resume/clear/select all. Copy before reload/logout; not persisted. No time expiry so AFK does not itself erase logs.
 
-## Diagnostics
-Use /lt debuglog; recording is optional and must not affect normal tracking. Capture actual event sequences before changing attribution. Preserve existing data. Test changes in game before marking verified.
+## Deferred gameplay backlog
+- Intermittent normal mob loot attributed to Other Loot: observed once, no log. Capture rolling log on recurrence; do not guess cause.
+- Group Need/Greed attribution: next dungeon.
+- Fishing Rack attribution/icon and simultaneous identical trunks: next fishing session.
+- Quest rewards grouped by quest (items, gold, completion count): defer until new character.
+- Last Hour definitive expiry test if convenient. Empty containers low priority; existence uncertain.
+- Dungeon auto session restart/archive was an earlier proposal, not a current commitment; reassess given independent dungeon scope.
+- Portrait configuration removed from backlog after performance fix.
 
-These notes summarize prior in-game testing and decisions, not a fresh source-code audit.
+## Next task: comprehensive code review (no gameplay required)
+Read actual current source, identify reproducible issues, prioritize correctness, then add automated regression tests and review performance. Inspect existing test harness before claiming it runs. Do not blindly implement speculative fixes.
+
+Known review targets (suspected risks, not all confirmed):
+1. Delayed item GUID attachment: Ledger.AttachGuid searches recent/current zone/current character records rather than retaining exact receipt references. Scope resets, zone changes and repeated identical items may misattribute GUIDs. Review batch and individual matching together.
+2. Last Hour aggregates all timestamped buckets repeatedly (Mobs/Totals/Unattributed); expiry uses table.remove at front; review ticker refresh and memory/CPU under large histories.
+3. Empty loot mouseover fallback can misidentify an unrelated dead creature; tapDenied=false alone is not proof of ownership. Check dedup, reopened corpses, noncorpse empty windows, and source availability.
+4. Drop samples: verify all scope merges/resets, stack quantities, multiple source slots, historical migration, filtered/unclaimed entries, and offered versus received semantics.
+5. Loot receipt matching: inspect pending slot queues, event order, duplicate LOOT_READY/OPENED/CLOSED, alternate chat receipts, group fallback and Other Loot diagnostics.
+6. Zone key uses instance map ID rather than unique run ID; same-instance resets and non-dungeon instance types may need review. Scope reset confirmation may race zone changes.
+7. Review random suffix item-key collisions, archive behavior, debug window geometry, and always-on diagnostic overhead.
+
+After review: add targeted automated tests, fix confirmed issues, then update README and this handover. Preserve tested behavior and user data. No fresh source audit or automated test execution has been performed as part of this handover.
+
+## Starting a new conversation
+Read this file, CHANGELOG.md and relevant current source from GitHub. Continue with the comprehensive code review; deferred gameplay tests are not blockers. Treat the current source as authoritative if these notes are stale.
