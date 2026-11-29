@@ -46,25 +46,75 @@ local function recent()
     return db.recentLoot
 end
 
+local function pauseZone(z)
+    if z and z.lastResumeTime then
+        z.activeSeconds = (z.activeSeconds or 0) + math.max(0, LL.Now() - z.lastResumeTime)
+        z.lastResumeTime = nil
+    end
+end
+
+local function zoneSeconds(z)
+    return (z.activeSeconds or 0) + (z.lastResumeTime and math.max(0, LL.Now() - z.lastResumeTime) or 0)
+end
+
+local function archiveZone(z)
+    if not z then return end
+    pauseZone(z)
+    local history = LL.CharDB.zoneHistory or {}
+    LL.CharDB.zoneHistory = history
+    table.insert(history, 1, {label=z.label, key=z.key, inside=z.inside, startTime=z.startTime,
+        endTime=LL.Now(), activeSeconds=z.activeSeconds or 0,
+        snapshot={mobs=z.mobs, unattributed=z.unattributed}})
+    while #history > 100 do table.remove(history) end
+end
+
 local function zone()
     local name, kind, _, _, _, _, _, instanceID = GetInstanceInfo()
     name, kind, instanceID = LL.Plain(name), LL.Plain(kind), LL.Plain(instanceID)
     local inside = kind and kind ~= "none"
     local label = inside and name or LL.Plain(GetRealZoneText())
-    if not label or label == "" then return LL.CharDB.zoneLoot end
+    local db = LL.CharDB
+    if not label or label == "" then return db.zoneLoot end
+    -- GetInstanceInfo's instanceID is a map ID, not a unique run ID.
     local key = tostring(kind) .. ":" .. tostring(instanceID) .. ":" .. label
-    local z = LL.CharDB.zoneLoot
-    if not z or z.key ~= key then
-        z = empty()
-        z.key, z.label, z.inside, z.startTime = key, label, inside, LL.Now()
-        LL.CharDB.zoneLoot = z
+    local z = db.zoneLoot
+    if z and z.activeSeconds == nil then
+        z.activeSeconds = math.max(0, LL.Now() - (z.startTime or LL.Now()))
     end
+    if not z or z.key ~= key then
+        archiveZone(z)
+        local history = db.zoneHistory or {}
+        db.zoneHistory = history
+        local previous
+        if inside then
+            for i, entry in ipairs(history) do
+                if entry.key == key and not entry.finished then
+                    previous = table.remove(history, i)
+                    break
+                end
+            end
+        end
+        z = previous and previous.snapshot or empty()
+        z.key, z.label, z.inside = key, label, inside
+        z.startTime = previous and previous.startTime or LL.Now()
+        z.activeSeconds = previous and previous.activeSeconds or 0
+        db.zoneLoot = z
+    end
+    z.lastResumeTime = z.lastResumeTime or LL.Now()
     return z
 end
 
 function Ledger.Zone()
     return zone()
 end
+
+function Ledger.ZoneHistory()
+    return LL.CharDB.zoneHistory or {}
+end
+
+LL.RegisterEvent("PLAYER_LOGOUT", function()
+    if LL.CharDB then pauseZone(LL.CharDB.zoneLoot) end
+end)
 
 local function characterLifetime()
     LL.CharDB.lifetime = LL.CharDB.lifetime or empty()
@@ -154,7 +204,7 @@ end
 function Ledger.ScopeSeconds(scope)
     if scope == "zone" then
         local z = zone()
-        return z and math.max(0, LL.Now() - z.startTime) or 0
+        return z and zoneSeconds(z) or 0
     elseif scope == "hour" then
         recent()
         return math.min(3600, math.max(0, LL.Now() - LL.CharDB.recentStart))
@@ -383,9 +433,13 @@ function Ledger.ResetScope(scope, characterOnly)
     elseif scope == "zone" then
         local z = zone()
         if z then
+            archiveZone(z)
+            LL.CharDB.zoneHistory[1].finished = true
             z.mobs = {}
             z.unattributed = empty().unattributed
             z.startTime = LL.Now()
+            z.activeSeconds = 0
+            z.lastResumeTime = LL.Now()
         end
     elseif scope == "alltime" then
         if characterOnly then
@@ -406,6 +460,7 @@ function Ledger.ResetAll()
     LL.CharDB.recentLoot = {}
     LL.CharDB.recentStart = LL.Now()
     LL.CharDB.zoneLoot = nil
+    LL.CharDB.zoneHistory = {}
     LL.DB.mobs = {}
     LL.DB.unattributed = { coin = 0, items = {}, unclaimed = {} }
     LL.Session.ClearHistory()

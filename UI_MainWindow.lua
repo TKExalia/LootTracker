@@ -538,7 +538,7 @@ local function updateSummary()
     if not window or not window:IsShown() or not lastReport then return end
     if lastScope ~= "alltime" then
         window.summary:SetText(sessionSummary(lastReport))
-        window.restartButton:SetShown(lastScope ~= "session" or not historyEntry)
+        window.restartButton:SetShown(not historyEntry or (lastScope ~= "session" and lastScope ~= "zone"))
         local z = lastScope == "zone" and LL.Ledger.Zone()
         window.restartButton:SetText(lastScope == "session" and "Restart Session" or lastScope == "hour" and "Reset Hour" or (z and z.inside and "Reset Dungeon" or "Reset Zone"))
         if lastReport.anyUnpriced then
@@ -577,7 +577,7 @@ local function doRefresh()
         iconsPerRow = computeIconsPerRow()
         lastScope = settings().viewMode
         if lastScope ~= "alltime" and lastScope ~= "hour" and lastScope ~= "zone" then lastScope = "session" end
-        local history = LL.Session.History()
+        local history = lastScope == "zone" and LL.Ledger.ZoneHistory() or LL.Session.History()
         local available = {}
         for _, entry in ipairs(history) do
             if entry.snapshot then available[#available+1] = entry end
@@ -589,13 +589,13 @@ local function doRefresh()
         end
         local index = 0
         for i, entry in ipairs(available) do if entry == historyEntry then index = i end end
-        local show = lastScope == "session"
+        local show = lastScope == "session" or lastScope == "zone"
         window.historyPrev:SetShown(show)
         window.historyNext:SetShown(show)
         window.historyLabel:SetShown(show)
         window.historyPrev:SetEnabled(index < #available)
         window.historyNext:SetEnabled(index > 0)
-        window.historyLabel:SetText(index == 0 and "Current session" or (date("%b %d, %H:%M", historyEntry.startTime) .. " (" .. index .. "/" .. #available .. ")"))
+        window.historyLabel:SetText(index == 0 and (lastScope == "zone" and "Current zone / dungeon" or "Current session") or ((historyEntry.label or "Session") .. " · " .. date("%b %d, %H:%M", historyEntry.startTime) .. " (" .. index .. "/" .. #available .. ")"))
         window.inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -(W.ContentTop() + (W.IsRuneLite() and 57 or 70) + (W.IsModern() and 26 or 0) + (show and 25 or 0)))
         lastReport = LL.Report.Build(lastScope, show and historyEntry or nil)
         list:SetElements(buildElements(lastReport))
@@ -724,7 +724,7 @@ local function createWindow()
         elseif scope == "hour" or scope == "zone" then
             local z = scope == "zone" and LL.Ledger.Zone()
             local label = scope == "hour" and "Last Hour" or (z and z.inside and "This Dungeon" or "This Zone")
-            W.Confirm("RESET_TIMED", "Clear " .. label .. " and restart its timer? Other tabs are unaffected.", function() LL.Ledger.ResetScope(scope) end)
+            W.Confirm("RESET_TIMED", (scope == "zone" and "Archive " or "Clear ") .. label .. " and restart its timer? Other tabs are unaffected.", function() LL.Ledger.ResetScope(scope) end)
         elseif scope == "alltime" then
             local characterOnly = settings().characterLifetime == true
             local label = characterOnly and "this character's" or "the account-wide"
@@ -745,7 +745,7 @@ local function createWindow()
 
     local function navigate(delta)
         local entries = {}
-        for _, entry in ipairs(LL.Session.History()) do
+        for _, entry in ipairs(lastScope == "zone" and LL.Ledger.ZoneHistory() or LL.Session.History()) do
             if entry.snapshot then entries[#entries+1] = entry end
         end
         local index = 0
