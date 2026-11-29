@@ -34,7 +34,7 @@ Updated 29 November 2026. Current baseline: v0.4.29, main branch. This is a hand
 - Debug: /lt debuglog, automatic rolling 500-line circular buffer, pause/resume/clear/select all. Copy before reload/logout; not persisted. No time expiry so AFK does not itself erase logs.
 
 ## Deferred gameplay backlog
-- v0.4.24 tooltip Shift switching user-confirmed. Verify v0.4.29 comparison colours and single-line simultaneous scope comparison, no-sample scopes and both lifetime modes.
+- v0.4.29 simultaneous tooltip comparison and colours user-confirmed; no-sample scopes and both lifetime modes not separately verified.
 - Intermittent normal mob loot attributed to Other Loot: observed once, no log. Capture rolling log on recurrence; do not guess cause.
 - Group Need/Greed attribution: next dungeon.
 - Fishing Rack attribution/icon and simultaneous identical trunks: next fishing session.
@@ -56,6 +56,9 @@ Known review targets (suspected risks, not all confirmed):
 7. Review random suffix item-key collisions, archive behavior, debug window geometry, and always-on diagnostic overhead.
 
 After review: add targeted automated tests, fix confirmed issues, then update README and this handover. Preserve tested behavior and user data. First source-review pass completed for delayed item GUID scope matching. Exact receipt references now guard delayed attachment to all five scopes, including cross-zone/session/reset and expired-hour cases. Added standalone regression harness at tests/ledger_guid.lua (not executed in this environment; no Lua interpreter available). Also fixed quadratic front-removal for expired hour buckets and prevented competing identical pending receipts from grabbing a single GUID. Hour aggregation now caches the read-only aggregate until a mutation or expiry and Report.Build uses a single snapshot. The UI still refreshes once per second in Last Hour; pricing and rendering costs have not been benchmarked. Review targets 3–7 remain open.
+
+## Next feature proposal: optional RuneLite-style grid view
+User wants to explore an alternative layout inspired by the RuneLite Loot Tracker screenshot: compact source headers with count and total value, square item grid, yellow quantity overlays, dark backgrounds and subtle borders. Preserve current list layout as an option, existing tooltips, scopes, filters, pricing and history. Exact layout, sizing, sorting and implementation remain to be decided. Review UI virtualization before implementation; do not regress performance. Pause comprehensive review while exploring this feature; remaining review targets and deferred tests remain open.
 
 ## Starting a new conversation
 Read this file, CHANGELOG.md and relevant current source from GitHub. Continue with the comprehensive code review; deferred gameplay tests are not blockers. Treat the current source as authoritative if these notes are stale.
