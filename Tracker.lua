@@ -699,6 +699,24 @@ function Tracker.OnChatLoot(text, playerName)
         return
     end
     local now = LL.Clock()
+    -- Roll announcements and subsequent physical receipts describe the
+    -- same award. Match one receipt per winner/item, in either order.
+    state.rollReceipts = state.rollReceipts or {}
+    local winner = kind == "other" and (player or playerName or "") or "@self"
+    local receipts = state.rollReceipts
+    for i = #receipts, 1, -1 do
+        if now - receipts[i].t > 3 then table.remove(receipts, i) end
+    end
+    if kind ~= "pendingOwn" then
+        for i, prior in ipairs(receipts) do
+            if prior.key == itemKey and prior.winner == winner and prior.roll ~= not not isRoll and prior.qty == qty then
+                table.remove(receipts, i)
+                trace("duplicate roll receipt ignored: %s", name or itemKey)
+                return
+            end
+        end
+        receipts[#receipts + 1] = {key=itemKey, winner=winner, roll=not not isRoll, qty=qty, t=now}
+    end
     local npcID, how
     if kind == "pendingOwn" then
         local pending = popItem(itemKey, now)
