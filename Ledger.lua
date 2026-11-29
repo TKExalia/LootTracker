@@ -152,6 +152,63 @@ local function allScopes(includeLifetime)
     return out
 end
 
+local function merge(dst, src)
+    for _, field in ipairs({"kills", "coin", "actions", "dropSamples"}) do
+        if src[field] then dst[field] = (dst[field] or 0) + src[field] end
+    end
+    if src.dropHits then
+        dst.dropHits = dst.dropHits or {}
+        for key, count in pairs(src.dropHits) do
+            dst.dropHits[key] = (dst.dropHits[key] or 0) + count
+        end
+    end
+    if src.quantitySamples then
+        dst.quantitySamples = (dst.quantitySamples or 0) + src.quantitySamples
+        dst.quantityHits = dst.quantityHits or {}
+        dst.dropQuantity = dst.dropQuantity or {}
+        for key, count in pairs(src.quantityHits or {}) do
+            dst.quantityHits[key] = (dst.quantityHits[key] or 0) + count
+        end
+        for key, count in pairs(src.dropQuantity or {}) do
+            dst.dropQuantity[key] = (dst.dropQuantity[key] or 0) + count
+        end
+    end
+    for _, field in ipairs({"quantityMin", "quantityMax"}) do
+        if src[field] then
+            dst[field] = dst[field] or {}
+            local combine = field == "quantityMin" and math.min or math.max
+            for key, qty in pairs(src[field]) do
+                dst[field][key] = combine(dst[field][key] or qty, qty)
+            end
+        end
+    end
+    dst.name = src.name or dst.name
+    dst.lastUpdate = math.max(dst.lastUpdate or 0, src.lastUpdate or 0)
+    for _, field in ipairs({"items", "unclaimed"}) do
+        dst[field] = dst[field] or {}
+        for key, item in pairs(src[field] or {}) do
+            local e = dst[field][key] or {count=0, consumed=0}
+            e.name, e.link = item.name or e.name, item.link or e.link
+            e.count = e.count + item.count
+            e.consumed = e.consumed + (item.consumed or 0)
+            dst[field][key] = e
+        end
+    end
+end
+
+-- Build a detached aggregate without modifying any tracking scope.
+function Ledger.MergeSnapshots(snapshots)
+    local out = empty()
+    for _, snapshot in ipairs(snapshots) do
+        merge(out.unattributed, snapshot.unattributed)
+        for id, rec in pairs(snapshot.mobs) do
+            out.mobs[id] = out.mobs[id] or {}
+            merge(out.mobs[id], rec)
+        end
+    end
+    return out
+end
+
 local function scopeTable(scope)
     if scope == "session" then return LL.CharDB.session end
     if scope == "alltime" and LL.DB.settings.characterLifetime then return characterLifetime() end
@@ -159,57 +216,7 @@ local function scopeTable(scope)
     if scope == "hour" then
         local list = recent()
         if hourCache and hourList == list then return hourCache end
-        local out = empty()
-        local function merge(dst, src)
-            for _, field in ipairs({"kills", "coin", "actions", "dropSamples"}) do
-                if src[field] then dst[field] = (dst[field] or 0) + src[field] end
-            end
-            if src.dropHits then
-                dst.dropHits = dst.dropHits or {}
-                for key, count in pairs(src.dropHits) do
-                    dst.dropHits[key] = (dst.dropHits[key] or 0) + count
-                end
-            end
-            if src.quantitySamples then
-                dst.quantitySamples = (dst.quantitySamples or 0) + src.quantitySamples
-                dst.quantityHits = dst.quantityHits or {}
-                dst.dropQuantity = dst.dropQuantity or {}
-                for key, count in pairs(src.quantityHits or {}) do
-                    dst.quantityHits[key] = (dst.quantityHits[key] or 0) + count
-                end
-                for key, count in pairs(src.dropQuantity or {}) do
-                    dst.dropQuantity[key] = (dst.dropQuantity[key] or 0) + count
-                end
-            end
-            for _, field in ipairs({"quantityMin", "quantityMax"}) do
-                if src[field] then
-                    dst[field] = dst[field] or {}
-                    local combine = field == "quantityMin" and math.min or math.max
-                    for key, qty in pairs(src[field]) do
-                        dst[field][key] = combine(dst[field][key] or qty, qty)
-                    end
-                end
-            end
-            dst.name = src.name or dst.name
-            dst.lastUpdate = math.max(dst.lastUpdate or 0, src.lastUpdate or 0)
-            for _, field in ipairs({"items", "unclaimed"}) do
-                dst[field] = dst[field] or {}
-                for key, item in pairs(src[field] or {}) do
-                    local e = dst[field][key] or {count=0, consumed=0}
-                    e.name, e.link = item.name or e.name, item.link or e.link
-                    e.count = e.count + item.count
-                    e.consumed = e.consumed + (item.consumed or 0)
-                    dst[field][key] = e
-                end
-            end
-        end
-        for _, bucket in ipairs(list) do
-            merge(out.unattributed, bucket.unattributed)
-            for id, rec in pairs(bucket.mobs) do
-                out.mobs[id] = out.mobs[id] or {}
-                merge(out.mobs[id], rec)
-            end
-        end
+        local out = Ledger.MergeSnapshots(list)
         hourCache, hourList = out, list
         return out
     end
