@@ -330,7 +330,7 @@ local function initRow(frame, data)
     end
     frame:SetHeight(rowHeight())
     if W.IsRuneLite() then
-        for i = 1, iconsPerRow do
+        for i = 1, #data.entries do
             local cell = frame.cells[i]
             if not cell then
                 cell = CreateFrame("Frame", nil, frame, "BackdropTemplate")
@@ -341,7 +341,7 @@ local function initRow(frame, data)
             end
             cell:Show()
         end
-        for i = iconsPerRow + 1, #frame.cells do frame.cells[i]:Hide() end
+        for i = #data.entries + 1, #frame.cells do frame.cells[i]:Hide() end
     end
     local x = W.IsRuneLite() and 0 or 8
     for i, entry in ipairs(data.entries) do
@@ -511,7 +511,7 @@ local function sessionSummary(report)
     local seconds = LL.Ledger.ScopeSeconds(lastScope)
     local gph = rateText(t.total, t.kills, seconds)
     if W.IsRuneLite() then
-        return string.format("Time: %s%sGold/hr: %s%sTotal Gold: %s", LL.FormatDuration(seconds), SEP, gph, SEP, LL.FormatMoney(t.total))
+        return string.format("Time: %s%sGPH: %s%sTotal: %s", LL.FormatDuration(seconds), SEP, gph, SEP, LL.FormatMoney(t.total))
     end
     return string.format("%s%s%s /hr%s%s",
         LL.FormatDuration(seconds), SEP, gph, SEP, LL.FormatMoney(t.total))
@@ -706,10 +706,14 @@ local function createWindow()
             W.Confirm("RESET_LIFETIME", "Permanently clear " .. label .. " All Time history? Other tabs and the other lifetime view are unaffected.", function() LL.Ledger.ResetScope(scope, characterOnly) end)
         end
     end)
-    window.restartButton:SetPoint("RIGHT", toolbar, "LEFT", -8, 0)
+    if W.IsRuneLite() then
+        window.restartButton:SetPoint("BOTTOMRIGHT", -20, 5)
+    else
+        window.restartButton:SetPoint("RIGHT", toolbar, "LEFT", -8, 0)
+    end
     window.summary = W.CreateLabel(window, "GameFontHighlight", "", "LEFT")
-    window.summary:SetPoint("TOPLEFT", 14, -(top + 30 + tabOffset))
-    window.summary:SetPoint("RIGHT", window, "RIGHT", -14, 0)
+    window.summary:SetPoint("TOPLEFT", W.IsRuneLite() and 5 or 14, -(top + 30 + tabOffset))
+    window.summary:SetPoint("RIGHT", window, "RIGHT", W.IsRuneLite() and -5 or -14, 0)
     window.summary:SetWordWrap(false)
     window.note = W.CreateLabel(window, "GameFontHighlightSmall", "", "LEFT")
     window.note:SetPoint("TOPLEFT", 14, -(top + 50 + tabOffset))
@@ -717,7 +721,7 @@ local function createWindow()
     -- List inset.
     local inset = W.CreateInset(window)
     inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -listTop)
-    inset:SetPoint("BOTTOMRIGHT", W.IsRuneLite() and -1 or -8, W.IsRuneLite() and 1 or 8)
+    inset:SetPoint("BOTTOMRIGHT", W.IsRuneLite() and -1 or -8, W.IsRuneLite() and 30 or 8)
     window.inset = inset
     list = createList(inset)
 

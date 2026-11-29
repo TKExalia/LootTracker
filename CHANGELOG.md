@@ -1,5 +1,8 @@
 # LootTracker changelog
 
+## v0.4.32
+- RuneLite: shorten summary labels, remove empty grid cells and move the scope restart/reset button to the bottom-right footer.
+
 ## v0.4.31
 - RuneLite: arrowless scrollbar, tighter list margins, full-width tabs, labelled summary and single-line source headers with rounded hourly rates.
 - Draw Modern and RuneLite quality borders above item textures.
