@@ -29,13 +29,21 @@ local state = {
 }
 Tracker._state = state
 
-local tracing = false
-local lines = {}
+local tracing = true
+local LOG_CAPACITY = 2000
+local lines, logHead, logCount = {}, 1, 0
+local function logText()
+    local ordered = {}
+    for i = 0, logCount - 1 do
+        ordered[#ordered + 1] = lines[(logHead + i - 1) % LOG_CAPACITY + 1]
+    end
+    return table.concat(ordered, "\n")
+end
 local debugFrame, debugEdit, debugStatus, recordButton
 local debugDirty = false
 local function updateStatus()
-    if debugStatus then debugStatus:SetText(tracing and "Recording" or "Stopped") end
-    if recordButton then recordButton:SetText(tracing and "Stop Recording" or "Start Recording") end
+    if debugStatus then debugStatus:SetText(tracing and "Rolling log" or "Paused") end
+    if recordButton then recordButton:SetText(tracing and "Pause Recording" or "Resume Recording") end
 end
 function Tracker.ShowDebug()
     if not debugFrame then
@@ -51,13 +59,13 @@ function Tracker.ShowDebug()
         local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate"); scroll:SetPoint("TOPLEFT", 12, -32); scroll:SetPoint("BOTTOMRIGHT", -30, 48)
         local edit = CreateFrame("EditBox", nil, scroll); edit:SetMultiLine(true); edit:SetFontObject(ChatFontNormal); edit:SetWidth(f:GetWidth()-42); edit:SetAutoFocus(false); scroll:SetScrollChild(edit); debugEdit = edit
         local function button(label, x, fn) local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate"); b:SetSize(110, 24); b:SetPoint("BOTTOMLEFT", x, 12); b:SetText(label); b:SetScript("OnClick", fn); return b end
-        button("Select All", 12, function() edit:SetText(table.concat(lines, "\n")); edit:SetFocus(); edit:HighlightText() end)
-        button("Clear", 130, function() lines = {}; edit:SetText("") end)
-        button("Refresh", 248, function() edit:SetText(table.concat(lines, "\n")) end)
+        button("Select All", 12, function() edit:SetText(logText()); edit:SetFocus(); edit:HighlightText() end)
+        button("Clear", 130, function() lines, logHead, logCount = {}, 1, 0; edit:SetText("") end)
+        button("Refresh", 248, function() edit:SetText(logText()) end)
         recordButton = button("Start Recording", 366, function() Tracker.SetTracing(not tracing) end); recordButton:SetWidth(145)
         debugStatus = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); debugStatus:SetPoint("BOTTOMRIGHT", -15, 18)
         f:SetScript("OnUpdate", function()
-            if debugDirty and not edit:HasFocus() then edit:SetText(table.concat(lines, "\n")); debugDirty = false end
+            if debugDirty and not edit:HasFocus() then edit:SetText(logText()); debugDirty = false end
         end)
         local grip = LL.Widgets.AddResizeGrip(f, 620, 220, saveGeometry)
         local startX, startY, startW, startH
@@ -84,16 +92,22 @@ function Tracker.ShowDebug()
         f:HookScript("OnSizeChanged", function() edit:SetWidth(math.max(100, f:GetWidth()-42)) end)
         debugFrame = f
     end
-    debugEdit:SetText(table.concat(lines, "\n")); debugFrame:Show(); updateStatus()
+    debugEdit:SetText(logText()); debugFrame:Show(); updateStatus()
 end
 function Tracker.SetTracing(on) tracing = on and true or false; updateStatus() end
 function Tracker.IsTracing() return tracing end
 
 local function trace(fmt, ...)
     if tracing then
-        lines[#lines+1] = date("%H:%M:%S") .. " " .. string.format(fmt, ...)
+        local line = date("%H:%M:%S") .. " " .. string.format(fmt, ...)
+        if logCount < LOG_CAPACITY then
+            lines[(logHead + logCount - 1) % LOG_CAPACITY + 1] = line
+            logCount = logCount + 1
+        else
+            lines[logHead] = line
+            logHead = logHead % LOG_CAPACITY + 1
+        end
         debugDirty = true
-        if #lines > 2000 then table.remove(lines, 1) end
     end
 end
 
