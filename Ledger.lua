@@ -62,7 +62,7 @@ local function archiveZone(z)
     pauseZone(z)
     local history = LL.CharDB.zoneHistory or {}
     LL.CharDB.zoneHistory = history
-    table.insert(history, 1, {label=z.label, key=z.key, inside=z.inside, startTime=z.startTime,
+    table.insert(history, 1, {label=z.label, customName=z.customName, key=z.key, inside=z.inside, startTime=z.startTime,
         endTime=LL.Now(), activeSeconds=z.activeSeconds or 0,
         snapshot={mobs=z.mobs, unattributed=z.unattributed}})
     while #history > 100 do table.remove(history) end
@@ -96,6 +96,7 @@ local function zone()
         end
         z = previous and previous.snapshot or empty()
         z.key, z.label, z.inside = key, label, inside
+        z.customName = previous and previous.customName or nil
         z.startTime = previous and previous.startTime or LL.Now()
         z.activeSeconds = previous and previous.activeSeconds or 0
         db.zoneLoot = z
@@ -494,6 +495,7 @@ function Ledger.ResetScope(scope, characterOnly)
             LL.CharDB.zoneHistory[1].finished = true
             z.mobs = {}
             z.unattributed = empty().unattributed
+            z.customName = nil
             z.startTime = LL.Now()
             z.activeSeconds = 0
             z.lastResumeTime = LL.Now()
