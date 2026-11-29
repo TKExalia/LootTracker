@@ -816,7 +816,11 @@ local function optional(event, fn) pcall(LL.RegisterEvent, event, fn) end
 
 -- Diagnose reset notifications before using them to split dungeon records.
 optional("CHAT_MSG_SYSTEM", function(_, message)
-    trace("CHAT_MSG_SYSTEM: %s", tostring(LL.Plain(message)))
+    local plain = LL.Plain(message)
+    trace("CHAT_MSG_SYSTEM: %s", tostring(plain))
+    if type(plain) ~= "string" then return end
+    local label = plain:match("^(.+) has been reset%.$")
+    if label then LL.Ledger.OnDungeonReset(label) end
 end)
 optional("INSTANCE_RESET", function(_, ...)
     local parts = {}

@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.41
+- Separate dungeon runs on the confirmed English system reset message, with an enabled-by-default settings toggle.
+
 ## v0.4.40
 - Trace system messages, instance reset events and instance transitions to investigate reliable dungeon run boundaries.
 

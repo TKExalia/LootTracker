@@ -56,6 +56,7 @@ local function refreshToggles()
         button:SetEnabled(settings().skin ~= skin)
     end
     canvas.characterCheck:SetChecked(settings().characterLifetime == true)
+    canvas.dungeonRunsCheck:SetChecked(settings().separateDungeonRuns ~= false)
 end
 
 local function buildCanvas()
@@ -127,7 +128,12 @@ local function buildCanvas()
             LL.Fire("SETTINGS_CHANGED")
         end)
     canvas.characterCheck:SetPoint("TOPLEFT", canvas.skinRow, "BOTTOMLEFT", 0, -4)
-    filterTitle:SetPoint("TOPLEFT", canvas.characterCheck, "BOTTOMLEFT", 4, -16)
+    canvas.dungeonRunsCheck = W.CreateCheckbox(canvas, "Separate dungeon runs on instance reset",
+        function(checked)
+            settings().separateDungeonRuns = checked
+        end)
+    canvas.dungeonRunsCheck:SetPoint("TOPLEFT", canvas.characterCheck, "BOTTOMLEFT", 0, -4)
+    filterTitle:SetPoint("TOPLEFT", canvas.dungeonRunsCheck, "BOTTOMLEFT", 4, -16)
     local filterDesc = W.CreateLabel(canvas, "GameFontHighlightSmall",
         "Right-click an item in the ledger to filter it. Filtered items are never tracked and are hidden from history.", "LEFT")
     filterDesc:SetPoint("TOPLEFT", filterTitle, "BOTTOMLEFT", 0, -4)
