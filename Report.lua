@@ -98,6 +98,8 @@ function Report.Build(scope)
                     entry.quantitySamples = rec.quantitySamples
                     entry.quantityHits = (rec.quantityHits or {})[entry.itemKey] or 0
                     entry.dropQuantity = (rec.dropQuantity or {})[entry.itemKey] or 0
+                    entry.quantityMin = (rec.quantityMin or {})[entry.itemKey]
+                    entry.quantityMax = (rec.quantityMax or {})[entry.itemKey]
                 end
             end
         end

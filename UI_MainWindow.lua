@@ -272,7 +272,9 @@ local function showEntryTooltip(button)
                     rateText = compare(rateText, rounded(rate, 10000), rounded(baseRate, 10000))
                     qtyText = compare(qtyText, rounded(qty, 100), rounded(baseQty, 100))
                 end
-                GameTooltip:AddDoubleLine(label, rateText .. "  ·  " .. qtyText, 1, 1, 1, 1, 1, 1)
+                local range = stats.quantityMin and stats.quantityMax
+                    and string.format("%d-%d", stats.quantityMin, stats.quantityMax) or "-"
+                GameTooltip:AddDoubleLine(label, rateText .. "  ·  " .. qtyText .. " (" .. range .. ")", 1, 1, 1, 1, 1, 1)
             end
             local lifetime
             if scope ~= "alltime" then
@@ -283,9 +285,11 @@ local function showEntryTooltip(button)
                     quantitySamples = rec.quantitySamples,
                     quantityHits = (rec.quantityHits or {})[entry.itemKey] or 0,
                     dropQuantity = (rec.dropQuantity or {})[entry.itemKey] or 0,
+                    quantityMin = (rec.quantityMin or {})[entry.itemKey],
+                    quantityMax = (rec.quantityMax or {})[entry.itemKey],
                 }
             end
-            GameTooltip:AddDoubleLine("Drop Stats", "Rate  ·  Avg Qty", 1, 0.82, 0, 1, 0.82, 0)
+            GameTooltip:AddDoubleLine("Drop Stats", "Rate  ·  Avg Qty (Observed Range)", 1, 0.82, 0, 1, 0.82, 0)
             addStats(dropScopeLabel(scope), entry, lifetime)
             if lifetime then addStats(dropScopeLabel("alltime"), lifetime) end
         end

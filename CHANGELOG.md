@@ -1,5 +1,9 @@
 # LootTracker changelog
 
+## v0.4.34
+- Record observed minimum and maximum quantities per item drop across all scopes, including rolling-hour aggregation.
+- Show observed ranges beside average quantity in tooltips; preserve historical averages and rates. Ranges start with newly observed drops.
+
 ## v0.4.33
 - Center the RuneLite restart/reset button in the footer, away from the resize grip.
 
