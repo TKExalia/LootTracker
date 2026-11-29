@@ -519,7 +519,7 @@ function Tracker.OnLootReady()
                     observed = nil
                     break
                 end
-                if slot.itemKey then observed[slot.itemKey] = true end
+                if slot.itemKey then observed[slot.itemKey] = (observed[slot.itemKey] or 0) + (slot.qty or 1) end
             end
         end
         Ledger.RecordKill(corpse.npcID, name, observed)
