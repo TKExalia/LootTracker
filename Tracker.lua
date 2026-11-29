@@ -584,8 +584,18 @@ end
 function Tracker.OnLootClosed()
     local snap = state.snapshot
     state.snapshot = nil
-    if not snap then return end
     local now = LL.Clock()
+    if not snap then
+        local used = state.usedItem
+        -- Confirmed direct-receipt container on this client. Do not treat
+        -- arbitrary bag uses (including vendor sales) as loot sources.
+        if used and used.id == 4638 and used.guid and not used.consumptionChecked
+            and now - used.t <= 1 then
+            used.directClosedAt = now
+            trace("direct container close: %s", tostring(used.name))
+        end
+        return
+    end
     for _, s in ipairs(snap.slots) do
         if not s.cleared then
             s.cleared = true
@@ -692,13 +702,30 @@ function Tracker.OnChatLoot(text, playerName)
     local npcID, how
     if kind == "pendingOwn" then
         local pending = popItem(itemKey, now)
-        if not pending then trace("unmatched item receipt: %s", tostring(LL.Plain(text))); return end
-        npcID, how, kind = pending.npcID, "window", "own"
+        if pending then
+            npcID, how, kind = pending.npcID, "window", "own"
+        else
+            local used = state.usedItem
+            if not used or not used.directClosedAt or now - used.directClosedAt > 1
+                or now - used.t > 2 or used.id == itemID then
+                trace("unmatched item receipt: %s", tostring(LL.Plain(text)))
+                return
+            end
+            npcID, how, kind = -1000 - used.id, "direct container", "own"
+            if not used.consumptionChecked then
+                used.consumptionChecked = true
+                local sourceName = used.name or ("Container " .. used.id)
+                Ledger.RecordAction(npcID, sourceName)
+                Ledger.SetName(npcID, sourceName)
+                trace("direct container consumed GUID %s matched=%s", used.guid, tostring(Ledger.Consume(used.guid)))
+            end
+        end
     else
         npcID, how = attribute(itemKey, isRoll, now, kind, player or playerName)
     end
     if kind == "own" then
         local before = how == "window" and now - (state.bagBeforeAt or 0) < 15 and state.bagBefore or nil
+        if how == "direct container" then before = state.usedItem.before end
         local guid = matchNewGuid(itemKey, qty, before)
         local receipt = Ledger.RecordItem(npcID, itemKey, name, link, qty, guid)
         if receipt and not guid and before and qty == 1 then
@@ -823,6 +850,7 @@ if hooksecurefunc and C_Container and C_Container.UseContainerItem then
         local name = type(link) == "string" and link:match("%[(.-)%]") or nil
         Tracker.ResolvePendingGuids("item use")
         state.usedItem = {t = LL.Clock(), id = id, name = name, guid = guid}
+        if id == 4638 and guid then state.usedItem.before = bagSnapshot() end
         trace("UseContainerItem bag=%s slot=%s id=%s name=%s guid=%s", tostring(bag), tostring(slot), tostring(id), tostring(name), tostring(guid))
     end)
 end

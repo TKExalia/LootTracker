@@ -1,5 +1,9 @@
 # LootTracker changelog
 
+## v0.4.35
+- Recognize direct item receipts from Reinforced Steel Lockbox after a matching bag use and loot close without a loot window.
+- Preserve normal loot-window attribution and exclude unmatched mail/purchase receipts. Scope the fallback to the confirmed lockbox ID pending further client evidence.
+
 ## v0.4.34
 - Record observed minimum and maximum quantities per item drop across all scopes, including rolling-hour aggregation.
 - Show observed ranges beside average quantity in tooltips; preserve historical averages and rates. Ranges start with newly observed drops.
