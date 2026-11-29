@@ -334,6 +334,7 @@ local function readSlot(slot, now, newCorpses)
         if used and now - used.t < 15 and used.guid == primaryGuid then
             s.npcID = used.disenchant and -2 or (used.id and -1000 - used.id)
             if s.npcID then
+                s.containerGuid = primaryGuid
                 if not used.consumptionChecked then
                     used.consumptionChecked = true
                     Ledger.RecordAction(s.npcID, used.disenchant and "Disenchanting" or used.name or ("Container " .. used.id))
@@ -491,6 +492,27 @@ function Tracker.OnLootReady()
         end
     end
     state.snapshot = snap
+    -- Only sample complete windows positively attributed to one container.
+    local used = state.usedItem
+    if used and not used.disenchant and used.id and not used.dropSampled and num > 0 then
+        local id = -1000 - used.id
+        local observed = {}
+        for _, slot in ipairs(snap.slots) do
+            if slot.npcID ~= id or slot.containerGuid ~= used.guid or not slot.containerGuid
+                or (slot.kind == "item" and not slot.itemKey) then
+                observed = nil
+                break
+            end
+            if slot.itemKey then
+                observed[slot.itemKey] = (observed[slot.itemKey] or 0) + (slot.qty or 1)
+            end
+        end
+        if observed then
+            used.dropSampled = true
+            Ledger.RecordContainerSample(id, used.name, observed)
+            trace("container drop sample: #%d", id)
+        end
+    end
     if num == 0 then
         -- Empty windows have no ordinary loot slot to identify the corpse.
         -- Prefer a source GUID if the client exposes one; otherwise require
