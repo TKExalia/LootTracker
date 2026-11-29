@@ -1,5 +1,10 @@
 # LootTracker changelog
 
+## v0.4.30 — RuneLite style
+- Add a selectable RuneLite-inspired charcoal loot grid with contiguous cells, empty final-row slots, compact headers and top-left yellow quantities.
+- Retain portrait toggle, existing controls, resizing and shared virtualized rendering.
+- Align item icons and quality borders across window styles.
+
 ## v0.4.29
 - Independently colour current-scope drop rate and average quantity green/red when above/below All Time at displayed precision; equal or missing values and All Time remain neutral.
 

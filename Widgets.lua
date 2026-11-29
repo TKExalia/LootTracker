@@ -43,6 +43,10 @@ function Widgets.IsModern()
     return not (s and s.skin == "blizzard")
 end
 
+function Widgets.IsRuneLite()
+    return LL.DB and LL.DB.settings and LL.DB.settings.skin == "runelite"
+end
+
 local function backdrop(frame, bgColor, borderColor, edge)
     frame:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = edge or 1 })
     frame:SetBackdropColor(unpack(bgColor))
@@ -138,7 +142,7 @@ local function createModernWindow(name, title, width, height)
     local frame = CreateFrame("Frame", name, UIParent, "BackdropTemplate")
     frame:SetSize(width, height)
     frame:SetPoint("CENTER")
-    backdrop(frame, T.bg, T.border)
+    backdrop(frame, Widgets.IsRuneLite() and {0.15, 0.15, 0.15, 1} or T.bg, T.border)
 
     local bar = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
     bar:SetPoint("TOPLEFT", 1, -1)
@@ -222,7 +226,7 @@ end
 function Widgets.CreateInset(parent)
     if Widgets.IsModern() then
         local inset = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-        backdrop(inset, T.well, T.borderSoft)
+        backdrop(inset, Widgets.IsRuneLite() and {0.15, 0.15, 0.15, 1} or T.well, T.borderSoft)
         return inset
     end
     return CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
@@ -477,13 +481,16 @@ function Widgets.CreateItemButton(parent)
     end
     button:SetSize(Widgets.ICON_SIZE, Widgets.ICON_SIZE)
     button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    if button.icon then
+        button.icon:ClearAllPoints()
+        button.icon:SetAllPoints(button)
+    end
     if Widgets.IsModern() then
         -- Drop the template's slot art; a 1px frame around the icon instead.
         local normal = button.GetNormalTexture and button:GetNormalTexture()
         if normal then normal:SetAlpha(0) end
         local frame = CreateFrame("Frame", nil, button, "BackdropTemplate")
-        frame:SetPoint("TOPLEFT", -1, 1)
-        frame:SetPoint("BOTTOMRIGHT", 1, -1)
+        frame:SetAllPoints(button)
         frame:SetFrameLevel(button:GetFrameLevel())
         backdrop(frame, { 0, 0, 0, 0 }, T.border)
         button.Frame = frame
@@ -491,8 +498,18 @@ function Widgets.CreateItemButton(parent)
         if button.Count then
             button.Count:SetFont(T.font, 12, "OUTLINE")
             button.Count:ClearAllPoints()
-            button.Count:SetPoint("BOTTOMRIGHT", -2, 2)
+            if Widgets.IsRuneLite() then
+                button.Count:SetPoint("TOPLEFT", 2, -2)
+                button.Count:SetTextColor(1, 1, 0)
+            else
+                button.Count:SetPoint("BOTTOMRIGHT", -2, 2)
+            end
         end
+    else
+        local frame = CreateFrame("Frame", nil, button, "BackdropTemplate")
+        frame:SetAllPoints(button)
+        backdrop(frame, {0, 0, 0, 0}, {0, 0, 0, 0})
+        button.Frame = frame
     end
     return button
 end
@@ -523,13 +540,10 @@ function Widgets.FillItemButton(button, icon, count, quality, link, dimmed)
         else
             button.IconBorder:Hide()
         end
-        button.icon:SetDesaturated(dimmed and true or false)
-        button:SetAlpha(dimmed and 0.45 or 1)
-        return
     end
-    if SetItemButtonTexture then SetItemButtonTexture(button, icon) elseif button.icon then button.icon:SetTexture(icon) end
-    if SetItemButtonCount then SetItemButtonCount(button, count or 1) elseif button.Count then button.Count:SetText(count and count > 1 and tostring(count) or "") end
-    if SetItemButtonQuality then
+    if SetItemButtonTexture and not button.plainFallback then SetItemButtonTexture(button, icon) elseif button.icon then button.icon:SetTexture(icon) end
+    if SetItemButtonCount and not button.plainFallback then SetItemButtonCount(button, count or 1) elseif button.Count then button.Count:SetText(count and count > 1 and tostring(count) or "") end
+    if SetItemButtonQuality and not button.plainFallback then
         pcall(SetItemButtonQuality, button, quality, link)
     elseif button.IconBorder then
         if quality and quality > 1 then
@@ -539,18 +553,18 @@ function Widgets.FillItemButton(button, icon, count, quality, link, dimmed)
             button.IconBorder:Hide()
         end
     end
-    if button.Frame and Widgets.IsModern() then
+    if button.Frame then
         -- Modern skin: the 1px frame takes the quality colour, so the
         -- template's overlay is not needed on top.
         if quality and quality > 1 then
             local r, g, b = Widgets.QualityColor(quality)
             button.Frame:SetBackdropBorderColor(r, g, b, 0.9)
         else
-            button.Frame:SetBackdropBorderColor(unpack(T.border))
+            button.Frame:SetBackdropBorderColor(unpack(Widgets.IsModern() and T.border or {0, 0, 0, 0}))
         end
         if button.IconBorder then button.IconBorder:Hide() end
     end
-    if SetItemButtonDesaturated then
+    if SetItemButtonDesaturated and not button.plainFallback then
         SetItemButtonDesaturated(button, dimmed and true or false)
     elseif button.icon then
         button.icon:SetDesaturated(dimmed and true or false)

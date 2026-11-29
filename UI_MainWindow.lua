@@ -25,14 +25,18 @@ local function settings() return LL.DB.settings end
 -- Element data
 -- ---------------------------------------------------------------------
 
+local function iconGap() return W.IsRuneLite() and 0 or W.ICON_GAP end
+local function rowHeight() return W.IsRuneLite() and W.ICON_SIZE or W.ROW_HEIGHT end
+local function headerHeight() return W.IsRuneLite() and (settings().showPortraits ~= false and 44 or 32) or W.HEADER_HEIGHT end
+
 local function buildElements(report)
     local elements = {}
     for _, sec in ipairs(report.sections) do
-        elements[#elements + 1] = { kind = "header", section = sec, height = W.HEADER_HEIGHT }
+        elements[#elements + 1] = { kind = "header", section = sec, height = headerHeight() }
         if not sec.collapsed then
             local entries = sec.entries
             for i = 1, #entries, iconsPerRow do
-                local row = { kind = "row", section = sec, entries = {}, height = W.ROW_HEIGHT }
+                local row = { kind = "row", section = sec, entries = {}, height = rowHeight() }
                 for j = i, math.min(i + iconsPerRow - 1, #entries) do
                     row.entries[#row.entries + 1] = entries[j]
                 end
@@ -78,6 +82,12 @@ local function buildHeader(frame)
     frame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     frame:SetScript("OnClick", onHeaderClick)
 
+    if W.IsRuneLite() then
+        local bg = frame:CreateTexture(nil, "BACKGROUND")
+        bg:SetPoint("TOPLEFT", 2, -4)
+        bg:SetPoint("BOTTOMRIGHT", -2, 0)
+        bg:SetColorTexture(0.075, 0.075, 0.075, 1)
+    end
     local highlight = frame:CreateTexture(nil, "HIGHLIGHT")
     highlight:SetAllPoints()
     highlight:SetColorTexture(1, 1, 1, W.IsModern() and 0.035 or 0.06)
@@ -115,7 +125,7 @@ local function initHeader(frame, data)
     if not frame.built then buildHeader(frame) end
     local sec = data.section
     frame.section = sec
-    frame:SetHeight(W.HEADER_HEIGHT)
+    frame:SetHeight(headerHeight())
 
     local showPortrait = settings().showPortraits ~= false
     if showPortrait then
@@ -155,13 +165,13 @@ local function initHeader(frame, data)
     frame.arrow:SetTexture(sec.collapsed and "Interface\\Buttons\\UI-PlusButton-Up" or "Interface\\Buttons\\UI-MinusButton-Up")
 
     frame.name:ClearAllPoints()
-    frame.name:SetPoint("TOPLEFT", left + 20, -7)
+    frame.name:SetPoint("TOPLEFT", left + 20, W.IsRuneLite() and -5 or -7)
     frame.name:SetPoint("RIGHT", frame.value, "LEFT", -8, 0)
     frame.name:SetText((sec.unnamed and GREY or "") .. sec.name .. (sec.unnamed and "|r" or ""))
     if W.IsModern() then frame.name:SetTextColor(unpack(W.THEME.text)) end
 
     frame.kills:ClearAllPoints()
-    frame.kills:SetPoint("BOTTOMLEFT", left + 20, 7)
+    frame.kills:SetPoint("BOTTOMLEFT", left + 20, W.IsRuneLite() and 3 or 7)
     if sec.isOther then
         frame.kills:SetText(GREY .. "chests, nodes and loot with no corpse|r")
     else
@@ -303,8 +313,23 @@ local function initRow(frame, data)
     if not frame.built then
         frame.built = true
         frame.buttons = {}
+        frame.cells = {}
     end
-    frame:SetHeight(W.ROW_HEIGHT)
+    frame:SetHeight(rowHeight())
+    if W.IsRuneLite() then
+        for i = 1, iconsPerRow do
+            local cell = frame.cells[i]
+            if not cell then
+                cell = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+                cell:SetSize(W.ICON_SIZE, W.ICON_SIZE)
+                cell:SetPoint("LEFT", 8 + (i - 1) * W.ICON_SIZE, 0)
+                W.Backdrop(cell, {0.115, 0.115, 0.115, 1}, {0.16, 0.16, 0.16, 1})
+                frame.cells[i] = cell
+            end
+            cell:Show()
+        end
+        for i = iconsPerRow + 1, #frame.cells do frame.cells[i]:Hide() end
+    end
     local x = 8
     for i, entry in ipairs(data.entries) do
         local button = acquireEntryButton(frame, i)
@@ -320,7 +345,7 @@ local function initRow(frame, data)
             W.FillItemButton(button, icon, entry.count, entry.quality, entry.link, entry.unclaimed)
         end
         button:Show()
-        x = x + W.ICON_SIZE + W.ICON_GAP
+        x = x + W.ICON_SIZE + iconGap()
     end
     for i = #data.entries + 1, #frame.buttons do
         frame.buttons[i]:Hide()
@@ -491,7 +516,7 @@ end
 local function computeIconsPerRow()
     if not list then return iconsPerRow end
     local width = list:GetWidth() or 0
-    return math.max(1, math.floor((width - 12) / (W.ICON_SIZE + W.ICON_GAP)))
+    return math.max(1, math.floor((width - 12) / (W.ICON_SIZE + iconGap())))
 end
 
 local function doRefresh()

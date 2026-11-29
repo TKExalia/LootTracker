@@ -52,7 +52,9 @@ local function refreshToggles()
     canvas.minimapCheck:SetChecked(settings().minimapButton == true)
     canvas.unclaimedCheck:SetChecked(settings().showUnclaimed ~= false)
     canvas.portraitCheck:SetChecked(settings().showPortraits ~= false)
-    canvas.skinCheck:SetChecked(settings().skin == "blizzard")
+    for skin, button in pairs(canvas.skinButtons) do
+        button:SetEnabled(settings().skin ~= skin)
+    end
     canvas.characterCheck:SetChecked(settings().characterLifetime == true)
 end
 
@@ -96,14 +98,26 @@ local function buildCanvas()
         end)
     canvas.portraitCheck:SetPoint("TOPLEFT", canvas.unclaimedCheck, "BOTTOMLEFT", 0, -4)
 
-    canvas.skinCheck = W.CreateCheckbox(canvas, "Use the classic Blizzard window style",
-        "Off: flat dark panels with a purple accent. On: the game's own portrait-frame look.",
-        function(checked)
-            settings().skin = checked and "blizzard" or "modern"
-            LL.Fire("SETTINGS_CHANGED")
+    canvas.skinRow = CreateFrame("Frame", nil, canvas)
+    canvas.skinRow:SetSize(340, 26)
+    canvas.skinRow:SetPoint("TOPLEFT", canvas.portraitCheck, "BOTTOMLEFT", 4, -4)
+    local skinLabel = W.CreateLabel(canvas.skinRow, "GameFontHighlight", "Window style:", "LEFT")
+    skinLabel:SetPoint("LEFT")
+    canvas.skinButtons = {}
+    local previous = skinLabel
+    for _, style in ipairs({{"modern", "Modern"}, {"blizzard", "Blizzard"}, {"runelite", "RuneLite"}}) do
+        local skin = style[1]
+        local button = W.CreateButton(canvas.skinRow, style[2], 75, 22, function()
+            if settings().skin == skin then return end
+            settings().skin = skin
             if UI.Rebuild then UI.Rebuild() end
+            refreshToggles()
+            LL.Fire("SETTINGS_CHANGED")
         end)
-    canvas.skinCheck:SetPoint("TOPLEFT", canvas.portraitCheck, "BOTTOMLEFT", 0, -4)
+        button:SetPoint("LEFT", previous, "RIGHT", 6, 0)
+        canvas.skinButtons[skin] = button
+        previous = button
+    end
 
     local filterTitle = W.CreateLabel(canvas, "GameFontNormal", "Filtered items", "LEFT")
     canvas.characterCheck = W.CreateCheckbox(canvas, "All Time: current character only",
@@ -112,7 +126,7 @@ local function buildCanvas()
             settings().characterLifetime = checked
             LL.Fire("SETTINGS_CHANGED")
         end)
-    canvas.characterCheck:SetPoint("TOPLEFT", canvas.skinCheck, "BOTTOMLEFT", 0, -4)
+    canvas.characterCheck:SetPoint("TOPLEFT", canvas.skinRow, "BOTTOMLEFT", 0, -4)
     filterTitle:SetPoint("TOPLEFT", canvas.characterCheck, "BOTTOMLEFT", 4, -16)
     local filterDesc = W.CreateLabel(canvas, "GameFontHighlightSmall",
         "Right-click an item in the ledger to filter it. Filtered items are never tracked and are hidden from history.", "LEFT")
