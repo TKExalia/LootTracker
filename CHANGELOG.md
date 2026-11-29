@@ -1,5 +1,8 @@
 # LootTracker changelog
 
+## v0.4.20
+- Reduce rolling debug buffer to 100 entries.
+
 ## v0.4.19 — rolling debug log
 - Enable recording automatically on load; retain the latest 2,000 entries in a bounded circular buffer.
 - Preserve pause, resume, clear and copy controls. Logs remain in memory until reload or logout.
