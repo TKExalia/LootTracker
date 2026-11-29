@@ -1,5 +1,9 @@
 # LootTracker changelog
 
+## v0.4.16 — experimental empty corpse tracking
+- Count identifiable empty corpse loot windows using the existing GUID deduplication; fallback requires a dead, non-denied mouseover creature.
+- Skip unidentified empty windows; in-game validation required.
+
 ## v0.4.15 — diagnostic build
 - Trace target tagging API availability and values to distinguish eligible kills from nearby deaths.
 
