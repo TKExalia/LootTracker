@@ -1,5 +1,9 @@
 # LootTracker changelog
 
+## v0.4.28
+- Shorten the tooltip heading to Avg Qty; calculation unchanged.
+
+
 ## v0.4.27
 - Remove average quantity per kill from tooltips; retain drop rate and average quantity per drop. Preserve historical statistics.
 

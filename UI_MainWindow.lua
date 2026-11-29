@@ -234,7 +234,7 @@ local function showEntryTooltip(button)
                 end
                 GameTooltip:AddDoubleLine(label, rate .. "  ·  " .. perDrop, 1, 1, 1, 1, 1, 1)
             end
-            GameTooltip:AddDoubleLine("Drop Stats", "Rate  ·  Avg Qty/drop", 1, 0.82, 0, 1, 0.82, 0)
+            GameTooltip:AddDoubleLine("Drop Stats", "Rate  ·  Avg Qty", 1, 0.82, 0, 1, 0.82, 0)
             addStats(dropScopeLabel(scope), entry)
             if scope ~= "alltime" then
                 local rec = LL.Ledger.Mobs("alltime")[entry.npcID] or {}
