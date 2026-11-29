@@ -1,5 +1,9 @@
 # LootTracker changelog
 
+## v0.4.26 — single-line scope statistics
+- Use one shared heading and one line per scope for rate and average quantities; remove the extra spacer.
+
+
 ## v0.4.25 — compact drop statistics comparison
 - Display current scope and All Time statistics together, with explicit scope labels and no Shift interaction.
 - Compact drop rate and average quantity per drop/kill into two lines per scope; omit redundant sample and reciprocal-rate lines.
