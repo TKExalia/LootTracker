@@ -219,6 +219,13 @@ local function showEntryTooltip(button)
                 GameTooltip:AddLine(string.format("Approximately 1 in %.2f", samples / hits), 0.7, 0.7, 0.7)
             end
             GameTooltip:AddLine("Sampled loot windows since tracking began", 0.7, 0.7, 0.7)
+            if entry.quantitySamples and entry.quantitySamples > 0 then
+                if entry.quantityHits > 0 then
+                    GameTooltip:AddDoubleLine("Average quantity per drop", string.format("%.2f", entry.dropQuantity / entry.quantityHits))
+                end
+                GameTooltip:AddDoubleLine("Average quantity per kill", string.format("%.2f", entry.dropQuantity / entry.quantitySamples))
+                GameTooltip:AddLine(string.format("Quantity sample: %d corpses", entry.quantitySamples), 0.7, 0.7, 0.7)
+            end
         end
         GameTooltip:AddLine(GREY .. "Right-click to filter this item|r")
     end
