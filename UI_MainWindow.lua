@@ -211,6 +211,15 @@ local function showEntryTooltip(button)
                 GameTooltip:AddLine(GREY .. "No price known yet|r")
             end
         end
+        if entry.dropSamples and entry.dropSamples > 0 then
+            local hits, samples = entry.dropHits, entry.dropSamples
+            local rate = string.format("%.2f%% (%d/%d corpses)", 100 * hits / samples, hits, samples)
+            GameTooltip:AddDoubleLine("Observed drop rate", rate)
+            if hits > 0 then
+                GameTooltip:AddLine(string.format("Approximately 1 in %.2f", samples / hits), 0.7, 0.7, 0.7)
+            end
+            GameTooltip:AddLine("Sampled loot windows since tracking began", 0.7, 0.7, 0.7)
+        end
         GameTooltip:AddLine(GREY .. "Right-click to filter this item|r")
     end
     GameTooltip:Show()
