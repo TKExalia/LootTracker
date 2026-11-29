@@ -1,3 +1,6 @@
+## v0.4.39
+- Add a jump-to-current button to Session and Zone history navigation.
+
 # LootTracker changelog
 
 ## v0.4.38
