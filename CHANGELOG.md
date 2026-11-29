@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.46
+- Suppress nil-target and unchanged target health/flag diagnostics while preserving death and tagging transitions. Tracking logic unchanged.
+
 ## v0.4.45
 - Sample drop rates and quantities for identifiable single-container loot windows; exclude fishing and disenchanting.
 - Separate history browsing and combination selection modes.

@@ -30,6 +30,7 @@ local state = {
 Tracker._state = state
 
 local tracing = true
+local lastTargetDiagnostic
 local LOG_CAPACITY = 500
 local lines, logHead, logCount = {}, 1, 0
 local function logText()
@@ -60,7 +61,7 @@ function Tracker.ShowDebug()
         local edit = CreateFrame("EditBox", nil, scroll); edit:SetMultiLine(true); edit:SetFontObject(ChatFontNormal); edit:SetWidth(f:GetWidth()-42); edit:SetAutoFocus(false); scroll:SetScrollChild(edit); debugEdit = edit
         local function button(label, x, fn) local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate"); b:SetSize(110, 24); b:SetPoint("BOTTOMLEFT", x, 12); b:SetText(label); b:SetScript("OnClick", fn); return b end
         button("Select All", 12, function() edit:SetText(logText()); edit:SetFocus(); edit:HighlightText() end)
-        button("Clear", 130, function() lines, logHead, logCount = {}, 1, 0; edit:SetText("") end)
+        button("Clear", 130, function() lines, logHead, logCount = {}, 1, 0; lastTargetDiagnostic = nil; edit:SetText("") end)
         button("Refresh", 248, function() edit:SetText(logText()) end)
         recordButton = button("Start Recording", 366, function() Tracker.SetTracing(not tracing) end); recordButton:SetWidth(145)
         debugStatus = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); debugStatus:SetPoint("BOTTOMRIGHT", -15, 18)
@@ -94,7 +95,7 @@ function Tracker.ShowDebug()
     end
     debugEdit:SetText(logText()); debugFrame:Show(); updateStatus()
 end
-function Tracker.SetTracing(on) tracing = on and true or false; updateStatus() end
+function Tracker.SetTracing(on) tracing = on and true or false; lastTargetDiagnostic = nil; updateStatus() end
 function Tracker.IsTracing() return tracing end
 
 local function trace(fmt, ...)
@@ -820,7 +821,7 @@ LL.RegisterEvent("LOOT_CLOSED", function() trace("event LOOT_CLOSED"); Tracker.O
 LL.RegisterEvent("CHAT_MSG_LOOT", function(_, text, playerName) trace("event CHAT_MSG_LOOT: %s", tostring(LL.Plain(text))); Tracker.OnChatLoot(text, playerName) end)
 LL.RegisterEvent("CHAT_MSG_MONEY", function(_, text) Tracker.OnChatMoney(text) end)
 
-LL.RegisterEvent("PLAYER_TARGET_CHANGED", function() Guid.LearnUnit("target") end)
+LL.RegisterEvent("PLAYER_TARGET_CHANGED", function() lastTargetDiagnostic = nil; Guid.LearnUnit("target") end)
 
 local lastMouseover = 0
 LL.RegisterEvent("UPDATE_MOUSEOVER_UNIT", function()
@@ -885,13 +886,17 @@ for _, event in ipairs({"UNIT_HEALTH", "UNIT_FLAGS", "UNIT_DIED", "PLAYER_KILLIN
         if ev == "UNIT_HEALTH" or ev == "UNIT_FLAGS" then
             if unit ~= "target" then return end
             local ok, guid, dead = pcall(function() return LL.Plain(UnitGUID(unit)), LL.Plain(UnitIsDead(unit)) end)
-            if ok then
+            if ok and guid then
                 local function probe(fn)
                     if not fn then return "unavailable" end
                     local success, value = pcall(function() return LL.Plain(fn(unit)) end)
                     return success and tostring(value) or "blocked"
                 end
-                trace("%s target=%s dead=%s tapDenied=%s tapped=%s tappedByPlayer=%s tappedByAllThreat=%s", ev, tostring(guid), tostring(dead), probe(UnitIsTapDenied), probe(UnitIsTapped), probe(UnitIsTappedByPlayer), probe(UnitIsTappedByAllThreatList))
+                local diagnostic = string.format("target=%s dead=%s tapDenied=%s tapped=%s tappedByPlayer=%s tappedByAllThreat=%s", tostring(guid), tostring(dead), probe(UnitIsTapDenied), probe(UnitIsTapped), probe(UnitIsTappedByPlayer), probe(UnitIsTappedByAllThreatList))
+                if diagnostic ~= lastTargetDiagnostic then
+                    lastTargetDiagnostic = diagnostic
+                    trace("%s %s", ev, diagnostic)
+                end
             end
         else
             trace("%s %s", ev, tostring(unit))

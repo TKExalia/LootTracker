@@ -98,6 +98,10 @@ New findings from UBRS log:
 
 Next development task: reduce diagnostic noise, then finish history combination UX and active-session merge with overlap safeguards. Add regression tests; do not claim execution unless actually run. Continue agreed work without requiring gameplay tests that the user cannot conveniently perform. One test at a time when needed.
 
+## Checkpoint v0.4.46
+
+Target health/flag diagnostics now skip missing GUIDs and deduplicate unchanged target state across both events. Target changes, clearing and toggling recording reset the diagnostic cache. No loot tracking logic changed. Runtime verification pending. Next: history combination UX and active-session merge safeguards; outstanding gameplay tests above remain deferred.
+
 ## Starting a new conversation
 
 Review context size after roughly 5–10 development iterations or sooner after large logs/source reviews. This is a heuristic, not a measured limit. Proactively recommend a fresh conversation at a suitable checkpoint. Before switching, update this checkpoint with version, verified features, outstanding tests, known issues and next task. Read DEVELOPMENT.md, CHANGELOG.md and relevant current source at the start of the next conversation. The current checkpoint supersedes older task proposals above.
