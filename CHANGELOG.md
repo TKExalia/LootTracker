@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.58
+- Label quest headers with Quest - and use the quest exclamation-mark icon, including existing records.
+
 ## v0.4.57
 - Buffer receipts during quest completion and attribute them on matching turn-in, supporting rewards arriving before or after the event.
 

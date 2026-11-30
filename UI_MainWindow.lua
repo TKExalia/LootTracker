@@ -144,6 +144,8 @@ local function initHeader(frame, data)
                 texture = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01"
             elseif id == -3 then
                 texture = LL.Items.Icon(279965)
+            elseif id and id < 0 and (-id) % 1 == 0.75 then
+                texture = "Interface\\GossipFrame\\AvailableQuestIcon"
             elseif id and id < 0 and id % 1 ~= 0 then
                 texture = "Interface\\Icons\\INV_Misc_Bag_10"
             elseif id and id < -1000 and id > -1000000000 then
@@ -174,7 +176,11 @@ local function initHeader(frame, data)
     if count and seconds and seconds >= 60 then
         suffix = suffix .. string.format(" (%.0f/hr)", count * 3600 / seconds)
     end
-    frame.name:SetText((sec.unnamed and GREY or "") .. sec.name .. "|r" .. GREY .. suffix .. "|r")
+    local displayName = sec.name
+    if sec.npcID and sec.npcID < 0 and (-sec.npcID) % 1 == 0.75 then
+        displayName = "Quest - " .. displayName
+    end
+    frame.name:SetText((sec.unnamed and GREY or "") .. displayName .. "|r" .. GREY .. suffix .. "|r")
     frame.name:SetWordWrap(false)
     if W.IsModern() then frame.name:SetTextColor(unpack(W.THEME.text)) end
     frame.kills:Hide()
