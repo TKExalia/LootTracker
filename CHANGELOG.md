@@ -1,3 +1,8 @@
+## v0.4.74
+- Count each confirmed quest turn-in once even if it awards XP only or no item/coin reward.
+- Keep item/coin attribution independent of the completion counter.
+- Add automated quest completion and pre-/post-turn-in receipt-order regression coverage.
+
 ## v0.4.73
 - Show observed drop-rate and quantity statistics for identifiable containers in item tooltips; data was previously recorded but omitted from reports.
 - Exclude fractional world-object source IDs from container sampling.
