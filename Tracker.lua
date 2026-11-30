@@ -475,6 +475,33 @@ function Tracker.ResolvePendingGuids(reason)
     end
 end
 
+-- Observe tooltip identity without guessing from item names or assigning stale names.
+local function objectTooltip()
+    if not GameTooltip then return end
+    local ok, name, guid, dataType = pcall(function()
+        local line = GameTooltipTextLeft1
+        local data = GameTooltip.GetTooltipData and GameTooltip:GetTooltipData()
+        return line and LL.Plain(line:GetText()), data and LL.Plain(data.guid), data and LL.Plain(data.type)
+    end)
+    if ok and type(name) == "string" and name ~= "" then
+        return name, guid, dataType
+    end
+end
+
+if GameTooltip and GameTooltip.HookScript then
+    local last
+    GameTooltip:HookScript("OnUpdate", function(self)
+        local name, guid, kind = objectTooltip()
+        if not name then return end
+        local key = name .. "|" .. tostring(guid) .. "|" .. tostring(kind)
+        if key ~= last then
+            last = key
+            trace("tooltip: %s guid=%s type=%s", name, tostring(guid), tostring(kind))
+        end
+    end)
+    GameTooltip:HookScript("OnHide", function() last = nil end)
+end
+
 function Tracker.OnLootReady()
     if state.snapshot then return end
     if not LL.DB then return end
@@ -588,7 +615,8 @@ function Tracker.OnLootReady()
     for id, name in pairs(actions) do
         Ledger.RecordAction(id, name)
         Ledger.SetName(id, name)
-        trace("object loot: %s (#%d)", name, id)
+        local tip, guid, kind = objectTooltip()
+        trace("object loot: %s (#%s) tooltip=%s guid=%s type=%s", name, tostring(id), tostring(tip), tostring(guid), tostring(kind))
     end
     if actions[-1] then state.fishingAt = nil end
 

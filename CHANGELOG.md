@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.67
+- Diagnose tooltip identity for world-object naming.
+
 ## v0.4.66
 - Reuse virtualized visible frames in all styles to prevent portrait animation resets on refresh.
 
