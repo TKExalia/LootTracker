@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.48
+- Show the displayed zone or dungeon name in the history navigation label.
+
 ## v0.4.47
 - Skip empty zone archives and display the latest populated record while travelling. Keep tracking and dungeon reset detection on the actual zone.
 

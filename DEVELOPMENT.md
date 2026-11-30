@@ -1,6 +1,6 @@
 # LootTracker — development handover
 
-Updated 29 November 2026. Current baseline: v0.4.47, main branch. This is a handover of development history and observed tests, not a fresh source audit.
+Updated 29 November 2026. Current baseline: v0.4.48, main branch. This is a handover of development history and observed tests, not a fresh source audit.
 
 ## Workflow and constraints
 - Canonical repository: https://github.com/TKExalia/LootTracker. User clones directly into Interface/AddOns/LootTracker, pulls with GitHub Desktop, then /reload. Commit changes to main and bump TOC version and CHANGELOG.md.
@@ -108,3 +108,5 @@ Review context size after roughly 5–10 development iterations or sooner after 
 
 ## v0.4.47 checkpoint
 Empty zone archive suppression and display fallback implemented; runtime validation pending. Dedicated combination window and session merge provenance remain next. User confirmed originals must remain and other scopes must not change. Continue autonomously until gameplay input is needed.
+
+- v0.4.48: use displayed zone name in navigation, including fallback records; runtime verification pending.
