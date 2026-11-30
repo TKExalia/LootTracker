@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.62
+- Independent display-only grouping for corpse, skinning, quest, object and container loot. Grouped rows omit source-specific stats and removal actions.
+
 ## v0.4.61
 - Use a custom antialiased golden quest marker texture.
 

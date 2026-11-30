@@ -57,6 +57,7 @@ local function refreshToggles()
     end
     canvas.characterCheck:SetChecked(settings().characterLifetime == true)
     canvas.dungeonRunsCheck:SetChecked(settings().separateDungeonRuns ~= false)
+    for key, check in pairs(canvas.groupChecks) do check:SetChecked(settings()["group_" .. key] == true) end
 end
 
 local function buildCanvas()
@@ -133,7 +134,19 @@ local function buildCanvas()
             settings().separateDungeonRuns = checked
         end)
     canvas.dungeonRunsCheck:SetPoint("TOPLEFT", canvas.characterCheck, "BOTTOMLEFT", 0, -4)
-    filterTitle:SetPoint("TOPLEFT", canvas.dungeonRunsCheck, "BOTTOMLEFT", 4, -16)
+    local groupTitle = W.CreateLabel(canvas, "GameFontNormal", "Category grouping (display only)", "LEFT")
+    groupTitle:SetPoint("TOPLEFT", canvas.dungeonRunsCheck, "BOTTOMLEFT", 4, -8)
+    canvas.groupChecks = {}
+    for i, opt in ipairs(LL.Report.GroupOptions) do
+        local key = opt[1]
+        local check = W.CreateCheckbox(canvas, opt[2], "Combine sources in the display without changing stored loot.", function(checked)
+            settings()["group_" .. key] = checked
+            LL.Fire("SETTINGS_CHANGED")
+        end)
+        check:SetPoint("TOPLEFT", groupTitle, "BOTTOMLEFT", ((i-1)%2)*250-4, -2-math.floor((i-1)/2)*25)
+        canvas.groupChecks[key] = check
+    end
+    filterTitle:SetPoint("TOPLEFT", groupTitle, "BOTTOMLEFT", 0, -88)
     local filterDesc = W.CreateLabel(canvas, "GameFontHighlightSmall",
         "Right-click an item in the ledger to filter it. Filtered items are never tracked and are hidden from history.", "LEFT")
     filterDesc:SetPoint("TOPLEFT", filterTitle, "BOTTOMLEFT", 0, -4)

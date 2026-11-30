@@ -49,7 +49,7 @@ local function buildElements(report)
 end
 
 local function collapseKey(sec)
-    return sec.isOther and "other" or sec.npcID
+    return sec.group and ("group_" .. sec.group) or (sec.isOther and "other" or sec.npcID)
 end
 
 -- ---------------------------------------------------------------------
@@ -60,6 +60,7 @@ local function onHeaderClick(frame, button)
     local sec = frame.section
     if not sec then return end
     if button == "RightButton" then
+        if sec.group then return end
         local targets = LL.Ledger.RemovalTargets(lastScope, historyEntry)
         local entries = {{ text = "Remove source from this record", func = function()
             W.Confirm("REMOVE_SOURCE_SCOPED", "Remove " .. sec.name .. " from this record only?", function()
@@ -127,11 +128,14 @@ local function initHeader(frame, data)
     local showPortrait = settings().showPortraits ~= false
     if showPortrait then
         frame.portrait:Show()
-        if sec.isOther or (sec.npcID and sec.npcID < 0) then
+        if sec.group or sec.isOther or (sec.npcID and sec.npcID < 0) then
             frame.portrait:ShowFallback()
             local id = sec.npcID
             local texture
-            if sec.isOther then
+            if sec.group then
+                local icons = {corpse = W.SKULL_ICON, skin = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01", quest = "Interface\\AddOns\\" .. LL.ADDON_NAME .. "\\Textures\\QuestMarker.tga", object = "Interface\\Icons\\INV_Misc_Bag_10", container = "Interface\\Icons\\INV_Misc_Bag_10"}
+                texture = icons[sec.group]
+            elseif sec.isOther then
                 texture = "Interface\\Icons\\INV_Misc_QuestionMark"
             elseif id == -1 then
                 texture = "Interface\\Icons\\Trade_Fishing"
@@ -170,7 +174,7 @@ local function initHeader(frame, data)
     frame.name:ClearAllPoints()
     frame.name:SetPoint("LEFT", left + 20, 0)
     frame.name:SetPoint("RIGHT", frame.value, "LEFT", -8, 0)
-    local count = sec.actions or (sec.npcID and sec.npcID > 0 and sec.kills)
+    local count = sec.actions or ((sec.group == "corpse" or (sec.npcID and sec.npcID > 0)) and sec.kills)
     local suffix = count and (" x " .. count) or ""
     local seconds = lastScope ~= "alltime" and LL.Ledger.ScopeSeconds(lastScope)
     if count and seconds and seconds >= 60 then
@@ -286,7 +290,7 @@ end
 
 local function onEntryClick(button, mouseButton)
     local entry = button.entry
-    if not entry or mouseButton ~= "RightButton" then return end
+    if not entry or mouseButton ~= "RightButton" or button.grouped then return end
     local targets = LL.Ledger.RemovalTargets(lastScope, historyEntry)
     local npcID = button.sourceNPC
     local entries = {{ text = "Remove from this record", func = function()
@@ -348,6 +352,7 @@ local function initRow(frame, data)
         button:SetPoint("LEFT", x, 0)
         button.entry = entry
         button.sourceNPC = data.section.npcID
+        button.grouped = data.section.group ~= nil
         local icon = entry.icon
         if type(icon) ~= "number" and type(icon) ~= "string" then icon = "Interface\\Icons\\INV_Misc_QuestionMark" end
         if entry.kind == "coin" then
@@ -550,7 +555,7 @@ end
 
 local function updateStrip()
     if not strip or not strip:IsShown() then return end
-    local report = LL.Report.Build("session")
+    local report = LL.Report.Build("session", nil, true)
     strip.text:SetText(stripText(report))
     strip:SetWidth(strip.text:GetStringWidth() + 44)
 end
@@ -595,7 +600,7 @@ local function doRefresh()
         local live = show and (lastScope == "zone" and LL.Ledger.Zone() or LL.Session.Get())
         window.historyLabel:SetText((index == 0 and ((live and live.customName) or (lastScope == "zone" and ((live and live.label) or "Zone / Dungeon") or "Current session")) or ((historyEntry.customName or historyEntry.label or "Session") .. " · " .. date("%b %d, %H:%M", historyEntry.startTime) .. " (" .. index .. "/" .. #available .. ")")) .. "  v")
         window.inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -(W.ContentTop() + (W.IsRuneLite() and 57 or 70) + (W.IsModern() and 26 or 0) + (show and 25 or 0)))
-        lastReport = LL.Report.Build(lastScope, show and historyEntry or nil)
+        lastReport = LL.Report.Build(lastScope, show and historyEntry or nil, true)
         list:SetElements(buildElements(lastReport))
         updateSummary()
         window.tabs:Select(({session=1, hour=2, zone=3, alltime=4})[lastScope])

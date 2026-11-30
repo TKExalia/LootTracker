@@ -79,7 +79,64 @@ local function buildEntries(items, unclaimedItems, coin, state, showUnclaimed)
     return entries, itemValue
 end
 
-function Report.Build(scope, archived)
+Report.GroupOptions = {
+    {"corpse", "All corpse loot"}, {"skin", "All skinning"},
+    {"quest", "All quest rewards"}, {"object", "All world objects"},
+    {"container", "All containers"},
+}
+local function category(id)
+    if id > 0 then return "corpse" end
+    local fraction = (-id) % 1
+    if id == -4 or fraction == 0.25 then return "skin" end
+    if fraction == 0.75 then return "quest" end
+    if fraction == 0.5 then return "object" end
+    if id == -3 or (id < -1000 and id > -1000000000) then return "container" end
+end
+local function groupSections(sections, settings)
+    local out, groups = {}, {}
+    for _, sec in ipairs(sections) do
+        local cat = category(sec.npcID)
+        if cat and settings["group_" .. cat] then
+            local g = groups[cat]
+            if not g then
+                local name
+                for _, opt in ipairs(Report.GroupOptions) do if opt[1] == cat then name = opt[2] end end
+                g = {group = cat, name = name, kills = 0, actions = cat ~= "corpse" and 0 or nil,
+                    coin = 0, itemValue = 0, value = 0, lastUpdate = 0, entries = {}, index = {},
+                    collapsed = settings.collapsed["group_" .. cat] == true}
+                groups[cat] = g
+                out[#out+1] = g
+            end
+            g.kills = g.kills + sec.kills
+            if g.actions then g.actions = g.actions + (sec.actions or 0) end
+            g.coin = g.coin + sec.coin
+            g.itemValue = g.itemValue + sec.itemValue
+            g.value = g.value + sec.value
+            g.lastUpdate = math.max(g.lastUpdate, sec.lastUpdate)
+            for _, e in ipairs(sec.entries) do
+                local key = e.kind == "coin" and "coin" or (e.itemKey .. (e.unclaimed and ":other" or ":own"))
+                local target = g.index[key]
+                if not target then
+                    target = {}
+                    for k,v in pairs(e) do target[k] = v end
+                    target.npcID = nil
+                    g.index[key] = target
+                    g.entries[#g.entries+1] = target
+                else
+                    target.count = target.count + e.count
+                    target.value = target.value + e.value
+                    target.consumed = (target.consumed or 0) + (e.consumed or 0)
+                end
+            end
+        else
+            out[#out+1] = sec
+        end
+    end
+    for _, g in pairs(groups) do g.index = nil; sortEntries(g.entries) end
+    return out
+end
+
+function Report.Build(scope, archived, grouped)
     scope = scope or "session"
     local settings = LL.DB.settings
     local showUnclaimed = settings.showUnclaimed ~= false
@@ -117,6 +174,8 @@ function Report.Build(scope, archived)
             collapsed = settings.collapsed[npcID] == true,
         }
     end
+
+    if grouped then sections = groupSections(sections, settings) end
 
     if settings.sortMode == "value" then
         table.sort(sections, function(a, b)
