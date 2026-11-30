@@ -1,6 +1,6 @@
 # LootTracker — development handover
 
-Updated 29 November 2026. Current baseline: v0.4.52, main branch. This is a handover of development history and observed tests, not a fresh source audit.
+Updated 29 November 2026. Current baseline: v0.4.53, main branch. This is a handover of development history and observed tests, not a fresh source audit.
 
 ## Workflow and constraints
 - Canonical repository: https://github.com/TKExalia/LootTracker. User clones directly into Interface/AddOns/LootTracker, pulls with GitHub Desktop, then /reload. Commit changes to main and bump TOC version and CHANGELOG.md.
@@ -118,3 +118,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.51: portrait diagnostics added; user confirmed compact headers and that portrait animation restarts while character window model is unaffected. Await controlled bag-hover log; no fix yet.
 
 - v0.4.52: generic GameObject attribution uses negative half-integer keys distinct from integer NPC/container/group IDs. Cactus Apple log confirms object 171938. Object names fall back to ID; no verified client name API. Existing Other Loot unchanged. Test arbitrary world-object loot and reload persistence.
+
+- v0.4.53: skinning success (8613 or Skinning) followed by creature loot within three seconds routes to Skinning (-4), without recording kills or drop samples. Await live test. Portrait log also confirms refresh hides/shows pooled frames and reassigns models; bag-hover-specific cause still unverified.

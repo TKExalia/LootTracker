@@ -140,6 +140,8 @@ local function initHeader(frame, data)
                 if C_Spell and C_Spell.GetSpellTexture then
                     texture = LL.Plain(C_Spell.GetSpellTexture(13262)) or texture
                 end
+            elseif id == -4 then
+                texture = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01"
             elseif id == -3 then
                 texture = LL.Items.Icon(279965)
             elseif id and id < 0 and id % 1 ~= 0 then

@@ -497,6 +497,23 @@ function Tracker.OnLootReady()
         end
     end
     state.snapshot = snap
+    local skinning = state.skinningAt and now - state.skinningAt <= 3
+    state.skinningAt = nil
+    if skinning and num > 0 then
+        local matched = true
+        for _, slot in ipairs(snap.slots) do
+            if not slot.npcID or slot.npcID <= 0 then matched = false; break end
+        end
+        if matched then
+            -- Undo provisional corpse dedup entries; skinning is not a kill.
+            for _, corpse in ipairs(newCorpses) do state.recentCorpses[corpse.guid] = nil end
+            newCorpses = {}
+            for _, slot in ipairs(snap.slots) do slot.npcID = -4 end
+            Ledger.RecordAction(-4, "Skinning")
+            Ledger.SetName(-4, "Skinning")
+            trace("skinning loot window")
+        end
+    end
     -- Only sample complete windows positively attributed to one container.
     local used = state.usedItem
     if used and not used.disenchant and used.id and not used.dropSampled and num > 0 then
@@ -879,6 +896,11 @@ for _, event in ipairs({"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNI
         spell = LL.Plain(spell)
         local name = C_Spell and C_Spell.GetSpellName and LL.Plain(C_Spell.GetSpellName(spell))
         trace("%s spell=%s name=%s", ev, tostring(spell), tostring(name))
+        if ev == "UNIT_SPELLCAST_SUCCEEDED" and (spell == 8613 or name == "Skinning") then
+            state.skinningAt = LL.Clock()
+        elseif ev == "UNIT_SPELLCAST_START" or ev == "UNIT_SPELLCAST_SUCCEEDED" then
+            state.skinningAt = nil
+        end
         if ev ~= "UNIT_SPELLCAST_CHANNEL_STOP" then
             if spell == 13262 and state.usedItem and LL.Clock() - state.usedItem.t < 15 then state.usedItem.disenchant = true end
             if spell == 7620 or spell == 131474 or name == "Fishing" then state.fishingAt = LL.Clock()

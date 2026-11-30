@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.53
+- Separate skinning loot and action counts from corpse loot and kill/drop statistics.
+
 ## v0.4.52
 - Attribute arbitrary world-object loot to stable object-specific groups instead of Other Loot; preserve special fishing mappings. Unknown names use Object #ID.
 
