@@ -183,3 +183,8 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - Follow-up source review: coin receipt duplicate detection around quest rewards and non-window receipts; avoid speculative changes without event evidence.
 
 - v0.4.75: Fix stale pending coin entries for combined solo receipts observed in the trunk log. Only combine consecutive confirmed same-source slots with exact summed amount; mixed-source and group split behavior unchanged. Regression coverage added to quest_completion.lua. CI pending. No additional gameplay test required for this narrow fix.
+
+
+### v0.4.81 live verification
+- User confirmed single LFG eye crop and expand/collapse-all toolbar toggle work in-game.
+- v0.4.80 screenshots verified grouped Group Loot and separate GL - dungeon headings, header counts, and removal of header +/- icons. No repeat testing needed.
