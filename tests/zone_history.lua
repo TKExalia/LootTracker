@@ -1,0 +1,81 @@
+-- Run from repository root: lua tests/zone_history.lua
+local now, name, kind, map = 10000, "Elwynn Forest", "none", 0
+local listeners = {}
+local LL = {
+    DB = {mobs={},unattributed={coin=0,items={},unclaimed={}},settings={},filters={}},
+    CharDB = {history={}},
+    Now = function() return now end,
+    Plain = function(x) return x end,
+    RegisterEvent = function() end,
+    On = function(event, fn) listeners[event] = fn end,
+    Fire = function() end,
+    Print = function() end,
+}
+function GetInstanceInfo() return name,kind,nil,nil,nil,nil,nil,map end
+function GetRealZoneText() return name end
+assert(loadfile("Session.lua"))("LootTracker", LL)
+assert(loadfile("Ledger.lua"))("LootTracker", LL)
+local S, L = LL.Session, LL.Ledger
+S.Start()
+local function travel(n,k,m) name,kind,map=n,k,m; now=now+10; return L.Zone() end
+local function loot(id) L.RecordItem(id,"item","Item",nil,1) end
+local function count(z,id)
+    return z and z.mobs[id] and z.mobs[id].items.item.count or 0
+end
+-- Overworld records archive on departure, and empty zones never archive.
+travel("Empty Zone","none",0)
+assert(#L.ZoneHistory()==0)
+travel("Dungeon A","party",100)
+loot(11)
+local dungeon=L.Zone()
+travel("Empty Zone","none",0)
+assert(#L.ZoneHistory()==1 and L.ZoneHistory()[1].snapshot==dungeon)
+assert(L.Zone().label=="Dungeon A", "empty live zone displays last populated archive")
+-- Return to the unfinished same-map dungeon, retaining its data and timing.
+travel("Dungeon A","party",100)
+assert(L.Zone()==dungeon and count(L.Zone(),11)==1)
+assert(#L.ZoneHistory()==0)
+loot(11)
+-- Reset with toggle disabled must not split an active run.
+LL.DB.settings.separateDungeonRuns=false
+L.OnDungeonReset("Dungeon A")
+assert(L.Zone()==dungeon and count(dungeon,11)==2)
+LL.DB.settings.separateDungeonRuns=true
+-- A reset for another dungeon must leave the current run intact.
+L.OnDungeonReset("Dungeon B")
+assert(L.Zone()==dungeon)
+-- Confirmed reset separates the same-map run and archives the previous one.
+L.OnDungeonReset("Dungeon A")
+assert(LL.CharDB.zoneLoot==nil)
+assert(#L.ZoneHistory()==1 and L.ZoneHistory()[1].finished)
+assert(count(L.ZoneHistory()[1].snapshot,11)==2)
+local fresh=L.Zone()
+assert(fresh~=dungeon and count(fresh,11)==0)
+loot(22)
+-- A subsequent reset cannot resurrect the finished record.
+travel("Empty Zone","none",0)
+travel("Dungeon A","party",100)
+assert(count(L.Zone(),22)==1 and count(L.Zone(),11)==0)
+-- Reset while outside marks only matching unfinished records.
+travel("Dungeon B","party",200)
+loot(33)
+travel("Empty Zone","none",0)
+local b
+for _,entry in ipairs(L.ZoneHistory()) do
+    if entry.label=="Dungeon B" then b=entry end
+end
+assert(b and not b.finished)
+L.OnDungeonReset("Dungeon B")
+assert(b.finished)
+travel("Dungeon B","party",200)
+assert(count(L.Zone(),33)==0)
+-- Scoped reset archives the old data, leaves an empty current record.
+loot(44)
+L.ResetScope("zone")
+assert(count(LL.CharDB.zoneLoot,44)==0)
+local archived
+for _,entry in ipairs(L.ZoneHistory()) do
+    if entry.label=="Dungeon B" and entry.snapshot.mobs[44] then archived=entry end
+end
+assert(archived and archived.finished)
+print("zone history regression tests passed")
