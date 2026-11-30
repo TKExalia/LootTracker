@@ -1,3 +1,6 @@
+## v0.4.79
+- Use a static LFG eye texture for dungeon group loot headers and display only the dungeon name, including historical records.
+
 ## v0.4.78
 - Remove redundant expand/collapse icons from source headers; the full header remains clickable.
 

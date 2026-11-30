@@ -762,7 +762,7 @@ local function rollZone()
         id = nextID
         LL.DB.rollZones[zone] = id
     end
-    LL.DB.npcNames[id] = zone .. " (Group Loot)"
+    LL.DB.npcNames[id] = zone
     return id
 end
 

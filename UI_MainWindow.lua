@@ -147,11 +147,19 @@ local function initHeader(frame, data)
                 texture = "Interface\\AddOns\\" .. LL.ADDON_NAME .. "\\Textures\\QuestMarker.tga"
             elseif id and id < 0 and id % 1 ~= 0 then
                 texture = "Interface\\Icons\\INV_Misc_Bag_10"
+            elseif id and id <= -1000000000 then
+                texture = "Interface\\LFGFrame\\LFG-Eye"
             elseif id and id < -1000 and id > -1000000000 then
                 texture = LL.Items.Icon(-1000 - id)
             end
             frame.portrait.fallback:SetTexture(texture or W.COIN_ICON)
+            if id and id <= -1000000000 then
+                frame.portrait.fallback:SetTexCoord(0, 0.25, 0, 0.25)
+            else
+                frame.portrait.fallback:SetTexCoord(0, 1, 0, 1)
+            end
         elseif sec.npcID then
+            frame.portrait.fallback:SetTexCoord(0, 1, 0, 1)
             frame.portrait.fallback:SetTexture(W.SKULL_ICON)
             frame.portrait:SetCreatureID(sec.npcID)
         else
