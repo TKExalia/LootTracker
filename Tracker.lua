@@ -853,7 +853,7 @@ LL.RegisterEvent("LOOT_OPENED", function() trace("event LOOT_OPENED"); Tracker.O
 LL.RegisterEvent("LOOT_SLOT_CLEARED", function(_, slot) trace("event LOOT_SLOT_CLEARED %s", tostring(LL.Plain(slot))); Tracker.OnSlotCleared(slot) end)
 LL.RegisterEvent("LOOT_CLOSED", function() trace("event LOOT_CLOSED"); Tracker.OnLootClosed() end)
 LL.RegisterEvent("CHAT_MSG_LOOT", function(_, text, playerName) trace("event CHAT_MSG_LOOT: %s", tostring(LL.Plain(text))); Tracker.OnChatLoot(text, playerName) end)
-LL.RegisterEvent("CHAT_MSG_MONEY", function(_, text) Tracker.OnChatMoney(text) end)
+LL.RegisterEvent("CHAT_MSG_MONEY", function(_, text) trace("event CHAT_MSG_MONEY: %s", tostring(LL.Plain(text))); Tracker.OnChatMoney(text) end)
 
 LL.RegisterEvent("PLAYER_TARGET_CHANGED", function() lastTargetDiagnostic = nil; Guid.LearnUnit("target") end)
 
@@ -870,6 +870,23 @@ LL.RegisterEvent("PLAYER_LOGIN", function() Tracker.CompilePatterns() end)
 
 -- Optional events vary by client. Keep unsupported registrations isolated.
 local function optional(event, fn) pcall(LL.RegisterEvent, event, fn) end
+
+-- Establish quest reward event ordering and available identity before attribution.
+for _, event in ipairs({"QUEST_COMPLETE", "QUEST_FINISHED", "QUEST_TURNED_IN", "QUEST_DETAIL", "MERCHANT_SHOW", "MERCHANT_CLOSED"}) do
+    optional(event, function(ev, ...)
+        local parts = {}
+        for i = 1, select("#", ...) do
+            parts[i] = tostring(LL.Plain(select(i, ...)))
+        end
+        local function probe(fn)
+            if not fn then return nil end
+            local ok, value = pcall(function() return LL.Plain(fn()) end)
+            if ok then return value end
+        end
+        trace("%s args=%s questID=%s title=%s rewardMoney=%s", ev, table.concat(parts, " | "),
+            tostring(probe(GetQuestID)), tostring(probe(GetTitleText)), tostring(probe(GetRewardMoney)))
+    end)
+end
 
 -- Diagnose reset notifications before using them to split dungeon records.
 optional("CHAT_MSG_SYSTEM", function(_, message)

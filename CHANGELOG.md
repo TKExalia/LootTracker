@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.55
+- Add guarded quest hand-in, merchant and money receipt diagnostics to establish safe reward attribution.
+
 ## v0.4.54
 - Group skinning loot by creature species, separately from kills; retain legacy generic Skinning records.
 
