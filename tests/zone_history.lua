@@ -80,4 +80,17 @@ for _,entry in ipairs(L.ZoneHistory()) do
     if entry.label=="Dungeon B" and entry.snapshot.mobs[44] then archived=entry end
 end
 assert(archived and archived.finished)
+-- Fallback rename must target the displayed archive, not the empty live zone.
+travel("Empty Zone","none",0)
+local live=LL.CharDB.zoneLoot
+local target=L.ZoneRenameTarget()
+assert(target~=live and target.snapshot and target.label=="Dungeon B")
+target.customName="Renamed dungeon"
+assert(L.Zone().customName=="Renamed dungeon" and not live.customName)
+-- Combined records are not eligible as the automatic fallback.
+table.insert(L.ZoneHistory(),1,{combined=true,label="Combined",snapshot=target.snapshot})
+assert(L.ZoneRenameTarget()==target)
+-- A populated live zone takes precedence over the fallback.
+loot(55)
+assert(L.ZoneRenameTarget()==live and L.Zone().label=="Empty Zone")
 print("zone history regression tests passed")
