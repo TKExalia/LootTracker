@@ -50,7 +50,8 @@ L.OnDungeonReset("Dungeon A")
 assert(LL.CharDB.zoneLoot==nil)
 assert(#L.ZoneHistory()==1 and L.ZoneHistory()[1].finished)
 assert(count(L.ZoneHistory()[1].snapshot,11)==2)
-local fresh=L.Zone()
+L.Zone() -- initializes an empty tracking zone, but UI displays the last populated archive
+local fresh=LL.CharDB.zoneLoot
 assert(fresh~=dungeon and count(fresh,11)==0)
 loot(22)
 -- A subsequent reset cannot resurrect the finished record.
