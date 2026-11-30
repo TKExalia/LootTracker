@@ -179,9 +179,6 @@ local function initHeader(frame, data)
         suffix = suffix .. string.format(" (%.0f/hr)", count * 3600 / seconds)
     end
     local displayName = sec.name
-    if sec.npcID and sec.npcID < 0 and (-sec.npcID) % 1 == 0.75 then
-        displayName = "Quest - " .. displayName
-    end
     frame.name:SetText((sec.unnamed and GREY or "") .. displayName .. "|r")
     frame.name:SetWordWrap(false)
     if W.IsModern() then frame.name:SetTextColor(unpack(W.THEME.text)) end

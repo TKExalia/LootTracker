@@ -1,3 +1,6 @@
+## v0.4.82
+- Remove redundant Quest - prefix from individual quest headers; retain quest icon and grouping.
+
 ## v0.4.81
 - Add toolbar toggle to collapse or expand all displayed loot sections.
 - Narrow LFG eye texture crop to one horizontal animation frame (visual verification pending).
