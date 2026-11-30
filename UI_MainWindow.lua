@@ -493,10 +493,8 @@ local function createScrollFrameList(parent)
 end
 
 local function createList(parent)
-    if W.IsRuneLite() then return createScrollFrameList(parent), "scrollframe" end
-    local ok, result = pcall(createScrollBoxList, parent)
-    if ok and result then return result, "scrollbox" end
-    LL.Print(GREY .. "ScrollBox unavailable (" .. tostring(result) .. "), using the classic list.|r")
+    -- Reuse visible frames instead of replacing the ScrollBox provider on every refresh.
+    -- Provider replacement releases all visible models, restarting their animations.
     return createScrollFrameList(parent), "scrollframe"
 end
 

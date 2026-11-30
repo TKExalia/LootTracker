@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.66
+- Reuse virtualized visible frames in all styles to prevent portrait animation resets on refresh.
+
 ## v0.4.65
 - Remove redundant arrow character from record selector.
 

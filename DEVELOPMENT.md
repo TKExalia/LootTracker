@@ -144,3 +144,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.64: screenshot confirms Blizzard footer imbalance; raise button 4 UI units, other styles unchanged.
 
 - v0.4.65: remove record selector arrow suffix per user preference; menu behavior unchanged.
+
+- v0.4.66: hover trace confirms 4 refreshes/sec with complete ScrollBox provider release. Use existing pooled virtualized ScrollFrame list across skins; Blizzard/Modern scrollbar appearance may change. Retest hover, scrolling, resizing, and loot updates. Refresh trigger still under investigation.
