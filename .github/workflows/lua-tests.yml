@@ -11,4 +11,5 @@ jobs:
       - run: lua5.1 tests/report_grouping.lua
       - run: lua5.1 tests/zone_history.lua
       - run: lua5.1 tests/drop_samples.lua
+      - run: lua5.1 tests/report_drop_stats.lua
       - run: find . -maxdepth 1 -name '*.lua' -exec luac5.1 -p {} \;
