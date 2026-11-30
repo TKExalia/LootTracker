@@ -735,7 +735,7 @@ local function createWindow()
         end
     end)
     -- Center within the footer between the list inset and window bottom.
-    window.restartButton:SetPoint("CENTER", window, "BOTTOM", 0, W.IsRuneLite() and 15 or 18)
+    window.restartButton:SetPoint("CENTER", window, "BOTTOM", 0, W.IsRuneLite() and 15 or (settings().skin == "blizzard" and 22 or 18))
     window.summary = W.CreateLabel(window, "GameFontHighlight", "", "LEFT")
     window.summary:SetPoint("TOPLEFT", W.IsRuneLite() and 5 or 14, -(top + 30 + tabOffset))
     window.summary:SetPoint("RIGHT", window, "RIGHT", W.IsRuneLite() and -5 or -14, 0)

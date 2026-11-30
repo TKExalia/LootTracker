@@ -140,3 +140,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.62: category grouping settings and view-only aggregation; defaults off. Grouped source stats/removal disabled; toggle off to inspect/remove individual records. Quest marker confirmed by user. Verify totals and settings layout in client.
 
 - v0.4.63: restart button center anchored at footer midpoint; visual confirmation pending.
+
+- v0.4.64: screenshot confirms Blizzard footer imbalance; raise button 4 UI units, other styles unchanged.
