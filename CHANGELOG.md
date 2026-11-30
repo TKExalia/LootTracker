@@ -1,3 +1,6 @@
+## v0.4.68
+- Ignore unrelated item-data events when refreshing prices.
+
 ## v0.4.67
 - Merge archived sessions into the current session with persistent overlap protection; preserve original records and lifetime totals.
 

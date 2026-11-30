@@ -18,6 +18,7 @@ local Items = LL.Items
 local providers = {}
 local availability = {}
 local memo = {}
+local pending = {}
 
 local VENDOR = {
     id = "vendor",
@@ -84,6 +85,7 @@ function Pricing.GetBestPrice(itemKey, link)
     local cached = memo[itemKey]
     if cached then return cached.price, cached.label end
     local itemID = Items.SplitKey(itemKey)
+    if not Items.Info(link or itemKey) and itemID then pending[itemID] = true end
     local bestPrice, bestLabel, bestPriority = nil, nil, -1
 
     local function consider(provider)
@@ -127,7 +129,8 @@ end
 
 LL.RegisterEvent("ITEM_DATA_LOAD_RESULT", function(_, itemID)
     itemID = LL.Plain(itemID)
-    if not itemID then return end
+    if not itemID or not pending[itemID] then return end
+    pending[itemID] = nil
     for key in pairs(memo) do
         if Items.SplitKey(key) == itemID then memo[key] = nil end
     end
