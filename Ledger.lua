@@ -349,6 +349,7 @@ function Ledger.CounterText(sec)
     local n = sec.actions
     if id == -1 then return n and (n .. (n == 1 and " catch" or " catches")) or "Catches not yet counted" end
     if id and id < 0 and (-id) % 1 == 0.25 then return n and (n .. " skinned") or "Skinning actions not yet counted" end
+    if id and id < 0 and (-id) % 1 == 0.75 then return n and (n .. " completed") or "Quest rewards" end
     if id == -4 then return n and (n .. " skinned") or "Skinning actions not yet counted" end
     if id == -3 then return n and (n .. " opened") or "Openings not yet counted" end
     if id == -2 then return n and (n .. " disenchanted") or "Disenchants not yet counted" end

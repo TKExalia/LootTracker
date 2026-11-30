@@ -780,6 +780,14 @@ function Tracker.OnChatLoot(text, playerName)
         if pending then
             npcID, how, kind = pending.npcID, "window", "own"
         else
+            local quest = state.rewardQuest
+            if quest and not state.merchantOpen and now - quest.t <= 1 then
+                npcID, how, kind = quest.id, "quest reward", "own"
+                if not quest.counted then
+                    Ledger.RecordAction(quest.id, quest.name)
+                    quest.counted = true
+                end
+            else
             local used = state.usedItem
             if not used or not used.directClosedAt or now - used.directClosedAt > 1
                 or now - used.t > 2 or used.id == itemID then
@@ -793,6 +801,7 @@ function Tracker.OnChatLoot(text, playerName)
                 Ledger.RecordAction(npcID, sourceName)
                 Ledger.SetName(npcID, sourceName)
                 trace("direct container consumed GUID %s matched=%s", used.guid, tostring(Ledger.Consume(used.guid)))
+            end
             end
         end
     else
@@ -870,6 +879,26 @@ LL.RegisterEvent("PLAYER_LOGIN", function() Tracker.CompilePatterns() end)
 
 -- Optional events vary by client. Keep unsupported registrations isolated.
 local function optional(event, fn) pcall(LL.RegisterEvent, event, fn) end
+
+-- Quest identity is captured at turn-in, not from the subsequent dialogue.
+optional("MERCHANT_SHOW", function() state.merchantOpen = true; state.rewardQuest = nil end)
+optional("MERCHANT_CLOSED", function() state.merchantOpen = false end)
+optional("QUEST_TURNED_IN", function(_, questID, xp, money)
+    questID, money = tonumber(LL.Plain(questID)), tonumber(LL.Plain(money)) or 0
+    if not questID or questID <= 0 then return end
+    local id = -questID - 0.75
+    local title = GetTitleText and LL.Plain(GetTitleText())
+    local current = GetQuestID and LL.Plain(GetQuestID())
+    local name = current == questID and type(title) == "string" and title ~= "" and title or ("Quest #" .. questID)
+    local quest = {id=id, name=name, t=LL.Clock(), counted=false}
+    state.rewardQuest = quest
+    if money > 0 then
+        Ledger.RecordAction(id, name)
+        Ledger.RecordCoin(id, money)
+        quest.counted = true
+    end
+    trace("quest reward context: %s id=%s money=%s", name, tostring(questID), tostring(money))
+end)
 
 -- Establish quest reward event ordering and available identity before attribution.
 for _, event in ipairs({"QUEST_COMPLETE", "QUEST_FINISHED", "QUEST_TURNED_IN", "QUEST_DETAIL", "MERCHANT_SHOW", "MERCHANT_CLOSED"}) do

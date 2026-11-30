@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.56
+- Track quest reward receipts after confirmed turn-in and monetary rewards directly from the event; exclude merchant receipts.
+
 ## v0.4.55
 - Add guarded quest hand-in, merchant and money receipt diagnostics to establish safe reward attribution.
 
