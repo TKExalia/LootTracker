@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.63
+- Anchor restart button to the footer midpoint.
+
 ## v0.4.62
 - Independent display-only grouping for corpse, skinning, quest, object and container loot. Grouped rows omit source-specific stats and removal actions.
 
