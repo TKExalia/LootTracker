@@ -9,3 +9,4 @@ jobs:
       - run: lua5.1 tests/ledger_guid.lua
       - run: lua5.1 tests/session_merge.lua
       - run: lua5.1 tests/report_grouping.lua
+      - run: lua5.1 tests/zone_history.lua
