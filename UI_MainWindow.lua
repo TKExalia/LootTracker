@@ -99,17 +99,12 @@ local function buildHeader(frame)
     frame.portrait = W.CreatePortrait(frame, W.ICON_SIZE)
     frame.portrait:SetPoint("LEFT", 4, 0)
 
-    frame.arrow = frame:CreateTexture(nil, "ARTWORK")
-    frame.arrow:SetSize(16, 16)
-
     frame.name = W.CreateLabel(frame, "GameFontNormal", nil, "LEFT")
     frame.kills = W.CreateLabel(frame, "GameFontHighlightSmall", nil, "LEFT")
     frame.value = W.CreateLabel(frame, "GameFontHighlight", nil, "RIGHT")
     frame.value:SetPoint("RIGHT", -8, 0)
     if W.IsModern() then
         local T = W.THEME
-        frame.arrow:SetDesaturated(true)
-        frame.arrow:SetVertexColor(0.65, 0.67, 0.72)
         frame:HookScript("OnEnter", function(self)
             if self.section and not self.section.unnamed then self.name:SetTextColor(unpack(T.accent)) end
         end)
@@ -167,12 +162,8 @@ local function initHeader(frame, data)
     end
     local left = showPortrait and (4 + W.ICON_SIZE + 6) or 6
 
-    frame.arrow:ClearAllPoints()
-    frame.arrow:SetPoint("LEFT", left, 0)
-    frame.arrow:SetTexture(sec.collapsed and "Interface\\Buttons\\UI-PlusButton-Up" or "Interface\\Buttons\\UI-MinusButton-Up")
-
     frame.name:ClearAllPoints()
-    frame.name:SetPoint("LEFT", left + 20, 0)
+    frame.name:SetPoint("LEFT", left, 0)
     local count = sec.actions or ((sec.group == "corpse" or (sec.npcID and sec.npcID > 0)) and sec.kills)
     local suffix = count and (" x " .. count) or ""
     local seconds = lastReport and lastReport.totals.activeSeconds

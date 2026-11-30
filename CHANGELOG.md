@@ -1,3 +1,6 @@
+## v0.4.78
+- Remove redundant expand/collapse icons from source headers; the full header remains clickable.
+
 ## v0.4.77
 - Reserve separate header space for counts and hourly rates so long source names truncate before their statistics.
 
