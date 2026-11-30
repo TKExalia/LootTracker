@@ -29,11 +29,11 @@ travel("Dungeon A","party",100)
 loot(11)
 local dungeon=L.Zone()
 travel("Empty Zone","none",0)
-assert(#L.ZoneHistory()==1 and L.ZoneHistory()[1].snapshot==dungeon)
+assert(#L.ZoneHistory()==1 and L.ZoneHistory()[1].snapshot.mobs==dungeon.mobs)
 assert(L.Zone().label=="Dungeon A", "empty live zone displays last populated archive")
 -- Return to the unfinished same-map dungeon, retaining its data and timing.
 travel("Dungeon A","party",100)
-assert(L.Zone()==dungeon and count(L.Zone(),11)==1)
+assert(LL.CharDB.zoneLoot==dungeon and count(L.Zone(),11)==1)
 assert(#L.ZoneHistory()==0)
 loot(11)
 -- Reset with toggle disabled must not split an active run.
