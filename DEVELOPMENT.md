@@ -194,3 +194,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - Removed individual quest header prefix; icon and grouped Quests heading retained. Visual confirmation pending, no dedicated test needed.
 - v0.4.81 CI passed; group loot naming/grouping, eye crop, collapse toggle and header layout verified in game.
 - Next autonomous task: performance and data integrity review, starting with Report.Build and refresh costs. Archived duration and fallback rename have automated coverage. Deferred natural gameplay evidence: non-leader reset, alternate world-object identity, pre-turn-in quest receipts. Do not repeat verified tests.
+
+- v0.4.83: Added /lt resetwindow recovery command. User reports intermittent resize jump; underlying cause not yet established. Verify recovery command in game.

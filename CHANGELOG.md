@@ -1,3 +1,6 @@
+## v0.4.83
+- Add /lt resetwindow to restore the main window to its default size and centered position without resetting loot.
+
 ## v0.4.82
 - Remove redundant Quest - prefix from individual quest headers; retain quest icon and grouping.
 

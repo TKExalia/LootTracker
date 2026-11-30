@@ -915,6 +915,15 @@ function UI.SetCompact(compact)
     end
 end
 
+function UI.ResetWindow()
+    settings().window = nil
+    UI.SetCompact(false)
+    window:StopMovingOrSizing()
+    restorePosition(window, "window", DEFAULT_WIDTH, DEFAULT_HEIGHT)
+    savePosition(window, "window")
+    UI.Refresh()
+end
+
 function UI.Show()
     if settings().compact then
         UI.SetCompact(true)
