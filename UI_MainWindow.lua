@@ -162,39 +162,18 @@ local function initHeader(frame, data)
     frame.arrow:SetTexture(sec.collapsed and "Interface\\Buttons\\UI-PlusButton-Up" or "Interface\\Buttons\\UI-MinusButton-Up")
 
     frame.name:ClearAllPoints()
-    frame.name:SetPoint(W.IsRuneLite() and "LEFT" or "TOPLEFT", left + 20, W.IsRuneLite() and 0 or -7)
+    frame.name:SetPoint("LEFT", left + 20, 0)
     frame.name:SetPoint("RIGHT", frame.value, "LEFT", -8, 0)
-    frame.name:SetText((sec.unnamed and GREY or "") .. sec.name .. (sec.unnamed and "|r" or ""))
+    local count = sec.actions or (sec.npcID and sec.npcID > 0 and sec.kills)
+    local suffix = count and (" x " .. count) or ""
+    local seconds = lastScope ~= "alltime" and LL.Ledger.ScopeSeconds(lastScope)
+    if count and seconds and seconds >= 60 then
+        suffix = suffix .. string.format(" (%.0f/hr)", count * 3600 / seconds)
+    end
+    frame.name:SetText((sec.unnamed and GREY or "") .. sec.name .. "|r" .. GREY .. suffix .. "|r")
+    frame.name:SetWordWrap(false)
     if W.IsModern() then frame.name:SetTextColor(unpack(W.THEME.text)) end
-
-    frame.kills:ClearAllPoints()
-    frame.kills:SetPoint("BOTTOMLEFT", left + 20, W.IsRuneLite() and 3 or 7)
-    if sec.isOther then
-        frame.kills:SetText(GREY .. "chests, nodes and loot with no corpse|r")
-    else
-        local counter = LL.Ledger.CounterText(sec)
-        local count = sec.actions or (sec.npcID and sec.npcID > 0 and sec.kills)
-        if lastScope ~= "alltime" and count then
-            local seconds = LL.Ledger.ScopeSeconds(lastScope)
-            if seconds >= 60 then
-                counter = counter .. string.format("  ·  %.1f/hr", count * 3600 / seconds)
-            end
-        end
-        frame.kills:SetText(GREY .. counter .. "|r")
-    end
-    if W.IsRuneLite() then
-        local count = sec.actions or (sec.npcID and sec.npcID > 0 and sec.kills)
-        local suffix = count and (" x " .. count) or ""
-        local seconds = lastScope ~= "alltime" and LL.Ledger.ScopeSeconds(lastScope)
-        if count and seconds and seconds >= 60 then
-            suffix = suffix .. string.format(" (%.0f/hr)", count * 3600 / seconds)
-        end
-        frame.name:SetText(sec.name .. GREY .. suffix .. "|r")
-        frame.name:SetWordWrap(false)
-        frame.kills:Hide()
-    else
-        frame.kills:Show()
-    end
+    frame.kills:Hide()
     frame.value:SetText(LL.FormatMoney(sec.value))
 end
 

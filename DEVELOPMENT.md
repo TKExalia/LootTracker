@@ -1,6 +1,6 @@
 # LootTracker — development handover
 
-Updated 29 November 2026. Current baseline: v0.4.49, main branch. This is a handover of development history and observed tests, not a fresh source audit.
+Updated 29 November 2026. Current baseline: v0.4.50, main branch. This is a handover of development history and observed tests, not a fresh source audit.
 
 ## Workflow and constraints
 - Canonical repository: https://github.com/TKExalia/LootTracker. User clones directly into Interface/AddOns/LootTracker, pulls with GitHub Desktop, then /reload. Commit changes to main and bump TOC version and CHANGELOG.md.
@@ -112,3 +112,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.48: use displayed zone name in navigation, including fallback records; runtime verification pending.
 
 - v0.4.49: dedicated combination window implemented; test persistent selection and combined result. Active-session merge remains pending.
+
+- v0.4.50: unified compact source headers across styles; gameplay verification pending. Portrait flicker remains unresolved: occurs in both styles, on tab/window transitions and when hovering disenchantable bag items, even with Disenchant Buddy disabled.

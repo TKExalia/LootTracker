@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.50
+- Use compact name x count headers in all UI styles, retaining hourly rates.
+
 ## v0.4.49
 - Replace dropdown combination selection with a dedicated scrollable checkbox window and selection totals.
 
