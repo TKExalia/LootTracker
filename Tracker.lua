@@ -934,14 +934,15 @@ optional("QUEST_TURNED_IN", function(_, questID, xp, money)
     local title = GetTitleText and LL.Plain(GetTitleText())
     local current = GetQuestID and LL.Plain(GetQuestID())
     local name = current == questID and type(title) == "string" and title ~= "" and title or ("Quest #" .. questID)
-    local quest = {id=id, name=name, t=LL.Clock(), counted=false}
+    local quest = {id=id, name=name, t=LL.Clock(), counted=true}
     state.rewardQuest = quest
     local dialog = state.questDialog
     state.questDialog = nil
+    -- Count the quest completion itself, including XP-only and no-item
+    -- rewards. Subsequent item receipts must not increment it again.
+    Ledger.RecordAction(id, name)
     if money > 0 then
-        Ledger.RecordAction(id, name)
         Ledger.RecordCoin(id, money)
-        quest.counted = true
     end
     if dialog and dialog.id == questID and not state.merchantOpen then
         for _, receipt in ipairs(dialog.receipts) do
