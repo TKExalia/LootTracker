@@ -343,7 +343,8 @@ function Ledger.RecordAction(npcID, name)
 end
 
 function Ledger.RecordContainerSample(npcID, name, observedItems)
-    if not npcID or npcID >= -1000 or npcID <= -1000000000 or not observedItems then return end
+    if type(npcID) ~= "number" or npcID >= -1000 or npcID <= -1000000000
+        or npcID % 1 ~= 0 or not observedItems then return end
     for _, container in ipairs({ scopes() }) do
         recordObservedItems(mobIn(container, npcID, name), observedItems)
     end
