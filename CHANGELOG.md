@@ -1,5 +1,8 @@
+## v0.4.77
+- Reserve separate header space for counts and hourly rates so long source names truncate before their statistics.
+
 ## v0.4.76
-- Shorten grouped category labels to Corpses, Skinning, Quests, World objects and Containers to leave more room for header counts.
+- Shorten grouped category labels to Corpses, Skinning, Quests, Objects and Containers to leave more room for header counts.
 
 ## v0.4.75
 - Consume consecutive confirmed same-source coin slots when a combined solo money receipt matches their sum; preserve existing group split and ambiguous-source fallback behavior.

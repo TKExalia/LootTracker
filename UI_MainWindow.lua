@@ -173,7 +173,6 @@ local function initHeader(frame, data)
 
     frame.name:ClearAllPoints()
     frame.name:SetPoint("LEFT", left + 20, 0)
-    frame.name:SetPoint("RIGHT", frame.value, "LEFT", -8, 0)
     local count = sec.actions or ((sec.group == "corpse" or (sec.npcID and sec.npcID > 0)) and sec.kills)
     local suffix = count and (" x " .. count) or ""
     local seconds = lastReport and lastReport.totals.activeSeconds
@@ -184,11 +183,20 @@ local function initHeader(frame, data)
     if sec.npcID and sec.npcID < 0 and (-sec.npcID) % 1 == 0.75 then
         displayName = "Quest - " .. displayName
     end
-    frame.name:SetText((sec.unnamed and GREY or "") .. displayName .. "|r" .. GREY .. suffix .. "|r")
+    frame.name:SetText((sec.unnamed and GREY or "") .. displayName .. "|r")
     frame.name:SetWordWrap(false)
     if W.IsModern() then frame.name:SetTextColor(unpack(W.THEME.text)) end
-    frame.kills:Hide()
     frame.value:SetText(LL.FormatMoney(sec.value))
+    frame.kills:ClearAllPoints()
+    frame.kills:SetText(GREY .. suffix .. "|r")
+    if count then
+        frame.kills:SetPoint("RIGHT", frame.value, "LEFT", -8, 0)
+        frame.kills:Show()
+        frame.name:SetPoint("RIGHT", frame.kills, "LEFT", -2, 0)
+    else
+        frame.kills:Hide()
+        frame.name:SetPoint("RIGHT", frame.value, "LEFT", -8, 0)
+    end
 end
 
 -- ---------------------------------------------------------------------
