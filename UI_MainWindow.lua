@@ -154,7 +154,7 @@ local function initHeader(frame, data)
             end
             frame.portrait.fallback:SetTexture(texture or W.COIN_ICON)
             if sec.group == "roll" or (id and id <= -1000000000) then
-                frame.portrait.fallback:SetTexCoord(0, 0.25, 0, 0.25)
+                frame.portrait.fallback:SetTexCoord(0, 0.125, 0, 0.25)
             else
                 frame.portrait.fallback:SetTexCoord(0, 1, 0, 1)
             end
@@ -607,6 +607,14 @@ local function doRefresh()
         window.inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -(W.ContentTop() + (W.IsRuneLite() and 57 or 70) + (W.IsModern() and 26 or 0) + (show and 25 or 0)))
         lastReport = LL.Report.Build(lastScope, show and historyEntry or nil, true)
         list:SetElements(buildElements(lastReport))
+        local expanded = false
+        for _, sec in ipairs(lastReport.sections) do
+            if not sec.collapsed then expanded = true; break end
+        end
+        window.sectionsButton:SetEnabled(#lastReport.sections > 0)
+        window.sectionsButton.tooltipText = expanded and "Collapse all sections" or "Expand all sections"
+        W.SetIcon(window.sectionsButton, expanded and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up")
+        window.sectionsButton.icon:SetTexCoord(0, 1, 0, 1)
         updateSummary()
         window.tabs:Select(({session=1, hour=2, zone=3, alltime=4})[lastScope])
         local z = LL.Ledger.Zone()
@@ -698,7 +706,7 @@ local function createWindow()
     -- Toolbar (right-aligned icon buttons).
     local toolbar = CreateFrame("Frame", nil, window)
     toolbar:SetPoint("TOPRIGHT", -8, -(top + tabOffset))
-    toolbar:SetSize(144, 22)
+    toolbar:SetSize(168, 22)
     local x = 0
     local function tool(texture, tooltip, onClick)
         local b = W.CreateIconButton(toolbar, texture, tooltip, onClick, 20)
@@ -718,7 +726,19 @@ local function createWindow()
         settings().sortMode = settings().sortMode == "value" and "recent" or "value"
         UI.Refresh()
     end)
-    for _, b in ipairs({ window.collapseButton, window.resetButton, window.settingsButton, window.historyButton, window.debugButton, window.sortButton }) do
+    window.sectionsButton = tool("Interface\\Buttons\\UI-MinusButton-Up", "Collapse all sections", function()
+        if not lastReport then return end
+        local collapse = false
+        for _, sec in ipairs(lastReport.sections) do
+            if not sec.collapsed then collapse = true; break end
+        end
+        for _, sec in ipairs(lastReport.sections) do
+            local key = collapseKey(sec)
+            settings().collapsed[key] = collapse and true or nil
+        end
+        UI.Refresh()
+    end)
+    for _, b in ipairs({ window.sectionsButton, window.collapseButton, window.resetButton, window.settingsButton, window.historyButton, window.debugButton, window.sortButton }) do
         b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     end
     window.collapseButton.icon:SetTexCoord(0, 1, 0, 1)

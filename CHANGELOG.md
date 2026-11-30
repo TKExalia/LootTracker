@@ -1,3 +1,8 @@
+## v0.4.81
+- Add toolbar toggle to collapse or expand all displayed loot sections.
+- Narrow LFG eye texture crop to one horizontal animation frame (visual verification pending).
+- Prefix separate dungeon group loot headings with GL -.
+
 ## v0.4.80
 - Add optional Group Loot category grouping across dungeon sources, with the LFG eye and no misleading action count. Preserve individual dungeon records when disabled.
 
