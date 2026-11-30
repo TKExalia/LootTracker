@@ -42,9 +42,11 @@ assert((box.kills or 0)==0)
 L.RecordContainerSample(123,"Wolf",{fur=1})
 L.RecordContainerSample(-1,"Fishing",{fur=1})
 L.RecordContainerSample(-2,"Disenchant",{fur=1})
+L.RecordContainerSample(-1234.5,"World object",{fur=1})
 L.RecordContainerSample(-1000000001,"Group",{fur=1})
 assert(L.Mobs("session")[123]==original and original.dropSamples==3)
 assert(L.Mobs("session")[-1]==nil and L.Mobs("session")[-2]==nil)
+assert(L.Mobs("session")[-1234.5]==nil)
 -- An archived snapshot remains unchanged when the live session is replaced.
 local historical={mobs=LL.CharDB.session.mobs,unattributed=LL.CharDB.session.unattributed}
 LL.CharDB.session={mobs={},unattributed={coin=0,items={},unclaimed={}}}
