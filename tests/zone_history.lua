@@ -70,7 +70,7 @@ assert(b and not b.finished)
 L.OnDungeonReset("Dungeon B")
 assert(b.finished)
 travel("Dungeon B","party",200)
-assert(count(L.Zone(),33)==0)
+assert(count(LL.CharDB.zoneLoot,33)==0)
 -- Scoped reset archives the old data, leaves an empty current record.
 loot(44)
 L.ResetScope("zone")
