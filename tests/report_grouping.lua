@@ -35,4 +35,12 @@ assert(snapshot.mobs[1].items.x.count==4)
 assert(#R.Build("alltime",nil,false).sections==12)
 settings.group_corpse=false
 assert(#R.Build("alltime",nil,true).sections==8)
-print("report grouping regression tests passed")
+-- Archived reports must use their own duration, not the live scope clock.
+local archived={snapshot=snapshot,activeSeconds=3600}
+local historical=R.Build("zone",archived,true)
+assert(historical.totals.activeSeconds==3600)
+assert(historical.totals.goldPerHour==historical.totals.total)
+assert(historical.totals.killsPerHour==historical.totals.kills)
+assert(R.Build("zone",nil,true).totals.activeSeconds==120)
+assert(R.Build("alltime",nil,true).totals.goldPerHour==nil)
+print("report grouping and archived duration regression tests passed")
