@@ -109,7 +109,7 @@ local function printHelp()
     LL.Print("  /lt settings - open the settings panel")
     LL.Print("  /lt filter - list filtered items")
     LL.Print("  /lt debug - provider status and event tracing")
-    LL.Print("  /lt debuglog - open recording window")
+    LL.Print("  /lt debuglog (or /lt dl) - open recording window")
     LL.Print("  /lt debugprice <itemID|link> - how an item is priced")
 end
 
@@ -141,7 +141,7 @@ SlashCmdList["FOREVERLEDGER"] = function(msg)
         LL.Tracker.ShowDebug()
     elseif cmd == "debug" and rest == "" then
         printDebug()
-    elseif cmd == "debuglog" then
+    elseif cmd == "debuglog" or cmd == "dl" then
         LL.Tracker.ShowDebug()
     elseif cmd == "debugprice" then
         printPrice(rest)

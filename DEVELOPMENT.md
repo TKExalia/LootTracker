@@ -1,6 +1,6 @@
 # LootTracker — development handover
 
-Updated 29 November 2026. Current baseline: v0.4.58, main branch. This is a handover of development history and observed tests, not a fresh source audit.
+Updated 29 November 2026. Current baseline: v0.4.59, main branch. This is a handover of development history and observed tests, not a fresh source audit.
 
 ## Workflow and constraints
 - Canonical repository: https://github.com/TKExalia/LootTracker. User clones directly into Interface/AddOns/LootTracker, pulls with GitHub Desktop, then /reload. Commit changes to main and bump TOC version and CHANGELOG.md.
@@ -130,3 +130,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.57: Rough Quartz post-turn-in confirmed tracked; Earth Totem receipt preceded QUEST_TURNED_IN for 1518 and was missed. Buffer unmatched receipts during QUEST_COMPLETE, commit only on matching turn-in within two seconds; clear on finish/merchant. Buffered receipts currently lack bag GUID matching. Retest both event orders and money-only rewards.
 
 - v0.4.58: quest header prefix and GossipFrame AvailableQuestIcon; display-only, existing records included. Burning Blade Medallion two post-turn-in rewards verified; pre-turn-in and money still need live tests. Quest icon path needs visual confirmation.
+
+- v0.4.59: /lt dl opens the existing debug log window; original commands retained.

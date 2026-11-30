@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.59
+- Add /lt dl as an alias for /lt debuglog.
+
 ## v0.4.58
 - Label quest headers with Quest - and use the quest exclamation-mark icon, including existing records.
 
