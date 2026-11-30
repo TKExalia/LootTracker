@@ -1,6 +1,6 @@
 # LootTracker — development handover
 
-Updated 29 November 2026. Current baseline: v0.4.60, main branch. This is a handover of development history and observed tests, not a fresh source audit.
+Updated 30 November 2026. Current baseline: v0.4.74, main branch. Earlier checkpoint sections are retained as history; the final checkpoint supersedes older proposals.
 
 ## Workflow and constraints
 - Canonical repository: https://github.com/TKExalia/LootTracker. User clones directly into Interface/AddOns/LootTracker, pulls with GitHub Desktop, then /reload. Commit changes to main and bump TOC version and CHANGELOG.md.
@@ -174,3 +174,10 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.73: Data-integrity review found that Report.Build attached drop statistics only to positive NPC IDs; named container samples were recorded but never exposed to item tooltips. Container items now receive the same stats (with no fishing/disenchant/object sample display). Fractional object IDs are rejected from container sampling defensively. Added tests/drop_samples.lua and tests/report_drop_stats.lua plus a Lua syntax pass to CI. Automated tests are not a substitute for the deferred natural container gameplay test. Next: review quest receipt buffering and money attribution for event-order/data integrity, without speculating about unobserved gameplay.
 
 - v0.4.74: Quest completion counter now records every confirmed QUEST_TURNED_IN, including quests with no items/coin, independent of receipt order. Subsequent item receipts do not double-increment the counter. Added tests/quest_completion.lua for reward/no-reward cases, buffered receipts, wrong quest identity and merchant guard. No in-game quest event-order claim added. Next natural gameplay verification: at least three identical named containers, inspect item tooltip Drop Stats and optionally copy /lt dl if attribution/sample counts look wrong. Other deferred checks: non-leader dungeon reset, world-object identity, grouped UI totals and archived scope rates. Do not reopen verified portrait flicker, quest gold, session merges.
+
+## Latest checkpoint — v0.4.74 (30 November 2026)
+- Main includes v0.4.72 zone history/reset regression tests, v0.4.73 container tooltip sample reporting, and v0.4.74 unconditional quest completion counting on confirmed turn-in.
+- GitHub Actions **passed** all six Lua suites plus Lua 5.1 syntax validation on commit d67c9a24f5b80f876eb5d603dee4eecb0915db7b: https://github.com/TKExalia/LootTracker/actions/runs/46459500941. This does not constitute in-game verification.
+- Next single in-game test: after pulling latest, open a named container with a full loot window, then hover an item in its LootTracker source; confirm Drop Stats shows Current Session and All Time rate/Avg Qty. Prefer repeated identical containers if available; copy /lt dl only on unexpected behavior.
+- Outstanding evidence-dependent work: non-leader instance reset event, alternate world-object tooltip identity, quest rewards arriving before QUEST_TURNED_IN, category grouping UI totals/setting layout, archived header rates, fallback zone renaming. These are not verified; do not reopen portrait flicker, quest gold, or active session merging.
+- Follow-up source review: coin receipt duplicate detection around quest rewards and non-window receipts; avoid speculative changes without event evidence.
