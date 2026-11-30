@@ -16,7 +16,6 @@ local SEP = "  |cff777777·|r  "
 local window, strip, list
 local lastReport, lastScope
 local historyEntry
-local historySelection = {session = {}, zone = {}}
 local iconsPerRow = 8
 local refreshScheduled = false
 local ticker
@@ -770,10 +769,7 @@ local function createWindow()
     window.historyLabel = W.CreateButton(window, "", 100, 20, function()
         local scope = lastScope
         local current = scope == "zone" and "Current zone / dungeon" or "Current session"
-        local selectedRecords = historySelection[scope]
-        local combining = selectedRecords.combining
-        local entries = {}
-        if not combining then
+        local entries
         entries = {{text = current, func = function()
             if lastScope == scope then historyEntry = nil; UI.Refresh() end
         end}}
@@ -793,43 +789,30 @@ local function createWindow()
             }
             StaticPopup_Show("LOOTTRACKER_RENAME_RECORD")
         end}
-        entries[#entries+1] = {text = "Combine records...", func = function() selectedRecords.combining = true end}
-        else
-        local count = 0
-        for record, checked in pairs(selectedRecords) do if type(record) == "table" and checked then count = count + 1 end end
-        entries[#entries+1] = {text = "Combine (" .. count .. " selected)", func = function()
-            local combined = LL.Session.CombineHistory(scope, selectedRecords)
-            if combined then historySelection[scope] = {}; historyEntry = combined; UI.Refresh()
-            else print("LootTracker: select at least two completed original records.") end
+        entries[#entries+1] = {text = "Combine records...", func = function()
+            UI.OpenCombination(scope, function(combined)
+                if lastScope == scope then historyEntry = combined; UI.Refresh() end
+            end)
         end}
-        entries[#entries+1] = {text = "Cancel", func = function() historySelection[scope] = {} end}
-        end
         for _, record in ipairs(scope == "zone" and LL.Ledger.ZoneHistory() or LL.Session.History()) do
             if record.snapshot then
                 local selected = record
-                if not combining then
                 entries[#entries+1] = {
                     text = (record.customName or record.label or "Session") .. " - " .. date("%b %d, %H:%M", record.startTime),
                     func = function()
                         if lastScope == scope then historyEntry = selected; UI.Refresh() end
                     end,
                 }
-                elseif not record.combined and (scope ~= "zone" or not record.inside or record.finished) then
-                    entries[#entries+1] = {
-                        text = (selectedRecords[selected] and "[x] " or "[ ] ") .. (record.customName or record.label or "Session") .. " - " .. date("%b %d, %H:%M", record.startTime),
-                        func = function() selectedRecords[selected] = not selectedRecords[selected] end,
-                    }
-                end
             end
         end
         if MenuUtil and MenuUtil.CreateContextMenu then
             MenuUtil.CreateContextMenu(window.historyLabel, function(_, root)
-                root:CreateTitle(combining and "Select records to combine" or "Select record")
+                root:CreateTitle("Select record")
                 if root.SetScrollMode then root:SetScrollMode(300) end
                 for _, entry in ipairs(entries) do root:CreateButton(entry.text, entry.func) end
             end)
         else
-            W.ContextMenu(window.historyLabel, combining and "Select records to combine" or "Select record", entries)
+            W.ContextMenu(window.historyLabel, "Select record", entries)
         end
     end)
     window.historyLabel:ClearAllPoints()

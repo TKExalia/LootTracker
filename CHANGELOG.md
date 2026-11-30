@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.49
+- Replace dropdown combination selection with a dedicated scrollable checkbox window and selection totals.
+
 ## v0.4.48
 - Show the displayed zone or dungeon name in the history navigation label.
 

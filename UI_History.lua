@@ -131,3 +131,100 @@ function UI.RebuildHistory()
 end
 
 LL.On("HISTORY_CHANGED", refresh)
+
+-- Dedicated multi-selection window; clicking rows never dismisses it.
+local combination, combinationRows = nil, {}
+local combinationScope, combinationSelected, combinationDone
+local function refreshCombination()
+    if not combination or not combination:IsShown() then return end
+    local history = combinationScope == "zone" and LL.Ledger.ZoneHistory() or LL.Session.History()
+    local count, seconds, value, n = 0, 0, 0, 0
+    local valid = {}
+    for _, record in ipairs(history) do
+        if record.snapshot and not record.combined and
+            (combinationScope ~= "zone" or not record.inside or record.finished) then
+            n = n + 1
+            valid[record] = true
+            local row = combinationRows[n]
+            if not row then
+                row = CreateFrame("Button", nil, combination.child)
+                row:SetHeight(44)
+                row.check = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
+                row.check:SetPoint("LEFT", 2, 0)
+                row.label = W.CreateLabel(row, "GameFontNormal", "", "LEFT")
+                row.label:SetPoint("TOPLEFT", 36, -5)
+                row.label:SetPoint("RIGHT", -4, 0)
+                row.sub = W.CreateLabel(row, "GameFontHighlightSmall", "", "LEFT")
+                row.sub:SetPoint("BOTTOMLEFT", 36, 5)
+                combinationRows[n] = row
+            end
+            local report = LL.Report.Build(combinationScope, record)
+            local total = report.totals.total or 0
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 0, -(n-1)*44)
+            row:SetPoint("TOPRIGHT", 0, -(n-1)*44)
+            row.label:SetText(record.customName or record.label or "Session")
+            row.sub:SetText(dateText(record.startTime) .. "  ·  " .. LL.FormatDuration(record.activeSeconds or 0) .. "  ·  " .. LL.FormatMoneyShort(total))
+            row.check:SetChecked(combinationSelected[record] == true)
+            local function toggle()
+                combinationSelected[record] = not combinationSelected[record]
+                refreshCombination()
+            end
+            row:SetScript("OnClick", toggle)
+            row.check:SetScript("OnClick", toggle)
+            row:Show()
+            if combinationSelected[record] then
+                count = count + 1
+                seconds = seconds + (record.activeSeconds or 0)
+                value = value + total
+            end
+        end
+    end
+    for record in pairs(combinationSelected) do
+        if not valid[record] then combinationSelected[record] = nil end
+    end
+    for i = n+1, #combinationRows do combinationRows[i]:Hide() end
+    combination.child:SetHeight(math.max(1, n*44))
+    combination.summary:SetText(count .. " selected  ·  " .. LL.FormatDuration(seconds) .. "  ·  " .. LL.FormatMoneyShort(value))
+    combination.empty:SetShown(n == 0)
+    combination.combine:SetEnabled(count >= 2)
+end
+
+function UI.OpenCombination(scope, done)
+    if not combination then
+        combination = W.CreateWindow("ForeverLedgerCombinationFrame", "Combine Records", 480, 420)
+        tinsert(UISpecialFrames, "ForeverLedgerCombinationFrame")
+        local top = W.ContentTop()
+        combination.hint = W.CreateLabel(combination, "GameFontHighlightSmall", "", "LEFT")
+        combination.hint:SetPoint("TOPLEFT", 14, -(top+4))
+        local inset = W.CreateInset(combination)
+        inset:SetPoint("TOPLEFT", 8, -(top+26))
+        inset:SetPoint("BOTTOMRIGHT", -8, 68)
+        local scroll = CreateFrame("ScrollFrame", nil, inset, "UIPanelScrollFrameTemplate")
+        scroll:SetPoint("TOPLEFT", 4, -4)
+        scroll:SetPoint("BOTTOMRIGHT", -26, 4)
+        combination.child = CreateFrame("Frame", nil, scroll)
+        combination.child:SetSize(1, 1)
+        scroll:SetScrollChild(combination.child)
+        scroll:SetScript("OnSizeChanged", function(self) combination.child:SetWidth(self:GetWidth()) end)
+        combination.empty = W.CreateLabel(inset, "GameFontDisable", "No eligible archived records.", "CENTER")
+        combination.empty:SetPoint("TOP", 0, -16)
+        combination.summary = W.CreateLabel(combination, "GameFontHighlightSmall", "", "LEFT")
+        combination.summary:SetPoint("BOTTOMLEFT", 14, 44)
+        combination.combine = W.CreateButton(combination, "Combine", 100, 24, function()
+            local entry = LL.Session.CombineHistory(combinationScope, combinationSelected)
+            if entry then
+                combination:Hide()
+                if combinationDone then combinationDone(entry) end
+            end
+        end)
+        combination.combine:SetPoint("BOTTOMRIGHT", -12, 12)
+        local cancel = W.CreateButton(combination, "Cancel", 80, 24, function() combination:Hide() end)
+        cancel:SetPoint("RIGHT", combination.combine, "LEFT", -8, 0)
+    end
+    combinationScope, combinationSelected, combinationDone = scope, {}, done
+    combination.hint:SetText(scope == "zone" and "Select completed zone / dungeon records." or "Select archived sessions to combine.")
+    combination:Show()
+    refreshCombination()
+end
+LL.On("HISTORY_CHANGED", refreshCombination)
