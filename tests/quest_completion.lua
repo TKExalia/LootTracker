@@ -71,4 +71,33 @@ itemReceipt()
 fire("MERCHANT_SHOW")
 fire("QUEST_TURNED_IN",questID,0,0)
 assert(actions[id()]==1 and not items[id()])
-print("quest completion regression tests passed")
+-- Combined solo receipts consume all matching confirmed slots.
+local pending=tracker._state.pendingCoin
+local function queue(amount, source, tentative)
+    pending[#pending+1]={copper=amount,npcID=source,t=now,tentative=tentative}
+end
+local split=false
+tracker.ParseMoneyMessage=function(text) return tonumber(text),split end
+queue(103,-22228); queue(178,-22228)
+tracker.OnChatMoney("281")
+assert(coins[-22228]==281 and #pending==0)
+queue(165,-22228); queue(200,42)
+tracker.OnChatMoney("165")
+tracker.OnChatMoney("200")
+assert(coins[-22228]==446 and coins[42]==200 and #pending==0)
+-- Group splits retain existing one-slot matching behavior.
+split=true
+queue(100,42); queue(200,42)
+tracker.OnChatMoney("300")
+assert(#pending==1 and pending[1].copper==200)
+table.remove(pending,1)
+-- Tentative and mixed-source slots must not be combined.
+split=false
+queue(100,42); queue(200,43)
+tracker.OnChatMoney("300")
+assert(#pending==1 and pending[1].npcID==43)
+table.remove(pending,1)
+queue(100,42); queue(200,42,true)
+tracker.OnChatMoney("300")
+assert(#pending==1 and pending[1].tentative)
+print("quest completion and coin receipt regression tests passed")

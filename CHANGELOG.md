@@ -1,3 +1,7 @@
+## v0.4.75
+- Consume consecutive confirmed same-source coin slots when a combined solo money receipt matches their sum; preserve existing group split and ambiguous-source fallback behavior.
+- Add regression coverage for combined receipts and queue isolation.
+
 ## v0.4.74
 - Count each confirmed quest turn-in once even if it awards XP only or no item/coin reward.
 - Keep item/coin attribution independent of the completion counter.

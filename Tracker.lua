@@ -277,9 +277,24 @@ local function popItem(itemKey, now)
 end
 
 -- Exact amount first (solo loot), then oldest confirmed, then oldest.
-local function popCoin(copper, now)
+local function popCoin(copper, now, isSplit)
     purge(state.pendingCoin, now)
     local list = state.pendingCoin
+    -- Combined solo receipts can cover several consecutive cleared slots.
+    -- Only combine confirmed entries from the same identifiable source.
+    local first = list[1]
+    if not isSplit and first and first.npcID and not first.tentative then
+        local sum = 0
+        for i, entry in ipairs(list) do
+            if entry.tentative or entry.npcID ~= first.npcID then break end
+            sum = sum + entry.copper
+            if sum == copper then
+                for j = 1, i do table.remove(list, 1) end
+                return first
+            end
+            if sum > copper then break end
+        end
+    end
     for i, entry in ipairs(list) do
         if entry.copper == copper then return table.remove(list, i) end
     end
@@ -875,7 +890,7 @@ function Tracker.OnChatMoney(text)
     local copper, isSplit = Tracker.ParseMoneyMessage(text)
     if not copper or copper <= 0 then return end
     local now = LL.Clock()
-    local pending = popCoin(copper, now)
+    local pending = popCoin(copper, now, isSplit)
     local npcID, how = pending and pending.npcID or nil, "window"
     if not npcID and isSplit then
         npcID = Tracker.GuessCorpseFromGroup(nil)
