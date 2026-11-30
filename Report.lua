@@ -167,7 +167,7 @@ function Report.Build(scope, archived, grouped)
         end
         sections[#sections + 1] = {
             npcID = npcID,
-            name = rec.name and (npcID <= -1000000000 and rec.name:gsub(" %(Group Loot%)$", "") or rec.name) or ("Unknown (#" .. tostring(npcID) .. ")"),
+            name = rec.name and (npcID <= -1000000000 and ("GL - " .. rec.name:gsub(" %(Group Loot%)$", "")) or rec.name) or ("Unknown (#" .. tostring(npcID) .. ")"),
             unnamed = rec.name == nil,
             kills = rec.kills or 0,
             actions = rec.actions,
