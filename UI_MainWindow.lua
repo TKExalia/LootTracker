@@ -145,7 +145,7 @@ local function initHeader(frame, data)
             elseif id == -3 then
                 texture = LL.Items.Icon(279965)
             elseif id and id < 0 and (-id) % 1 == 0.75 then
-                texture = "Interface\\Icons\\INV_Misc_Note_01"
+                texture = "Interface\\AddOns\\" .. LL.ADDON_NAME .. "\\Textures\\QuestMarker.tga"
             elseif id and id < 0 and id % 1 ~= 0 then
                 texture = "Interface\\Icons\\INV_Misc_Bag_10"
             elseif id and id < -1000 and id > -1000000000 then

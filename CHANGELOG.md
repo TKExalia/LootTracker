@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.61
+- Use a custom antialiased golden quest marker texture.
+
 ## v0.4.60
 - Replace pixelated quest dialogue icon with standard parchment inventory icon.
 

@@ -134,3 +134,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.59: /lt dl opens the existing debug log window; original commands retained.
 
 - v0.4.60: user reported quest exclamation icon pixelated; trial standard INV_Misc_Note_01 parchment icon. Await visual confirmation.
+
+- v0.4.61: custom 64x64 transparent quest marker TGA; verify texture loads in client.
