@@ -152,3 +152,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.67: active-session merge via combination window; persistent source IDs on live and archived sessions; reject overlapping archives, retain originals, merge only live scope in place. Test totals, repeat import, reload, restart and overlapping archives. Imported historical item GUIDs are not copied.
 
 - v0.4.67 user reports merge working. v0.4.68: only refresh prices for item metadata awaited by pricing; unrelated item-data events previously triggered full UI refresh. Retest hover trace; exact trigger not yet confirmed.
+
+- v0.4.69: user verified portrait flicker fixed and quest gold working. Fixed fallback zone rename targeting and skip combined/empty fallback records. Test renaming previous populated zone while in an empty zone, including reload. Remaining: world-object naming log, non-leader dungeon reset, category grouping verification, performance/data integrity review.

@@ -768,7 +768,7 @@ local function createWindow()
             if lastScope == scope then historyEntry = nil; UI.Refresh() end
         end}}
         entries[#entries+1] = {text = "Rename displayed record", func = function()
-            local target = historyEntry or (scope == "zone" and LL.Ledger.Zone() or LL.Session.Get())
+            local target = historyEntry or (scope == "zone" and LL.Ledger.ZoneRenameTarget() or LL.Session.Get())
             if not target then return end
             StaticPopupDialogs["LOOTTRACKER_RENAME_RECORD"] = {
                 text = "Rename record (blank restores default)", button1 = "Save", button2 = "Cancel",

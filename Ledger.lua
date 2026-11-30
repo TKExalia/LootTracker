@@ -116,11 +116,17 @@ end
 local function displayZone()
     local z = zone()
     if populated(z) or (z and z.showEmpty) then return z end
-    local previous = (LL.CharDB.zoneHistory or {})[1]
-    if previous and previous.snapshot then
-        return previous.snapshot, previous
+    for _, previous in ipairs(LL.CharDB.zoneHistory or {}) do
+        if previous.snapshot and not previous.combined and populated(previous.snapshot) then
+            return previous.snapshot, previous
+        end
     end
     return z
+end
+
+function Ledger.ZoneRenameTarget()
+    local z, previous = displayZone()
+    return previous or z
 end
 
 function Ledger.Zone()

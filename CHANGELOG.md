@@ -1,3 +1,6 @@
+## v0.4.69
+- Preserve zone fallback renames and skip empty or combined historical records when selecting the previous populated zone.
+
 ## v0.4.68
 - Ignore unrelated item-data events when refreshing prices.
 
