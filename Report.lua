@@ -162,7 +162,7 @@ function Report.Build(scope, archived, grouped)
         end
         sections[#sections + 1] = {
             npcID = npcID,
-            name = rec.name or string.format("Unknown (#%d)", npcID),
+            name = rec.name or ("Unknown (#" .. tostring(npcID) .. ")"),
             unnamed = rec.name == nil,
             kills = rec.kills or 0,
             actions = rec.actions,

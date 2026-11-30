@@ -1,3 +1,6 @@
+## v0.4.71
+- Use displayed report duration for historical header rates; avoid repeated scope lookups per header and preserve fractional source IDs in unknown labels.
+
 ## v0.4.70
 - Cache archive valuations while selecting records in the combination window; invalidate on history, price or settings changes.
 

@@ -156,3 +156,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.69: user verified portrait flicker fixed and quest gold working. Fixed fallback zone rename targeting and skip combined/empty fallback records. Test renaming previous populated zone while in an empty zone, including reload. Remaining: world-object naming log, non-leader dungeon reset, category grouping verification, performance/data integrity review.
 
 - v0.4.70: combination window no longer rebuilds every archived report on every checkbox click; cached values invalidated on history, prices and settings events. Verify selection responsiveness with a large archive.
+
+- v0.4.71: header rates use displayed report duration rather than live scope; avoids repeated scope lookups and incorrect archived rates. Unknown labels preserve fractional IDs. Verify archived header rate against archived duration.

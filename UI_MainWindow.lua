@@ -176,7 +176,7 @@ local function initHeader(frame, data)
     frame.name:SetPoint("RIGHT", frame.value, "LEFT", -8, 0)
     local count = sec.actions or ((sec.group == "corpse" or (sec.npcID and sec.npcID > 0)) and sec.kills)
     local suffix = count and (" x " .. count) or ""
-    local seconds = lastScope ~= "alltime" and LL.Ledger.ScopeSeconds(lastScope)
+    local seconds = lastReport and lastReport.totals.activeSeconds
     if count and seconds and seconds >= 60 then
         suffix = suffix .. string.format(" (%.0f/hr)", count * 3600 / seconds)
     end
