@@ -791,7 +791,17 @@ function Tracker.OnChatLoot(text, playerName)
             local used = state.usedItem
             if not used or not used.directClosedAt or now - used.directClosedAt > 1
                 or now - used.t > 2 or used.id == itemID then
-                trace("unmatched item receipt: %s", tostring(LL.Plain(text)))
+                local q = state.questDialog
+                if q and not state.merchantOpen then
+                    q.receipts = q.receipts or {}
+                    for i = #q.receipts, 1, -1 do
+                        if now - q.receipts[i].t > 2 then table.remove(q.receipts, i) end
+                    end
+                    table.insert(q.receipts, {key=itemKey, name=name, link=link, qty=qty, t=now})
+                    trace("buffered possible quest receipt: %s", name or itemKey)
+                else
+                    trace("unmatched item receipt: %s", tostring(LL.Plain(text)))
+                end
                 return
             end
             npcID, how, kind = -1000 - used.id, "direct container", "own"
@@ -881,7 +891,13 @@ LL.RegisterEvent("PLAYER_LOGIN", function() Tracker.CompilePatterns() end)
 local function optional(event, fn) pcall(LL.RegisterEvent, event, fn) end
 
 -- Quest identity is captured at turn-in, not from the subsequent dialogue.
-optional("MERCHANT_SHOW", function() state.merchantOpen = true; state.rewardQuest = nil end)
+optional("QUEST_COMPLETE", function()
+    local id = GetQuestID and LL.Plain(GetQuestID())
+    state.rewardQuest = nil
+    state.questDialog = type(id) == "number" and id > 0 and {id=id, receipts={}} or nil
+end)
+optional("QUEST_FINISHED", function() state.questDialog = nil end)
+optional("MERCHANT_SHOW", function() state.merchantOpen = true; state.rewardQuest = nil; state.questDialog = nil end)
 optional("MERCHANT_CLOSED", function() state.merchantOpen = false end)
 optional("QUEST_TURNED_IN", function(_, questID, xp, money)
     questID, money = tonumber(LL.Plain(questID)), tonumber(LL.Plain(money)) or 0
@@ -892,10 +908,24 @@ optional("QUEST_TURNED_IN", function(_, questID, xp, money)
     local name = current == questID and type(title) == "string" and title ~= "" and title or ("Quest #" .. questID)
     local quest = {id=id, name=name, t=LL.Clock(), counted=false}
     state.rewardQuest = quest
+    local dialog = state.questDialog
+    state.questDialog = nil
     if money > 0 then
         Ledger.RecordAction(id, name)
         Ledger.RecordCoin(id, money)
         quest.counted = true
+    end
+    if dialog and dialog.id == questID and not state.merchantOpen then
+        for _, receipt in ipairs(dialog.receipts) do
+            if quest.t - receipt.t <= 2 then
+                if not quest.counted then
+                    Ledger.RecordAction(id, name)
+                    quest.counted = true
+                end
+                Ledger.RecordItem(id, receipt.key, receipt.name, receipt.link, receipt.qty)
+                trace("confirmed buffered quest receipt: %s x%d -> #%s", receipt.name or receipt.key, receipt.qty, tostring(id))
+            end
+        end
     end
     trace("quest reward context: %s id=%s money=%s", name, tostring(questID), tostring(money))
 end)

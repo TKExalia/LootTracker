@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.57
+- Buffer receipts during quest completion and attribute them on matching turn-in, supporting rewards arriving before or after the event.
+
 ## v0.4.56
 - Track quest reward receipts after confirmed turn-in and monetary rewards directly from the event; exclude merchant receipts.
 
