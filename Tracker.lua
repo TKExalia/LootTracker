@@ -508,9 +508,18 @@ function Tracker.OnLootReady()
             -- Undo provisional corpse dedup entries; skinning is not a kill.
             for _, corpse in ipairs(newCorpses) do state.recentCorpses[corpse.guid] = nil end
             newCorpses = {}
-            for _, slot in ipairs(snap.slots) do slot.npcID = -4 end
-            Ledger.RecordAction(-4, "Skinning")
-            Ledger.SetName(-4, "Skinning")
+            local skinned = {}
+            for _, slot in ipairs(snap.slots) do
+                local npcID = slot.npcID
+                local name = Guid.ResolveName(slot.guid, npcID) or LL.DB.npcNames[npcID] or ("NPC #" .. npcID)
+                local id = -npcID - 0.25
+                slot.npcID = id
+                if not skinned[slot.guid] then
+                    skinned[slot.guid] = true
+                    Ledger.RecordAction(id, name .. " (Skinning)")
+                    Ledger.SetName(id, name .. " (Skinning)")
+                end
+            end
             trace("skinning loot window")
         end
     end

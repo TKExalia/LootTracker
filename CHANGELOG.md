@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.54
+- Group skinning loot by creature species, separately from kills; retain legacy generic Skinning records.
+
 ## v0.4.53
 - Separate skinning loot and action counts from corpse loot and kill/drop statistics.
 
