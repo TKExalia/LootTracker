@@ -142,6 +142,8 @@ local function initHeader(frame, data)
                 end
             elseif id == -3 then
                 texture = LL.Items.Icon(279965)
+            elseif id and id < 0 and id % 1 ~= 0 then
+                texture = "Interface\\Icons\\INV_Misc_Bag_10"
             elseif id and id < -1000 and id > -1000000000 then
                 texture = LL.Items.Icon(-1000 - id)
             end

@@ -327,6 +327,8 @@ local function readSlot(slot, now, newCorpses)
     if tracing then for i = 1, #sources do trace("source %d: %s", i, tostring(LL.Plain(sources[i]))) end end
     local primaryGuid = LL.Plain(sources[1])
     local primaryQty = LL.Plain(sources[2])
+    local sourceKind, sourceID = Guid.Parse(primaryGuid)
+    if sourceKind == "GameObject" then s.objectID = sourceID end
     local npcID = Guid.NpcID(primaryGuid)
     if npcID then
         s.guid = primaryGuid
@@ -542,14 +544,18 @@ function Tracker.OnLootReady()
     local actions = {}
     for _, slot in ipairs(snap.slots) do
         if not slot.npcID then
-            local sources = { GetLootSourceInfo(slot.slot) }
-            local kind, id = Guid.Parse(sources[1])
-            if kind == "GameObject" and id == 35591 then
+            local id = slot.objectID
+            if id == 35591 then
                 slot.npcID = -1
                 actions[-1] = "Fishing"
-            elseif kind == "GameObject" and id == 612090 then
+            elseif id == 612090 then
                 slot.npcID = -3
                 actions[-3] = "Fishing Rack"
+            elseif type(id) == "number" and id > 0 then
+                -- Fractional keys are disjoint from all existing integer source IDs.
+                slot.npcID = -id - 0.5
+                local name = LL.DB.npcNames[slot.npcID]
+                actions[slot.npcID] = name or ("Object #" .. id)
             end
         end
     end

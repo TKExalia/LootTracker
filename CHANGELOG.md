@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.52
+- Attribute arbitrary world-object loot to stable object-specific groups instead of Other Loot; preserve special fishing mappings. Unknown names use Object #ID.
+
 ## v0.4.51
 - Log portrait visibility, creature assignments and UI refreshes in the existing rolling debug log to diagnose animation resets.
 
