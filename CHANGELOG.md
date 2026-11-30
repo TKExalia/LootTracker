@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.47
+- Skip empty zone archives and display the latest populated record while travelling. Keep tracking and dungeon reset detection on the actual zone.
+
 ## v0.4.46
 - Suppress nil-target and unchanged target health/flag diagnostics while preserving death and tagging transitions. Tracking logic unchanged.
 

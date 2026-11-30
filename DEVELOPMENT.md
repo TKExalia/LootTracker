@@ -1,6 +1,6 @@
 # LootTracker — development handover
 
-Updated 29 November 2026. Current baseline: v0.4.45, main branch. This is a handover of development history and observed tests, not a fresh source audit.
+Updated 29 November 2026. Current baseline: v0.4.47, main branch. This is a handover of development history and observed tests, not a fresh source audit.
 
 ## Workflow and constraints
 - Canonical repository: https://github.com/TKExalia/LootTracker. User clones directly into Interface/AddOns/LootTracker, pulls with GitHub Desktop, then /reload. Commit changes to main and bump TOC version and CHANGELOG.md.
@@ -105,3 +105,6 @@ Target health/flag diagnostics now skip missing GUIDs and deduplicate unchanged 
 ## Starting a new conversation
 
 Review context size after roughly 5–10 development iterations or sooner after large logs/source reviews. This is a heuristic, not a measured limit. Proactively recommend a fresh conversation at a suitable checkpoint. Before switching, update this checkpoint with version, verified features, outstanding tests, known issues and next task. Read DEVELOPMENT.md, CHANGELOG.md and relevant current source at the start of the next conversation. The current checkpoint supersedes older task proposals above.
+
+## v0.4.47 checkpoint
+Empty zone archive suppression and display fallback implemented; runtime validation pending. Dedicated combination window and session merge provenance remain next. User confirmed originals must remain and other scopes must not change. Continue autonomously until gameplay input is needed.

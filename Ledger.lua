@@ -57,15 +57,23 @@ local function zoneSeconds(z)
     return (z.activeSeconds or 0) + (z.lastResumeTime and math.max(0, LL.Now() - z.lastResumeTime) or 0)
 end
 
+local function populated(z)
+    return z and (next(z.mobs) ~= nil or (z.unattributed.coin or 0) > 0
+        or next(z.unattributed.items or {}) ~= nil or next(z.unattributed.unclaimed or {}) ~= nil)
+end
+
 local function archiveZone(z)
     if not z then return end
     pauseZone(z)
+    if not populated(z) then return end
     local history = LL.CharDB.zoneHistory or {}
     LL.CharDB.zoneHistory = history
-    table.insert(history, 1, {label=z.label, customName=z.customName, key=z.key, inside=z.inside, startTime=z.startTime,
+    local entry = {label=z.label, customName=z.customName, key=z.key, inside=z.inside, startTime=z.startTime,
         endTime=LL.Now(), activeSeconds=z.activeSeconds or 0,
-        snapshot={mobs=z.mobs, unattributed=z.unattributed}})
+        snapshot={mobs=z.mobs, unattributed=z.unattributed}}
+    table.insert(history, 1, entry)
     while #history > 100 do table.remove(history) end
+    return entry
 end
 
 local function zone()
@@ -105,8 +113,24 @@ local function zone()
     return z
 end
 
+local function displayZone()
+    local z = zone()
+    if populated(z) or (z and z.showEmpty) then return z end
+    local previous = (LL.CharDB.zoneHistory or {})[1]
+    if previous and previous.snapshot then
+        return previous.snapshot, previous
+    end
+    return z
+end
+
 function Ledger.Zone()
-    return zone()
+    local z, previous = displayZone()
+    if previous then
+        -- Display metadata without mutating the archived snapshot.
+        return setmetatable({label=previous.label, customName=previous.customName,
+            activeSeconds=previous.activeSeconds}, {__index=z})
+    end
+    return z
 end
 
 function Ledger.OnDungeonReset(label)
@@ -117,8 +141,8 @@ function Ledger.OnDungeonReset(label)
     end
     local z = LL.CharDB.zoneLoot
     if z and z.inside and z.label == label then
-        archiveZone(z)
-        LL.CharDB.zoneHistory[1].finished = true
+        local entry = archiveZone(z)
+        if entry then entry.finished = true end
         LL.CharDB.zoneLoot = nil
     end
     LL.Fire("LEDGER_CHANGED")
@@ -213,7 +237,7 @@ end
 local function scopeTable(scope)
     if scope == "session" then return LL.CharDB.session end
     if scope == "alltime" and LL.DB.settings.characterLifetime then return characterLifetime() end
-    if scope == "zone" then return zone() or empty() end
+    if scope == "zone" then return displayZone() or empty() end
     if scope == "hour" then
         local list = recent()
         if hourCache and hourList == list then return hourCache end
@@ -226,8 +250,8 @@ end
 
 function Ledger.ScopeSeconds(scope)
     if scope == "zone" then
-        local z = zone()
-        return z and zoneSeconds(z) or 0
+        local z, previous = displayZone()
+        return previous and (previous.activeSeconds or 0) or (z and zoneSeconds(z) or 0)
     elseif scope == "hour" then
         recent()
         return math.min(3600, math.max(0, LL.Now() - LL.CharDB.recentStart))
@@ -503,8 +527,9 @@ function Ledger.ResetScope(scope, characterOnly)
     elseif scope == "zone" then
         local z = zone()
         if z then
-            archiveZone(z)
-            LL.CharDB.zoneHistory[1].finished = true
+            local entry = archiveZone(z)
+            if entry then entry.finished = true end
+            z.showEmpty = true
             z.mobs = {}
             z.unattributed = empty().unattributed
             z.customName = nil
