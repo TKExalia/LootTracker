@@ -146,7 +146,11 @@ function Report.Build(scope, archived, grouped)
 
     for npcID, rec in pairs(snapshot.mobs) do
         local entries, itemValue = buildEntries(rec.items, rec.unclaimed, rec.coin, state, showUnclaimed)
-        if npcID > 0 then
+        -- Corpses and identifiable named containers have observed drop samples.
+        -- Fractional source IDs (objects, quests and skinning), fishing and
+        -- disenchanting intentionally do not expose drop-rate tooltips.
+        local sampledSource = npcID > 0 or (npcID < -1000 and npcID > -1000000000 and npcID % 1 == 0)
+        if sampledSource then
             for _, entry in ipairs(entries) do
                 if entry.kind == "item" then
                     entry.npcID = npcID
