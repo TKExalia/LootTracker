@@ -1,3 +1,6 @@
+## v0.4.76
+- Shorten grouped category labels to Corpses, Skinning, Quests, World objects and Containers to leave more room for header counts.
+
 ## v0.4.75
 - Consume consecutive confirmed same-source coin slots when a combined solo money receipt matches their sum; preserve existing group split and ambiguous-source fallback behavior.
 - Add regression coverage for combined receipts and queue isolation.

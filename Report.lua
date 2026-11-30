@@ -80,9 +80,9 @@ local function buildEntries(items, unclaimedItems, coin, state, showUnclaimed)
 end
 
 Report.GroupOptions = {
-    {"corpse", "All corpse loot"}, {"skin", "All skinning"},
-    {"quest", "All quest rewards"}, {"object", "All world objects"},
-    {"container", "All containers"},
+    {"corpse", "Corpses"}, {"skin", "Skinning"},
+    {"quest", "Quests"}, {"object", "World objects"},
+    {"container", "Containers"},
 }
 local function category(id)
     if id > 0 then return "corpse" end
