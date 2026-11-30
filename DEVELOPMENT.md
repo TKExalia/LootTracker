@@ -160,3 +160,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.71: header rates use displayed report duration rather than live scope; avoids repeated scope lookups and incorrect archived rates. Unknown labels preserve fractional IDs. Verify archived header rate against archived duration.
 
 - Added standalone tests/session_merge.lua covering live receipt identity, archive immutability, scope isolation, duration and overlap rejection after restart. Run from repository root with Lua; not executed in connector environment.
+
+- Initial GitHub Actions run 46457629475 passed both regression tests. Added grouping regression coverage for five categories, independent toggles, unchanged totals, consumed/unclaimed quantities and snapshot immutability.

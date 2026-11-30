@@ -1,0 +1,38 @@
+-- Run from repository root: lua tests/report_grouping.lua
+local settings={collapsed={},sortMode="value"}
+local snapshot={mobs={},unattributed={coin=0,items={},unclaimed={}}}
+local LL={DB={settings=settings},Items={Info=function() return {quality=1} end,Icon=function() return 1 end},
+ Pricing={GetBestPrice=function() return 10,"vendor" end},
+ Ledger={Snapshot=function() return snapshot end,IsFiltered=function() return false end,
+ ScopeSeconds=function() return 120 end,Totals=function() return {kills=4,coin=12,itemCount=20} end}}
+local function record(id)
+ snapshot.mobs[id]={name=tostring(id),kills=2,actions=3,coin=6,
+ items={x={count=4,consumed=1}},unclaimed={x={count=2}}}
+end
+for _,id in ipairs({1,2,-10.25,-11.25,-10.75,-11.75,-10.5,-11.5,-1001,-1002,-1,-2}) do record(id) end
+assert(loadfile("Report.lua"))("LootTracker",LL)
+local R=LL.Report
+local original=R.Build("alltime",nil,true)
+assert(#original.sections==12)
+for _,opt in ipairs(R.GroupOptions) do settings["group_"..opt[1]]=true end
+local grouped=R.Build("alltime",nil,true)
+assert(#grouped.sections==7)
+assert(grouped.totals.total==original.totals.total)
+assert(grouped.totals.itemValue==original.totals.itemValue)
+for _,sec in ipairs(grouped.sections) do
+ if sec.group then
+  assert(sec.coin==12 and sec.itemValue==60 and sec.value==72)
+  local own,other,coin
+  for _,e in ipairs(sec.entries) do
+   if e.kind=="coin" then coin=e elseif e.unclaimed then other=e else own=e end
+  end
+  assert(own.count==8 and own.consumed==2 and own.value==60 and own.npcID==nil)
+  assert(other.count==4 and other.value==0)
+  assert(coin.value==12)
+ end
+end
+assert(snapshot.mobs[1].items.x.count==4)
+assert(#R.Build("alltime",nil,false).sections==12)
+settings.group_corpse=false
+assert(#R.Build("alltime",nil,true).sections==8)
+print("report grouping regression tests passed")

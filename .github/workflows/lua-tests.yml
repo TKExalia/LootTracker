@@ -8,3 +8,4 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y lua5.1
       - run: lua5.1 tests/ledger_guid.lua
       - run: lua5.1 tests/session_merge.lua
+      - run: lua5.1 tests/report_grouping.lua
