@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.65
+- Remove redundant arrow character from record selector.
+
 ## v0.4.64
 - Raise Blizzard footer button by four UI units to account for visible border.
 
