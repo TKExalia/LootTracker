@@ -154,12 +154,63 @@ function Session.BuildHistoryEntry(label)
     return entry
 end
 
+-- Persistent per-character provenance; imported records retain their original IDs.
+local function sources(record)
+    if not record.sourceIDs then
+        LL.CharDB.nextSessionSource = (LL.CharDB.nextSessionSource or 0) + 1
+        record.sourceIDs = { [LL.CharDB.nextSessionSource] = true }
+    end
+    return record.sourceIDs
+end
+
+local function addSources(target, record)
+    local ids = sources(record)
+    for id in pairs(ids) do
+        if target[id] then return false end
+    end
+    for id in pairs(ids) do target[id] = true end
+    return true
+end
+
+function Session.CanMergeActive(record)
+    if not record.snapshot or record.combined then return false end
+    local active = sources(Session.Get())
+    for id in pairs(sources(record)) do
+        if active[id] then return false end
+    end
+    return true
+end
+
+function Session.MergeActive(selected)
+    local live = Session.Get()
+    local ids, snapshots, seconds = {}, {}, 0
+    for id in pairs(sources(live)) do ids[id] = true end
+    for _, record in ipairs(Session.History()) do
+        if selected[record] then
+            if not record.snapshot or record.combined or not addSources(ids, record) then
+                return nil, "Selected sessions overlap or are not eligible."
+            end
+            snapshots[#snapshots+1] = record.snapshot
+            seconds = seconds + (record.activeSeconds or 0)
+        end
+    end
+    if #snapshots == 0 then return nil, "Select at least one session." end
+    LL.Ledger.MergeSnapshots(snapshots, live)
+    live.sourceIDs = ids
+    live.activeSeconds = (live.activeSeconds or 0) + seconds
+    LL.Fire("SESSION_CHANGED")
+    LL.Fire("LEDGER_CHANGED")
+    LL.Fire("HISTORY_CHANGED")
+    return true
+end
+
 function Session.Restart(label)
     Session.Suspend()
     local entry = Session.BuildHistoryEntry(label)
     local s = Session.Get()
     -- The old live session is detached by Start; keep its complete data.
     entry.snapshot = {mobs = s.mobs, unattributed = s.unattributed}
+    entry.sourceIDs = sources(s)
     table.insert(LL.CharDB.history, 1, entry)
     while #LL.CharDB.history > MAX_HISTORY do
         table.remove(LL.CharDB.history)
@@ -182,9 +233,14 @@ function Session.CombineHistory(scope, selected)
     if scope ~= "session" and scope ~= "zone" then return nil end
     local history = scope == "zone" and LL.Ledger.ZoneHistory() or Session.History()
     local snapshots, seconds, first, last = {}, 0, nil, nil
+    local ids = {}
     for _, record in ipairs(history) do
         if selected[record] and record.snapshot and not record.combined
             and (scope ~= "zone" or not record.inside or record.finished) then
+            if scope == "session" and not addSources(ids, record) then
+                LL.Print("Cannot combine overlapping sessions.")
+                return nil
+            end
             snapshots[#snapshots+1] = record.snapshot
             seconds = seconds + (record.activeSeconds or 0)
             first = math.min(first or record.startTime, record.startTime)

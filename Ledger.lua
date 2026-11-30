@@ -215,15 +215,15 @@ local function merge(dst, src)
             local e = dst[field][key] or {count=0, consumed=0}
             e.name, e.link = item.name or e.name, item.link or e.link
             e.count = e.count + item.count
-            e.consumed = e.consumed + (item.consumed or 0)
+            e.consumed = (e.consumed or 0) + (item.consumed or 0)
             dst[field][key] = e
         end
     end
 end
 
 -- Build a detached aggregate without modifying any tracking scope.
-function Ledger.MergeSnapshots(snapshots)
-    local out = empty()
+function Ledger.MergeSnapshots(snapshots, destination)
+    local out = destination or empty()
     for _, snapshot in ipairs(snapshots) do
         merge(out.unattributed, snapshot.unattributed)
         for id, rec in pairs(snapshot.mobs) do

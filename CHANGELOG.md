@@ -1,3 +1,6 @@
+## v0.4.67
+- Merge archived sessions into the current session with persistent overlap protection; preserve original records and lifetime totals.
+
 ## v0.4.39
 - Add a jump-to-current button to Session and Zone history navigation.
 

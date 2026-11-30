@@ -148,3 +148,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.66: hover trace confirms 4 refreshes/sec with complete ScrollBox provider release. Use existing pooled virtualized ScrollFrame list across skins; Blizzard/Modern scrollbar appearance may change. Retest hover, scrolling, resizing, and loot updates. Refresh trigger still under investigation.
 
 - v0.4.67: portrait flicker confirmed fixed by user. Add tooltip identity diagnostics for world-object naming; no attribution changes. Test hover then loot on shaman.
+
+- v0.4.67: active-session merge via combination window; persistent source IDs on live and archived sessions; reject overlapping archives, retain originals, merge only live scope in place. Test totals, repeat import, reload, restart and overlapping archives. Imported historical item GUIDs are not copied.

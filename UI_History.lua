@@ -188,6 +188,12 @@ local function refreshCombination()
     combination.summary:SetText(count .. " selected  ·  " .. LL.FormatDuration(seconds) .. "  ·  " .. LL.FormatMoneyShort(value))
     combination.empty:SetShown(n == 0)
     combination.combine:SetEnabled(count >= 2)
+    combination.merge:SetShown(combinationScope == "session")
+    local eligible = count > 0
+    for record, checked in pairs(combinationSelected) do
+        if checked and not LL.Session.CanMergeActive(record) then eligible = false end
+    end
+    combination.merge:SetEnabled(combinationScope == "session" and eligible)
 end
 
 function UI.OpenCombination(scope, done)
@@ -219,6 +225,16 @@ function UI.OpenCombination(scope, done)
             end
         end)
         combination.combine:SetPoint("BOTTOMRIGHT", -12, 12)
+        combination.merge = W.CreateButton(combination, "Merge into current session", 190, 24, function()
+            local ok, err = LL.Session.MergeActive(combinationSelected)
+            if ok then
+                combination:Hide()
+                LL.Print("Merged into current session. Original records retained.")
+            else
+                LL.Print(err)
+            end
+        end)
+        combination.merge:SetPoint("BOTTOMLEFT", 12, 12)
         local cancel = W.CreateButton(combination, "Cancel", 80, 24, function() combination:Hide() end)
         cancel:SetPoint("RIGHT", combination.combine, "LEFT", -8, 0)
     end
