@@ -162,3 +162,9 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - Added standalone tests/session_merge.lua covering live receipt identity, archive immutability, scope isolation, duration and overlap rejection after restart. Run from repository root with Lua; not executed in connector environment.
 
 - Initial GitHub Actions run 46457629475 passed both regression tests. Added grouping regression coverage for five categories, independent toggles, unchanged totals, consumed/unclaimed quantities and snapshot immutability.
+
+## Handoff checkpoint — 2026-11-30
+- Runtime version 0.4.71. User verified portrait flicker, quest gold, and initial active-session merge. Do not reopen these tests unnecessarily.
+- GitHub Actions now runs ledger_guid, session_merge and report_grouping regression tests. Latest observed run: completed, success, https://github.com/TKExalia/LootTracker/actions/runs/46457890074.
+- Next: expand zone history/dungeon reset regression coverage; investigate remaining data integrity issues. Await natural world-object tooltip log (different object and item names), non-leader dungeon reset log, category grouping UI verification, historical header rates and fallback zone rename verification.
+- User explicitly wants autonomous commits to main, no acknowledgement-only turns, and no stopping unless a concrete test, decision or blocker requires input. Keep outstanding list free of verified tasks. Periodically checkpoint and recommend a new chat before context grows too large.
