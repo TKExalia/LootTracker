@@ -1,3 +1,7 @@
+## v0.4.72
+- Add automated dungeon zone-history regressions for re-entry, confirmed reset, disabled reset, cross-dungeon isolation and manual scope reset.
+- Include the new regression in GitHub Actions; non-leader reset behavior still requires live evidence.
+
 ## v0.4.71
 - Use displayed report duration for historical header rates; avoid repeated scope lookups per header and preserve fractional source IDs in unknown labels.
 
