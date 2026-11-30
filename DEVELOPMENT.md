@@ -154,3 +154,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.67 user reports merge working. v0.4.68: only refresh prices for item metadata awaited by pricing; unrelated item-data events previously triggered full UI refresh. Retest hover trace; exact trigger not yet confirmed.
 
 - v0.4.69: user verified portrait flicker fixed and quest gold working. Fixed fallback zone rename targeting and skip combined/empty fallback records. Test renaming previous populated zone while in an empty zone, including reload. Remaining: world-object naming log, non-leader dungeon reset, category grouping verification, performance/data integrity review.
+
+- v0.4.70: combination window no longer rebuilds every archived report on every checkbox click; cached values invalidated on history, prices and settings events. Verify selection responsiveness with a large archive.

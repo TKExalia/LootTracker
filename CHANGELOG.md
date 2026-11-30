@@ -1,3 +1,6 @@
+## v0.4.70
+- Cache archive valuations while selecting records in the combination window; invalidate on history, price or settings changes.
+
 ## v0.4.69
 - Preserve zone fallback renames and skip empty or combined historical records when selecting the previous populated zone.
 

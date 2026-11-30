@@ -135,6 +135,7 @@ LL.On("HISTORY_CHANGED", refresh)
 -- Dedicated multi-selection window; clicking rows never dismisses it.
 local combination, combinationRows = nil, {}
 local combinationScope, combinationSelected, combinationDone
+local combinationValues = {}
 local function refreshCombination()
     if not combination or not combination:IsShown() then return end
     local history = combinationScope == "zone" and LL.Ledger.ZoneHistory() or LL.Session.History()
@@ -158,8 +159,11 @@ local function refreshCombination()
                 row.sub:SetPoint("BOTTOMLEFT", 36, 5)
                 combinationRows[n] = row
             end
-            local report = LL.Report.Build(combinationScope, record)
-            local total = report.totals.total or 0
+            local total = combinationValues[record]
+            if total == nil then
+                total = LL.Report.Build(combinationScope, record).totals.total or 0
+                combinationValues[record] = total
+            end
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", 0, -(n-1)*44)
             row:SetPoint("TOPRIGHT", 0, -(n-1)*44)
@@ -239,8 +243,15 @@ function UI.OpenCombination(scope, done)
         cancel:SetPoint("RIGHT", combination.combine, "LEFT", -8, 0)
     end
     combinationScope, combinationSelected, combinationDone = scope, {}, done
+    combinationValues = {}
     combination.hint:SetText(scope == "zone" and "Select completed zone / dungeon records." or "Select archived sessions to combine.")
     combination:Show()
     refreshCombination()
 end
-LL.On("HISTORY_CHANGED", refreshCombination)
+local function invalidateCombination()
+    combinationValues = {}
+    refreshCombination()
+end
+LL.On("HISTORY_CHANGED", invalidateCombination)
+LL.On("PRICES_CHANGED", invalidateCombination)
+LL.On("SETTINGS_CHANGED", invalidateCombination)
