@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.60
+- Replace pixelated quest dialogue icon with standard parchment inventory icon.
+
 ## v0.4.59
 - Add /lt dl as an alias for /lt debuglog.
 
