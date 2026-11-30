@@ -3,6 +3,9 @@
 
 # LootTracker changelog
 
+## v0.4.51
+- Log portrait visibility, creature assignments and UI refreshes in the existing rolling debug log to diagnose animation resets.
+
 ## v0.4.50
 - Use compact name x count headers in all UI styles, retaining hourly rates.
 

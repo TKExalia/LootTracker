@@ -609,6 +609,7 @@ end
 -- ---------------------------------------------------------------------
 
 -- 3D headshot of a creature by npcID, with an icon fallback.
+local portraitSerial = 0
 function Widgets.CreatePortrait(parent, size)
     local holder = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     holder:SetSize(size, size)
@@ -620,6 +621,15 @@ function Widgets.CreatePortrait(parent, size)
     fallback:SetTexture(Widgets.SKULL_ICON)
     fallback:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     holder.fallback = fallback
+    portraitSerial = portraitSerial + 1
+    local serial = portraitSerial
+    local function diagnostic(event)
+        if LL.Tracker and LL.Tracker.Trace then
+            LL.Tracker.Trace("portrait %d npc=%s %s", serial, tostring(holder.npcID), event)
+        end
+    end
+    holder:HookScript("OnShow", function() diagnostic("holder show") end)
+    holder:HookScript("OnHide", function() diagnostic("holder hide") end)
 
     local function ensureModel()
         if holder.model or holder.modelAttempted then return end
@@ -632,6 +642,8 @@ function Widgets.CreatePortrait(parent, size)
         if model.SetCamDistanceScale then model:SetCamDistanceScale(1) end
         model:EnableMouse(false)
         holder.model = model
+        model:HookScript("OnShow", function() diagnostic("model show") end)
+        model:HookScript("OnHide", function() diagnostic("model hide") end)
         model:Hide()
     end
 
@@ -640,10 +652,12 @@ function Widgets.CreatePortrait(parent, size)
     function holder:SetCreatureID(npcID)
         if self.npcID == npcID then return end
         self.npcID = npcID
+        diagnostic("assign creature")
         if npcID then ensureModel() end
         if self.model and npcID then
             self.model:Show()
             self.fallback:Hide()
+            diagnostic("SetCreature")
             local okSet = pcall(self.model.SetCreature, self.model, npcID)
             if okSet then
                 if self.model.SetPortraitZoom then pcall(self.model.SetPortraitZoom, self.model, 1) end
@@ -657,6 +671,7 @@ function Widgets.CreatePortrait(parent, size)
     end
 
     function holder:ShowFallback()
+        if self.npcID then diagnostic("switch to fallback") end
         self.npcID = nil
         if self.model then self.model:Hide() end
         self.fallback:Show()

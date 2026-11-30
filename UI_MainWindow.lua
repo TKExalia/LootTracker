@@ -556,6 +556,7 @@ local function computeIconsPerRow()
 end
 
 local function doRefresh()
+    if LL.Tracker and LL.Tracker.Trace then LL.Tracker.Trace("UI refresh scope=%s", tostring(settings().viewMode)) end
     refreshScheduled = false
     if window and window:IsShown() then
         iconsPerRow = computeIconsPerRow()

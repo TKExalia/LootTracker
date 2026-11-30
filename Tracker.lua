@@ -112,6 +112,8 @@ local function trace(fmt, ...)
     end
 end
 
+Tracker.Trace = trace
+
 -- ---------------------------------------------------------------------
 -- Chat patterns, compiled from the client's own format strings so the
 -- engine works in any locale.
