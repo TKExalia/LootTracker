@@ -81,7 +81,7 @@ end
 
 Report.GroupOptions = {
     {"corpse", "Corpses"}, {"skin", "Skinning"},
-    {"quest", "Quests"}, {"object", "World objects"},
+    {"quest", "Quests"}, {"object", "Objects"},
     {"container", "Containers"},
 }
 local function category(id)
