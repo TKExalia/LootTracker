@@ -33,17 +33,18 @@ assert(#L.ZoneHistory()==1 and L.ZoneHistory()[1].snapshot.mobs==dungeon.mobs)
 assert(L.Zone().label=="Dungeon A", "empty live zone displays last populated archive")
 -- Return to the unfinished same-map dungeon, retaining its data and timing.
 travel("Dungeon A","party",100)
-assert(LL.CharDB.zoneLoot==dungeon and count(L.Zone(),11)==1)
+assert(LL.CharDB.zoneLoot.mobs==dungeon.mobs and count(L.Zone(),11)==1)
+local resumed=LL.CharDB.zoneLoot
 assert(#L.ZoneHistory()==0)
 loot(11)
 -- Reset with toggle disabled must not split an active run.
 LL.DB.settings.separateDungeonRuns=false
 L.OnDungeonReset("Dungeon A")
-assert(L.Zone()==dungeon and count(dungeon,11)==2)
+assert(LL.CharDB.zoneLoot==resumed and count(resumed,11)==2)
 LL.DB.settings.separateDungeonRuns=true
 -- A reset for another dungeon must leave the current run intact.
 L.OnDungeonReset("Dungeon B")
-assert(L.Zone()==dungeon)
+assert(LL.CharDB.zoneLoot==resumed)
 -- Confirmed reset separates the same-map run and archives the previous one.
 L.OnDungeonReset("Dungeon A")
 assert(LL.CharDB.zoneLoot==nil)
