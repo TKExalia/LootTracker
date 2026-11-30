@@ -82,10 +82,11 @@ end
 Report.GroupOptions = {
     {"corpse", "Corpses"}, {"skin", "Skinning"},
     {"quest", "Quests"}, {"object", "Objects"},
-    {"container", "Containers"},
+    {"container", "Containers"}, {"roll", "Group Loot"},
 }
 local function category(id)
     if id > 0 then return "corpse" end
+    if id <= -1000000000 then return "roll" end
     local fraction = (-id) % 1
     if id == -4 or fraction == 0.25 then return "skin" end
     if fraction == 0.75 then return "quest" end
@@ -101,7 +102,7 @@ local function groupSections(sections, settings)
             if not g then
                 local name
                 for _, opt in ipairs(Report.GroupOptions) do if opt[1] == cat then name = opt[2] end end
-                g = {group = cat, name = name, kills = 0, actions = cat ~= "corpse" and 0 or nil,
+                g = {group = cat, name = name, kills = 0, actions = cat ~= "corpse" and cat ~= "roll" and 0 or nil,
                     coin = 0, itemValue = 0, value = 0, lastUpdate = 0, entries = {}, index = {},
                     collapsed = settings.collapsed["group_" .. cat] == true}
                 groups[cat] = g

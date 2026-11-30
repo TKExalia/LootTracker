@@ -1,3 +1,6 @@
+## v0.4.80
+- Add optional Group Loot category grouping across dungeon sources, with the LFG eye and no misleading action count. Preserve individual dungeon records when disabled.
+
 ## v0.4.79
 - Use a static LFG eye texture for dungeon group loot headers and display only the dungeon name, including historical records.
 

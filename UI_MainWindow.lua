@@ -128,7 +128,7 @@ local function initHeader(frame, data)
             local id = sec.npcID
             local texture
             if sec.group then
-                local icons = {corpse = W.SKULL_ICON, skin = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01", quest = "Interface\\AddOns\\" .. LL.ADDON_NAME .. "\\Textures\\QuestMarker.tga", object = "Interface\\Icons\\INV_Misc_Bag_10", container = "Interface\\Icons\\INV_Misc_Bag_10"}
+                local icons = {roll = "Interface\\LFGFrame\\LFG-Eye", corpse = W.SKULL_ICON, skin = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01", quest = "Interface\\AddOns\\" .. LL.ADDON_NAME .. "\\Textures\\QuestMarker.tga", object = "Interface\\Icons\\INV_Misc_Bag_10", container = "Interface\\Icons\\INV_Misc_Bag_10"}
                 texture = icons[sec.group]
             elseif sec.isOther then
                 texture = "Interface\\Icons\\INV_Misc_QuestionMark"
@@ -153,7 +153,7 @@ local function initHeader(frame, data)
                 texture = LL.Items.Icon(-1000 - id)
             end
             frame.portrait.fallback:SetTexture(texture or W.COIN_ICON)
-            if id and id <= -1000000000 then
+            if sec.group == "roll" or (id and id <= -1000000000) then
                 frame.portrait.fallback:SetTexCoord(0, 0.25, 0, 0.25)
             else
                 frame.portrait.fallback:SetTexCoord(0, 1, 0, 1)

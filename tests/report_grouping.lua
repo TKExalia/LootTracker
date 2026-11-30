@@ -43,4 +43,22 @@ assert(historical.totals.goldPerHour==historical.totals.total)
 assert(historical.totals.killsPerHour==historical.totals.kills)
 assert(R.Build("zone",nil,true).totals.activeSeconds==120)
 assert(R.Build("alltime",nil,true).totals.goldPerHour==nil)
+record(-1000000000)
+record(-1000000001)
+snapshot.mobs[-1000000000].name="Dungeon A (Group Loot)"
+snapshot.mobs[-1000000001].name="Dungeon B"
+settings.group_roll=false
+local separate=R.Build("alltime",nil,true)
+settings.group_roll=true
+local combined=R.Build("alltime",nil,true)
+assert(#combined.sections==#separate.sections-1)
+assert(combined.totals.total==separate.totals.total)
+local found
+for _,sec in ipairs(combined.sections) do
+ if sec.group=="roll" then
+  found=true
+  assert(sec.name=="Group Loot" and sec.value==72 and sec.actions==nil)
+ end
+end
+assert(found)
 print("report grouping and archived duration regression tests passed")
