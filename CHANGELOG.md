@@ -1,3 +1,8 @@
+## v0.4.73
+- Show observed drop-rate and quantity statistics for identifiable containers in item tooltips; data was previously recorded but omitted from reports.
+- Exclude fractional world-object source IDs from container sampling.
+- Add regression coverage for sample aggregation, historical merges, scope resets, expiry, item tooltips and Lua syntax validation.
+
 ## v0.4.72
 - Add automated dungeon zone-history regressions for re-entry, confirmed reset, disabled reset, cross-dungeon isolation and manual scope reset.
 - Include the new regression in GitHub Actions; non-leader reset behavior still requires live evidence.
