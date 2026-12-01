@@ -416,7 +416,6 @@ function Ledger.AttachGuid(npcID, key, guid, receipt)
 end
 
 function Ledger.Consume(guid)
-    invalidateHour()
     if not guid then return false end
     local changed = false
     for _, container in ipairs(allScopes(true)) do
@@ -434,7 +433,7 @@ function Ledger.Consume(guid)
             for _, rec in pairs(container.mobs) do if consume(rec) then break end end
         end
     end
-    if changed then LL.Fire("LEDGER_CHANGED") end
+    if changed then invalidateHour(); LL.Fire("LEDGER_CHANGED") end
     return changed
 end
 
@@ -471,7 +470,6 @@ end
 -- Fills in a name for records created before it was known. Never
 -- overwrites a name that is already set.
 function Ledger.SetName(npcID, name)
-    invalidateHour()
     if not name then return end
     local changed = false
     for _, container in ipairs(allScopes(true)) do
@@ -481,7 +479,7 @@ function Ledger.SetName(npcID, name)
             changed = true
         end
     end
-    if changed then LL.Fire("LEDGER_CHANGED") end
+    if changed then invalidateHour(); LL.Fire("LEDGER_CHANGED") end
 end
 
 -- Capture the actual backing records when opening a menu, not the

@@ -220,3 +220,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.93: user confirmed compact strip works after positioning/input changes. Do not reopen drag/expand unless regression reported. Compact strip live timer, loot and reset cache invalidation still need verification.
 
 - User confirmed compact strip cache behaviour looks correct on v0.4.93. Close compact strip verification; resume data integrity review.
+
+- v0.4.94: avoid no-op hour cache invalidation in Consume and SetName. Regression coverage added. CI pending. No gameplay test needed for this change.

@@ -1,3 +1,6 @@
+## v0.4.94
+- Preserve rolling-hour cache for unmatched consumption and unchanged creature names.
+
 ## v0.4.93
 - Anchor compact strip independently of the hidden main window and raise its frame strata.
 - Reset saved compact position with /lt resetwindow.
