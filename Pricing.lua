@@ -146,3 +146,8 @@ LL.RegisterEvent("ADDON_LOADED", function(_, name)
     name = LL.Plain(name)
     if name == "Auctionator" or name == "Auctioneer" then Pricing.Refresh() end
 end)
+
+-- Auction scans can change provider values without changing item metadata.
+LL.RegisterEvent("AUCTION_HOUSE_CLOSED", function()
+    Pricing.Flush()
+end)

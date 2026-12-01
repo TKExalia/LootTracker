@@ -1,3 +1,6 @@
+## v0.4.97
+- Refresh cached loot valuations when the auction house closes, allowing updated auction scan prices to appear.
+
 ## v0.4.96
 - Refresh cached pricing provider availability when Auctionator or Auctioneer loads.
 - Add pricing regression coverage.

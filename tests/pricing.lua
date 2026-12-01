@@ -14,3 +14,12 @@ assert(LL.Pricing.GetBestPrice("1:0")==10 and changes==0)
 events.ADDON_LOADED(nil,"Auctionator")
 assert(LL.Pricing.GetBestPrice("1:0")==100 and changes==1)
 print("pricing provider late load regression passed")
+
+local market=200
+LL.Pricing.Register({id="auctionator",label="AH",priority=20,IsAvailable=function() return true end,GetPrice=function() return market end})
+events.AUCTION_HOUSE_CLOSED()
+assert(LL.Pricing.GetBestPrice("1:0")==200)
+market=300
+assert(LL.Pricing.GetBestPrice("1:0")==200)
+events.AUCTION_HOUSE_CLOSED()
+assert(LL.Pricing.GetBestPrice("1:0")==300)
