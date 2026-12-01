@@ -200,3 +200,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.84: User reports dungeon runs consistently combine. Added instance GUID probes on target change; compare initial entry, same-instance reentry and reset/reentry. Map ID is not a unique run ID. No separation logic changed until evidence confirms a stable discriminator.
 
 - Scholomance live evidence: two creatures in the same run had different GUID server and candidate instance fields (4312/15082582 vs 40716/8278302). Do not use these fields as run identity. v0.4.86 logs reset handling status and finished record count; existing reset tests pass historically, live cause not established. Empty live records intentionally display previous populated history until loot arrives.
+
+- v0.4.87: Reviewed uploaded Nova Instance Tracker Modules/Data.lua: cast GUID detection uses fifth field. Added raw player cast GUID diagnostics; test same instance reentry and reset before changing run identity. No tracking behavior change.

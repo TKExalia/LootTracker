@@ -1,3 +1,6 @@
+## v0.4.87
+- Diagnostic logging for player spell cast GUIDs to investigate instance identity.
+
 ## v0.4.86
 - Remove unsuccessful GUID probes; log reset handling status and number of records finished.
 
