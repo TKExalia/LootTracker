@@ -4,7 +4,14 @@ local snapshot={mobs={},unattributed={coin=0,items={},unclaimed={}}}
 local LL={DB={settings=settings},Items={Info=function() return {quality=1} end,Icon=function() return 1 end},
  Pricing={GetBestPrice=function() return 10,"vendor" end},
  Ledger={Snapshot=function() return snapshot end,IsFiltered=function() return false end,
- ScopeSeconds=function() return 120 end,Totals=function() return {kills=4,coin=12,itemCount=20} end}}
+ ScopeSeconds=function() return 120 end,Totals=function(_, snap)
+ local t={kills=0,coin=snap.unattributed.coin,itemCount=0}
+ for _,rec in pairs(snap.mobs) do
+  t.kills=t.kills+rec.kills; t.coin=t.coin+rec.coin
+  for _,item in pairs(rec.items) do t.itemCount=t.itemCount+item.count end
+ end
+ return t
+ end}}
 local function record(id)
  snapshot.mobs[id]={name=tostring(id),kills=2,actions=3,coin=6,
  items={x={count=4,consumed=1}},unclaimed={x={count=2}}}
@@ -78,7 +85,7 @@ snapshot.mobs[2].name="Stone Gargoyle"
 settings.group_corpse=true
 local filtered=R.Build("alltime",nil,true,"  GARGOYLE  ")
 assert(#filtered.sections==2 and filtered.sections[1].npcID and filtered.sections[2].npcID)
-assert(filtered.totals.itemValue==60)
+assert(filtered.totals.itemValue==60 and filtered.totals.coin==12 and filtered.totals.kills==4 and filtered.totals.itemCount==8)
 assert(#R.Build("alltime",nil,true,"[missing]").sections==0)
-assert(#R.Build("alltime",nil,true," ") .sections==#R.Build("alltime",nil,true).sections)
+assert(#R.Build("alltime",nil,true," ").sections==#R.Build("alltime",nil,true).sections)
 assert(snapshot.mobs[1].items.x.count==4)
