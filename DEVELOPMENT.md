@@ -226,3 +226,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.94 CI passed. User explicitly decided archived sessions retain original loot valuation when items are consumed later; do not retroactively mark archived loot consumed. Existing behavior is intentional.
 
 - v0.4.95: filtered items no longer contribute to summary item counts; regression covers mob and unattributed loot, filter/unfilter. CI pending. Live test All Time count and value after filtering an existing item.
+
+- v0.4.95: user confirmed filter/unfilter summary behavior works. Do not retest unless regression reported.
