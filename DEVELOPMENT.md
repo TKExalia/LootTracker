@@ -212,3 +212,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.89 CI passed. v0.4.90: Last Hour ticker checks cached snapshot identity and duration before rebuilding. During first hour, duration changes still trigger refresh to preserve header rates. Live test: after rolling duration reaches 3600, idle Last Hour should stop emitting UI refresh traces, but new loot and expiry must refresh. CI pending.
 
 - v0.4.90 CI passed; live idle Last Hour refresh and new empty corpse refresh verified. Expiry live test deferred. v0.4.91 fixes historical summary duration (previously read live clock despite archived report totals). Test archived session summary remains constant while live clock advances. Compact strip caching remains next.
+
+- v0.4.91 CI and historical summary live test passed. v0.4.92 caches compact strip report until UI.Refresh or strip show; timer/rate still updated every second. Live test compact strip timer, loot total, reset and reopening. CI pending.

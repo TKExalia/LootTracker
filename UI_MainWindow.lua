@@ -555,10 +555,11 @@ local function updateSummary()
     end
 end
 
+local stripReport
 local function updateStrip()
     if not strip or not strip:IsShown() then return end
-    local report = LL.Report.Build("session", nil, true)
-    strip.text:SetText(stripText(report))
+    stripReport = stripReport or LL.Report.Build("session", nil, true)
+    strip.text:SetText(stripText(stripReport))
     strip:SetWidth(strip.text:GetStringWidth() + 44)
 end
 
@@ -637,6 +638,7 @@ local function doRefresh()
 end
 
 function UI.Refresh()
+    stripReport = nil
     if refreshScheduled then return end
     refreshScheduled = true
     C_Timer.After(0.25, doRefresh)
@@ -918,6 +920,7 @@ function UI.SetCompact(compact)
         else
             restorePosition(strip, "strip")
         end
+        stripReport = nil
         strip:Show()
     else
         if strip then strip:Hide() end

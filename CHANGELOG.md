@@ -1,3 +1,6 @@
+## v0.4.92
+- Cache the compact strip session report between refresh events while keeping its timer and rate live.
+
 ## v0.4.91
 - Use archived duration for the historical summary timer and gold per hour, rather than the live scope clock.
 
