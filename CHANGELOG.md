@@ -1,3 +1,6 @@
+## v0.4.85
+- Log raw target and mouseover GUID probe results before learning/filtering; diagnose missing instance probe lines.
+
 ## v0.4.84
 - Log candidate instance identity fields from targeted dungeon creatures, once per identity per entry. Diagnostic only; no changes to run separation.
 

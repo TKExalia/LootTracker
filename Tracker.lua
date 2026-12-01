@@ -918,21 +918,18 @@ LL.RegisterEvent("CHAT_MSG_LOOT", function(_, text, playerName) trace("event CHA
 LL.RegisterEvent("CHAT_MSG_MONEY", function(_, text) trace("event CHAT_MSG_MONEY: %s", tostring(LL.Plain(text))); Tracker.OnChatMoney(text) end)
 
 local lastInstanceProbe
-LL.RegisterEvent("PLAYER_TARGET_CHANGED", function()
-    lastTargetDiagnostic = nil
-    Guid.LearnUnit("target")
+local function probeInstance(unit)
     if not tracing then return end
-    local name, kind, _, _, _, _, _, mapID = GetInstanceInfo()
-    kind = LL.Plain(kind)
-    if kind ~= "party" and kind ~= "raid" then return end
-    local ok, guid = pcall(function() return LL.Plain(UnitGUID("target")) end)
-    if not ok or type(guid) ~= "string" then return end
-    local objectType, server, instance, zone = guid:match("^([^-]+)%-[^-]+%-([^-]+)%-([^-]+)%-([^-]+)%-")
-    if objectType ~= "Creature" and objectType ~= "Vehicle" then return end
-    local key = table.concat({server, instance, zone}, ":")
+    local ok, guid = pcall(function() return LL.Plain(UnitGUID(unit)) end)
+    local key = unit .. ":" .. tostring(guid)
     if key == lastInstanceProbe then return end
     lastInstanceProbe = key
-    trace("instance probe: %s map=%s server=%s instance=%s zoneUID=%s guid=%s", tostring(LL.Plain(name)), tostring(LL.Plain(mapID)), server, instance, zone, guid)
+    trace("instance probe: unit=%s ok=%s guid=%s", unit, tostring(ok), tostring(guid))
+end
+LL.RegisterEvent("PLAYER_TARGET_CHANGED", function()
+    lastTargetDiagnostic = nil
+    probeInstance("target")
+    Guid.LearnUnit("target")
 end)
 
 local lastMouseover = 0
@@ -940,6 +937,7 @@ LL.RegisterEvent("UPDATE_MOUSEOVER_UNIT", function()
     local now = LL.Clock()
     if now - lastMouseover < MOUSEOVER_THROTTLE then return end
     lastMouseover = now
+    probeInstance("mouseover")
     Guid.LearnUnit("mouseover")
 end)
 
