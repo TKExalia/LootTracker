@@ -1,3 +1,6 @@
+## v0.4.90
+- Skip idle Last Hour report rebuilds once the rolling duration is stable, unless the ledger snapshot changes. Preserve expiry and rate updates.
+
 ## v0.4.89
 - Reuse item metadata and icon lookups within each report build; avoid temporary empty drop-stat tables for historical records.
 - Add regression coverage for lookup reuse and per-report invalidation.

@@ -14,7 +14,7 @@ local GREY = "|cffaaaaaa"
 local SEP = "  |cff777777·|r  "
 
 local window, strip, list
-local lastReport, lastScope
+local lastReport, lastScope, lastHourSnapshot
 local historyEntry
 local iconsPerRow = 8
 local refreshScheduled = false
@@ -602,6 +602,7 @@ local function doRefresh()
         local live = show and (lastScope == "zone" and LL.Ledger.Zone() or LL.Session.Get())
         window.historyLabel:SetText((index == 0 and ((live and live.customName) or (lastScope == "zone" and ((live and live.label) or "Zone / Dungeon") or "Current session")) or ((historyEntry.customName or historyEntry.label or "Session") .. " · " .. date("%b %d, %H:%M", historyEntry.startTime) .. " (" .. index .. "/" .. #available .. ")")))
         window.inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -(W.ContentTop() + (W.IsRuneLite() and 57 or 70) + (W.IsModern() and 26 or 0) + (show and 25 or 0)))
+        lastHourSnapshot = lastScope == "hour" and LL.Ledger.Snapshot("hour") or nil
         lastReport = LL.Report.Build(lastScope, show and historyEntry or nil, true)
         list:SetElements(buildElements(lastReport))
         local expanded = false
@@ -650,7 +651,17 @@ local function startTicker()
             ticker = nil
             return
         end
-        if lastScope == "hour" and window and window:IsShown() then UI.Refresh() else updateSummary() end
+        if lastScope == "hour" and window and window:IsShown() then
+            local snapshot = LL.Ledger.Snapshot("hour")
+            local seconds = LL.Ledger.ScopeSeconds("hour")
+            if not lastReport or snapshot ~= lastHourSnapshot or seconds ~= lastReport.totals.activeSeconds then
+                UI.Refresh()
+            else
+                updateSummary()
+            end
+        else
+            updateSummary()
+        end
         updateStrip()
     end)
 end

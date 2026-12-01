@@ -208,3 +208,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - Live verification v0.4.88: user confirmed fresh zone record and archived prior loot on Ruins of Lordaeron reentry without reset (04:59). Dungeon separation verified; do not retest. CI: success. Empty corpse without GUID remains an API limitation. Earlier log also showed unmatched Comprehend Scroll output; backlog for attribution review.
 
 - v0.4.89: Report.Build shares metadata/icon lookups per exact query within one build and reuses empty drop-stat fallback table. Regression added to report_grouping.lua; CI pending. No measured performance claim. Next review: refresh scheduling and item metadata event invalidation.
+
+- v0.4.89 CI passed. v0.4.90: Last Hour ticker checks cached snapshot identity and duration before rebuilding. During first hour, duration changes still trigger refresh to preserve header rates. Live test: after rolling duration reaches 3600, idle Last Hour should stop emitting UI refresh traces, but new loot and expiry must refresh. CI pending.
