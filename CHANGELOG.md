@@ -1,3 +1,6 @@
+## v0.4.99
+- Add source-name search across loot tabs, including archived records; temporarily show individual matching sources rather than combined categories.
+
 ## v0.4.98
 - Resolve simultaneous identical receipts across distinct rolling-hour buckets.
 - Add opt-in Other Loot alerts and preserved incident log (/lt otheralerts, /lt incident).

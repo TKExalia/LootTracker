@@ -145,13 +145,25 @@ local function groupSections(sections, settings)
     return out
 end
 
-function Report.Build(scope, archived, grouped)
+function Report.Build(scope, archived, grouped, search)
     scope = scope or "session"
     local settings = LL.DB.settings
     local showUnclaimed = settings.showUnclaimed ~= false
     local state = { anyUnpriced = false, metadata = {} }
     local sections = {}
     local snapshot = archived and archived.snapshot or Ledger.Snapshot(scope)
+
+    local query = (search or ""):match("^%s*(.-)%s*$"):lower()
+    if query ~= "" then
+        local filtered = {mobs={}, unattributed={items={}, unclaimed={}, coin=0}}
+        for id, rec in pairs(snapshot.mobs) do
+            local name = rec.name or ("Unknown (#" .. tostring(id) .. ")")
+            if name:lower():find(query, 1, true) then filtered.mobs[id] = rec end
+        end
+        if ("other loot"):find(query, 1, true) then filtered.unattributed = snapshot.unattributed end
+        snapshot = filtered
+        grouped = false -- preserve individual sources and their drop statistics
+    end
 
     for npcID, rec in pairs(snapshot.mobs) do
         local entries, itemValue = buildEntries(rec.items, rec.unclaimed, rec.coin, state, showUnclaimed)

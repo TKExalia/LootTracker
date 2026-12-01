@@ -16,6 +16,7 @@ local SEP = "  |cff777777·|r  "
 local window, strip, list
 local lastReport, lastScope, lastHourSnapshot
 local historyEntry
+local searchText = ""
 local iconsPerRow = 8
 local refreshScheduled = false
 local ticker
@@ -602,9 +603,12 @@ local function doRefresh()
         window.historyNext:SetEnabled(index > 0)
         local live = show and (lastScope == "zone" and LL.Ledger.Zone() or LL.Session.Get())
         window.historyLabel:SetText((index == 0 and ((live and live.customName) or (lastScope == "zone" and ((live and live.label) or "Zone / Dungeon") or "Current session")) or ((historyEntry.customName or historyEntry.label or "Session") .. " · " .. date("%b %d, %H:%M", historyEntry.startTime) .. " (" .. index .. "/" .. #available .. ")")))
-        window.inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -(W.ContentTop() + (W.IsRuneLite() and 57 or 70) + (W.IsModern() and 26 or 0) + (show and 25 or 0)))
+        window.inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -(W.ContentTop() + (W.IsRuneLite() and 57 or 70) + (W.IsModern() and 26 or 0) + (show and 25 or 0) + 26))
+        window.searchRow:ClearAllPoints()
+        window.searchRow:SetPoint("BOTTOMLEFT", window.inset, "TOPLEFT", 4, 3)
+        window.searchRow:SetPoint("BOTTOMRIGHT", window.inset, "TOPRIGHT", -4, 3)
         lastHourSnapshot = lastScope == "hour" and LL.Ledger.Snapshot("hour") or nil
-        lastReport = LL.Report.Build(lastScope, show and historyEntry or nil, true)
+        lastReport = LL.Report.Build(lastScope, show and historyEntry or nil, true, searchText)
         list:SetElements(buildElements(lastReport))
         local expanded = false
         for _, sec in ipairs(lastReport.sections) do
@@ -849,9 +853,39 @@ local function createWindow()
     window.historyLabel:ClearAllPoints()
     window.historyLabel:SetPoint("LEFT", window.historyPrev, "RIGHT", 4, 0)
     window.historyLabel:SetPoint("RIGHT", window.historyNext, "LEFT", -4, 0)
+    -- Search is transient and applies to the displayed scope only.
+    local searchRow = CreateFrame("Frame", nil, window)
+    searchRow:SetHeight(20)
+    window.searchRow = searchRow
+    local clear = W.CreateButton(searchRow, "Clear", 48, 20, function() window.searchBox:SetText(""); window.searchBox:ClearFocus() end)
+    clear:SetPoint("RIGHT")
+    local edit = CreateFrame("EditBox", nil, searchRow, "InputBoxTemplate")
+    edit:SetAutoFocus(false)
+    edit:SetFontObject(ChatFontNormal)
+    edit:SetHeight(20)
+    edit:SetPoint("LEFT", 6, 0)
+    edit:SetPoint("RIGHT", clear, "LEFT", -6, 0)
+    window.searchBox = edit
+    local hint = edit:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hint:SetPoint("LEFT", 2, 0)
+    hint:SetText("Search sources...")
+    edit:SetText(searchText)
+    hint:SetShown(searchText == "")
+    clear:SetEnabled(searchText ~= "")
+    edit:SetScript("OnTextChanged", function(self)
+        searchText = self:GetText()
+        hint:SetShown(searchText == "")
+        clear:SetEnabled(searchText ~= "")
+        if list then list.scrollFrame:SetVerticalScroll(0) end
+        UI.Refresh()
+    end)
+    edit:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    edit:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
     -- List inset.
     local inset = W.CreateInset(window)
-    inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -listTop)
+    inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -(listTop + 26))
+    searchRow:SetPoint("BOTTOMLEFT", inset, "TOPLEFT", 4, 3)
+    searchRow:SetPoint("BOTTOMRIGHT", inset, "TOPRIGHT", -4, 3)
     inset:SetPoint("BOTTOMRIGHT", W.IsRuneLite() and -1 or -8, W.IsRuneLite() and 30 or 36)
     window.inset = inset
     list = createList(inset)

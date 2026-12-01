@@ -71,3 +71,14 @@ R.Build("alltime",nil,false)
 assert(infoCalls==1 and iconCalls==1)
 R.Build("alltime",nil,false)
 assert(infoCalls==2 and iconCalls==2)
+
+-- Search uses literal, case-insensitive source names and bypasses grouping.
+snapshot.mobs[1].name="Putrid Gargoyle"
+snapshot.mobs[2].name="Stone Gargoyle"
+settings.group_corpse=true
+local filtered=R.Build("alltime",nil,true,"  GARGOYLE  ")
+assert(#filtered.sections==2 and filtered.sections[1].npcID and filtered.sections[2].npcID)
+assert(filtered.totals.itemValue==60)
+assert(#R.Build("alltime",nil,true,"[missing]").sections==0)
+assert(#R.Build("alltime",nil,true," ") .sections==#R.Build("alltime",nil,true).sections)
+assert(snapshot.mobs[1].items.x.count==4)
