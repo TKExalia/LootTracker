@@ -1,3 +1,7 @@
+## v0.4.89
+- Reuse item metadata and icon lookups within each report build; avoid temporary empty drop-stat tables for historical records.
+- Add regression coverage for lookup reuse and per-report invalidation.
+
 ## v0.4.88
 - Separate dungeon entries by default when Separate Dungeon Runs is enabled; disabled retains legacy resume behavior. Empty dungeon visits are not archived; fresh dungeon view no longer displays previous loot. Removed cast GUID probe.
 

@@ -62,3 +62,12 @@ for _,sec in ipairs(combined.sections) do
 end
 assert(found)
 print("report grouping and archived duration regression tests passed")
+
+-- Metadata lookups are shared across sources and own/unclaimed entries, but not across reports.
+local infoCalls, iconCalls = 0, 0
+LL.Items.Info=function() infoCalls=infoCalls+1; return {quality=2} end
+LL.Items.Icon=function() iconCalls=iconCalls+1; return 42 end
+R.Build("alltime",nil,false)
+assert(infoCalls==1 and iconCalls==1)
+R.Build("alltime",nil,false)
+assert(infoCalls==2 and iconCalls==2)

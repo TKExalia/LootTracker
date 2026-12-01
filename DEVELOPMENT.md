@@ -206,3 +206,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.88: Live Ruins of Lordaeron test confirms cast GUID fields vary per cast, Nova records four entries despite one reset. Reset notification enabled finished=0 with no loot. Default separation now creates fresh run on entry, disabled resumes unfinished history. Empty visits discarded; fresh dungeon view shows empty. Regression updated. Manual merging remains fallback; no reliable automatic identity available.
 
 - Live verification v0.4.88: user confirmed fresh zone record and archived prior loot on Ruins of Lordaeron reentry without reset (04:59). Dungeon separation verified; do not retest. CI: success. Empty corpse without GUID remains an API limitation. Earlier log also showed unmatched Comprehend Scroll output; backlog for attribution review.
+
+- v0.4.89: Report.Build shares metadata/icon lookups per exact query within one build and reuses empty drop-stat fallback table. Regression added to report_grouping.lua; CI pending. No measured performance claim. Next review: refresh scheduling and item metadata event invalidation.

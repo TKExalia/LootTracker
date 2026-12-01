@@ -12,6 +12,7 @@ LL.Report = Report
 
 local Items, Ledger, Pricing = LL.Items, LL.Ledger, LL.Pricing
 
+local EMPTY = {}
 local MIN_RATE_SECONDS = 60
 local COIN_ICON = 133784 -- INV_Misc_Coin_02
 
@@ -22,7 +23,14 @@ local function itemEntry(itemKey, rec, unclaimed, state)
         unitPrice, label = Pricing.GetBestPrice(itemKey, link)
         if not unitPrice then state.anyUnpriced = true end
     end
-    local info = Items.Info(link or itemKey)
+    local query = link or itemKey
+    local metadata = state.metadata[query]
+    if not metadata then
+        local info = Items.Info(query)
+        metadata = { info = info, icon = Items.Icon(query) or (info and info.icon) }
+        state.metadata[query] = metadata
+    end
+    local info = metadata.info
     return {
         kind = "item",
         itemKey = itemKey,
@@ -34,7 +42,7 @@ local function itemEntry(itemKey, rec, unclaimed, state)
         consumed = unclaimed and 0 or (rec.consumed or 0),
         value = unclaimed and 0 or ((unitPrice or 0) * math.max(0, (rec.count or 0) - (rec.consumed or 0))),
         unclaimed = unclaimed,
-        icon = Items.Icon(link or itemKey) or (info and info.icon),
+        icon = metadata.icon,
         quality = info and info.quality or 1,
     }
 end
@@ -141,7 +149,7 @@ function Report.Build(scope, archived, grouped)
     scope = scope or "session"
     local settings = LL.DB.settings
     local showUnclaimed = settings.showUnclaimed ~= false
-    local state = { anyUnpriced = false }
+    local state = { anyUnpriced = false, metadata = {} }
     local sections = {}
     local snapshot = archived and archived.snapshot or Ledger.Snapshot(scope)
 
@@ -156,12 +164,12 @@ function Report.Build(scope, archived, grouped)
                 if entry.kind == "item" then
                     entry.npcID = npcID
                     entry.dropSamples = rec.dropSamples
-                    entry.dropHits = (rec.dropHits or {})[entry.itemKey] or 0
+                    entry.dropHits = (rec.dropHits or EMPTY)[entry.itemKey] or 0
                     entry.quantitySamples = rec.quantitySamples
-                    entry.quantityHits = (rec.quantityHits or {})[entry.itemKey] or 0
-                    entry.dropQuantity = (rec.dropQuantity or {})[entry.itemKey] or 0
-                    entry.quantityMin = (rec.quantityMin or {})[entry.itemKey]
-                    entry.quantityMax = (rec.quantityMax or {})[entry.itemKey]
+                    entry.quantityHits = (rec.quantityHits or EMPTY)[entry.itemKey] or 0
+                    entry.dropQuantity = (rec.dropQuantity or EMPTY)[entry.itemKey] or 0
+                    entry.quantityMin = (rec.quantityMin or EMPTY)[entry.itemKey]
+                    entry.quantityMax = (rec.quantityMax or EMPTY)[entry.itemKey]
                 end
             end
         end
