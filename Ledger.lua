@@ -140,18 +140,23 @@ function Ledger.Zone()
 end
 
 function Ledger.OnDungeonReset(label)
-    if not LL.CharDB or LL.DB.settings.separateDungeonRuns == false then return end
+    if not LL.CharDB or LL.DB.settings.separateDungeonRuns == false then return "disabled", 0 end
+    local finished = 0
     -- Finish every resumable record for this dungeon, not unrelated maps.
     for _, entry in ipairs(LL.CharDB.zoneHistory or {}) do
-        if entry.inside and entry.label == label then entry.finished = true end
+        if entry.inside and entry.label == label and not entry.finished then
+            entry.finished = true
+            finished = finished + 1
+        end
     end
     local z = LL.CharDB.zoneLoot
     if z and z.inside and z.label == label then
         local entry = archiveZone(z)
-        if entry then entry.finished = true end
+        if entry then entry.finished = true; finished = finished + 1 end
         LL.CharDB.zoneLoot = nil
     end
     LL.Fire("LEDGER_CHANGED")
+    return "enabled", finished
 end
 
 function Ledger.ZoneHistory()

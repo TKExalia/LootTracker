@@ -198,3 +198,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.83: Added /lt resetwindow recovery command. User reports intermittent resize jump; underlying cause not yet established. Verify recovery command in game.
 
 - v0.4.84: User reports dungeon runs consistently combine. Added instance GUID probes on target change; compare initial entry, same-instance reentry and reset/reentry. Map ID is not a unique run ID. No separation logic changed until evidence confirms a stable discriminator.
+
+- Scholomance live evidence: two creatures in the same run had different GUID server and candidate instance fields (4312/15082582 vs 40716/8278302). Do not use these fields as run identity. v0.4.86 logs reset handling status and finished record count; existing reset tests pass historically, live cause not established. Empty live records intentionally display previous populated history until loot arrives.

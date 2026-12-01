@@ -917,27 +917,13 @@ LL.RegisterEvent("LOOT_CLOSED", function() trace("event LOOT_CLOSED"); Tracker.O
 LL.RegisterEvent("CHAT_MSG_LOOT", function(_, text, playerName) trace("event CHAT_MSG_LOOT: %s", tostring(LL.Plain(text))); Tracker.OnChatLoot(text, playerName) end)
 LL.RegisterEvent("CHAT_MSG_MONEY", function(_, text) trace("event CHAT_MSG_MONEY: %s", tostring(LL.Plain(text))); Tracker.OnChatMoney(text) end)
 
-local lastInstanceProbe
-local function probeInstance(unit)
-    if not tracing then return end
-    local ok, guid = pcall(function() return LL.Plain(UnitGUID(unit)) end)
-    local key = unit .. ":" .. tostring(guid)
-    if key == lastInstanceProbe then return end
-    lastInstanceProbe = key
-    trace("instance probe: unit=%s ok=%s guid=%s", unit, tostring(ok), tostring(guid))
-end
-LL.RegisterEvent("PLAYER_TARGET_CHANGED", function()
-    lastTargetDiagnostic = nil
-    probeInstance("target")
-    Guid.LearnUnit("target")
-end)
+LL.RegisterEvent("PLAYER_TARGET_CHANGED", function() lastTargetDiagnostic = nil; Guid.LearnUnit("target") end)
 
 local lastMouseover = 0
 LL.RegisterEvent("UPDATE_MOUSEOVER_UNIT", function()
     local now = LL.Clock()
     if now - lastMouseover < MOUSEOVER_THROTTLE then return end
     lastMouseover = now
-    probeInstance("mouseover")
     Guid.LearnUnit("mouseover")
 end)
 
@@ -1011,7 +997,10 @@ optional("CHAT_MSG_SYSTEM", function(_, message)
     trace("CHAT_MSG_SYSTEM: %s", tostring(plain))
     if type(plain) ~= "string" then return end
     local label = plain:match("^(.+) has been reset%.$")
-    if label then LL.Ledger.OnDungeonReset(label) end
+    if label then
+        local status, finished = LL.Ledger.OnDungeonReset(label)
+        trace("dungeon reset: label=%s status=%s finished=%s", label, tostring(status), tostring(finished))
+    end
 end)
 optional("INSTANCE_RESET", function(_, ...)
     local parts = {}
@@ -1028,7 +1017,6 @@ optional("INSTANCE_RESET_FAILED", function(_, ...)
     trace("INSTANCE_RESET_FAILED: %s", table.concat(parts, " | "))
 end)
 optional("PLAYER_ENTERING_WORLD", function()
-    lastInstanceProbe = nil
     local name, kind, _, _, _, _, _, mapID = GetInstanceInfo()
     trace("instance transition: %s | %s | map=%s", tostring(LL.Plain(name)), tostring(LL.Plain(kind)), tostring(LL.Plain(mapID)))
 end)

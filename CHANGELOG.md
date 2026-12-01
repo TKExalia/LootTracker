@@ -1,3 +1,6 @@
+## v0.4.86
+- Remove unsuccessful GUID probes; log reset handling status and number of records finished.
+
 ## v0.4.85
 - Log raw target and mouseover GUID probe results before learning/filtering; diagnose missing instance probe lines.
 
