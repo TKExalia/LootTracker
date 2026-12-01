@@ -1,3 +1,6 @@
+## v0.4.100
+- Enable Other Loot diagnostic alerts by default while preserving explicitly saved preferences.
+
 ## v0.4.99
 - Add source-name search across loot tabs, including archived records; temporarily show individual matching sources rather than combined categories.
 

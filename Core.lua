@@ -120,6 +120,7 @@ LL.DEFAULTS = {
         sortMode = "recent",
         compact = false,
         showUnclaimed = true,
+        otherLootAlerts = true,
         showPortraits = true,
         skin = "modern",
         minimapButton = false,
