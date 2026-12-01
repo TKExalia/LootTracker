@@ -14,4 +14,5 @@ jobs:
       - run: lua5.1 tests/report_drop_stats.lua
       - run: lua5.1 tests/quest_completion.lua
       - run: lua5.1 tests/pricing.lua
+      - run: lua5.1 tests/items.lua
       - run: find . -maxdepth 1 -name '*.lua' -exec luac5.1 -p {} \;
