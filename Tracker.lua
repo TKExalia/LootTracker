@@ -1028,10 +1028,6 @@ for _, event in ipairs({"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNI
         spell = LL.Plain(spell)
         local name = C_Spell and C_Spell.GetSpellName and LL.Plain(C_Spell.GetSpellName(spell))
         trace("%s spell=%s name=%s", ev, tostring(spell), tostring(name))
-        if tracing and (ev == "UNIT_SPELLCAST_START" or ev == "UNIT_SPELLCAST_SUCCEEDED") then
-            local ok, guid = pcall(function() return LL.Plain(cast) end)
-            trace("cast instance probe: event=%s ok=%s guid=%s", ev, tostring(ok), tostring(guid))
-        end
         if ev == "UNIT_SPELLCAST_SUCCEEDED" and (spell == 8613 or name == "Skinning") then
             state.skinningAt = LL.Clock()
         elseif ev == "UNIT_SPELLCAST_START" or ev == "UNIT_SPELLCAST_SUCCEEDED" then

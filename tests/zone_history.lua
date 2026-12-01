@@ -31,7 +31,8 @@ local dungeon=L.Zone()
 travel("Empty Zone","none",0)
 assert(#L.ZoneHistory()==1 and L.ZoneHistory()[1].snapshot.mobs==dungeon.mobs)
 assert(L.Zone().label=="Dungeon A", "empty live zone displays last populated archive")
--- Return to the unfinished same-map dungeon, retaining its data and timing.
+-- Disabled separation resumes the unfinished same-map dungeon.
+LL.DB.settings.separateDungeonRuns=false
 travel("Dungeon A","party",100)
 assert(LL.CharDB.zoneLoot.mobs==dungeon.mobs and count(L.Zone(),11)==1)
 local resumed=LL.CharDB.zoneLoot
@@ -57,7 +58,15 @@ loot(22)
 -- A subsequent reset cannot resurrect the finished record.
 travel("Empty Zone","none",0)
 travel("Dungeon A","party",100)
-assert(count(L.Zone(),22)==1 and count(L.Zone(),11)==0)
+assert(count(L.Zone(),22)==0 and count(L.Zone(),11)==0)
+assert(L.Zone().label=="Dungeon A" and L.Zone().mobs==LL.CharDB.zoneLoot.mobs)
+local before=#L.ZoneHistory()
+travel("Empty Zone","none",0)
+travel("Dungeon A","party",100)
+assert(#L.ZoneHistory()==before, "empty visits must not archive")
+loot(23)
+local current=LL.CharDB.zoneLoot
+assert(L.Zone()==current, "same-map refresh preserves live run")
 -- Reset while outside marks only matching unfinished records.
 travel("Dungeon B","party",200)
 loot(33)

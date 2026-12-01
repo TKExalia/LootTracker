@@ -1,3 +1,6 @@
+## v0.4.88
+- Separate dungeon entries by default when Separate Dungeon Runs is enabled; disabled retains legacy resume behavior. Empty dungeon visits are not archived; fresh dungeon view no longer displays previous loot. Removed cast GUID probe.
+
 ## v0.4.87
 - Diagnostic logging for player spell cast GUIDs to investigate instance identity.
 

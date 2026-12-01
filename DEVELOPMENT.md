@@ -202,3 +202,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - Scholomance live evidence: two creatures in the same run had different GUID server and candidate instance fields (4312/15082582 vs 40716/8278302). Do not use these fields as run identity. v0.4.86 logs reset handling status and finished record count; existing reset tests pass historically, live cause not established. Empty live records intentionally display previous populated history until loot arrives.
 
 - v0.4.87: Reviewed uploaded Nova Instance Tracker Modules/Data.lua: cast GUID detection uses fifth field. Added raw player cast GUID diagnostics; test same instance reentry and reset before changing run identity. No tracking behavior change.
+
+- v0.4.88: Live Ruins of Lordaeron test confirms cast GUID fields vary per cast, Nova records four entries despite one reset. Reset notification enabled finished=0 with no loot. Default separation now creates fresh run on entry, disabled resumes unfinished history. Empty visits discarded; fresh dungeon view shows empty. Regression updated. Manual merging remains fallback; no reliable automatic identity available.

@@ -94,7 +94,7 @@ local function zone()
         local history = db.zoneHistory or {}
         db.zoneHistory = history
         local previous
-        if inside then
+        if inside and LL.DB.settings.separateDungeonRuns == false then
             for i, entry in ipairs(history) do
                 if entry.key == key and not entry.finished then
                     previous = table.remove(history, i)
@@ -115,7 +115,7 @@ end
 
 local function displayZone()
     local z = zone()
-    if populated(z) or (z and z.showEmpty) then return z end
+    if populated(z) or (z and (z.showEmpty or (z.inside and LL.DB.settings.separateDungeonRuns ~= false))) then return z end
     for _, previous in ipairs(LL.CharDB.zoneHistory or {}) do
         if previous.snapshot and not previous.combined and populated(previous.snapshot) then
             return previous.snapshot, previous
