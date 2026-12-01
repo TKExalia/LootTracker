@@ -204,3 +204,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.87: Reviewed uploaded Nova Instance Tracker Modules/Data.lua: cast GUID detection uses fifth field. Added raw player cast GUID diagnostics; test same instance reentry and reset before changing run identity. No tracking behavior change.
 
 - v0.4.88: Live Ruins of Lordaeron test confirms cast GUID fields vary per cast, Nova records four entries despite one reset. Reset notification enabled finished=0 with no loot. Default separation now creates fresh run on entry, disabled resumes unfinished history. Empty visits discarded; fresh dungeon view shows empty. Regression updated. Manual merging remains fallback; no reliable automatic identity available.
+
+- Live verification v0.4.88: user confirmed fresh zone record and archived prior loot on Ruins of Lordaeron reentry without reset (04:59). Dungeon separation verified; do not retest. CI: success. Empty corpse without GUID remains an API limitation. Earlier log also showed unmatched Comprehend Scroll output; backlog for attribution review.
