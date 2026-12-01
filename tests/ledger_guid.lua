@@ -83,3 +83,11 @@ assert(not ledger.Consume("unknown-guid"))
 eq(ledger.Snapshot("hour"), stable, "unmatched consume preserves cache")
 ledger.SetName(123, "Test")
 eq(ledger.Snapshot("hour"), stable, "known name preserves cache")
+
+ledger.RecordItem(123, "filter-test", "Test", nil, 2)
+ledger.RecordItem(nil, "filter-test", "Test", nil, 3)
+local before = ledger.Totals("hour").itemCount
+ledger.Filter("filter-test", "Test")
+eq(ledger.Totals("hour").itemCount, before-5, "filtered item count")
+ledger.Unfilter("filter-test")
+eq(ledger.Totals("hour").itemCount, before, "unfiltered item count restored")

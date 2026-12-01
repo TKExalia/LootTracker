@@ -585,12 +585,12 @@ function Ledger.Totals(scope, snapshot)
     for _, rec in pairs(container.mobs) do
         totals.kills = totals.kills + (rec.kills or 0)
         totals.coin = totals.coin + (rec.coin or 0)
-        for _, entry in pairs(rec.items) do
-            totals.itemCount = totals.itemCount + (entry.count or 0)
+        for key, entry in pairs(rec.items) do
+            if not Ledger.IsFiltered(key) then totals.itemCount = totals.itemCount + (entry.count or 0) end
         end
     end
-    for _, entry in pairs(container.unattributed.items) do
-        totals.itemCount = totals.itemCount + (entry.count or 0)
+    for key, entry in pairs(container.unattributed.items) do
+        if not Ledger.IsFiltered(key) then totals.itemCount = totals.itemCount + (entry.count or 0) end
     end
     return totals
 end

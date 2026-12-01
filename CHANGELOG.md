@@ -1,3 +1,6 @@
+## v0.4.95
+- Exclude filtered items from summary item counts, consistent with displayed loot and valuation.
+
 ## v0.4.94
 - Preserve rolling-hour cache for unmatched consumption and unchanged creature names.
 

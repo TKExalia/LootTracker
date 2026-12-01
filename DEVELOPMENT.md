@@ -224,3 +224,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.94: avoid no-op hour cache invalidation in Consume and SetName. Regression coverage added. CI pending. No gameplay test needed for this change.
 
 - v0.4.94 CI passed. User explicitly decided archived sessions retain original loot valuation when items are consumed later; do not retroactively mark archived loot consumed. Existing behavior is intentional.
+
+- v0.4.95: filtered items no longer contribute to summary item counts; regression covers mob and unattributed loot, filter/unfilter. CI pending. Live test All Time count and value after filtering an existing item.
