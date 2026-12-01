@@ -1,3 +1,7 @@
+## v0.4.93
+- Anchor compact strip independently of the hidden main window and raise its frame strata.
+- Reset saved compact position with /lt resetwindow.
+
 ## v0.4.92
 - Cache the compact strip session report between refresh events while keeping its timer and rate live.
 

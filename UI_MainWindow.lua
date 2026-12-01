@@ -890,7 +890,7 @@ local function createStrip()
         self:StopMovingOrSizing()
         savePosition(self, "strip")
     end)
-    strip:SetFrameStrata("MEDIUM")
+    strip:SetFrameStrata("DIALOG")
     strip.text = W.CreateLabel(strip, "GameFontHighlightSmall", "", "LEFT")
     strip.text:SetPoint("LEFT", 8, 0)
     strip.expand = W.CreateIconButton(strip, "Interface\\Buttons\\UI-Panel-ExpandButton-Up", "Expand", function() UI.SetCompact(false) end, 18)
@@ -916,7 +916,12 @@ function UI.SetCompact(compact)
         if not strip then createStrip() end
         if not settings().strip and window then
             strip:ClearAllPoints()
-            strip:SetPoint("TOPLEFT", window, "TOPLEFT", 0, 0)
+            local left, top = window:GetLeft(), window:GetTop()
+            if left and top then
+                strip:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+            else
+                strip:SetPoint("CENTER", UIParent, "CENTER")
+            end
         else
             restorePosition(strip, "strip")
         end
@@ -931,6 +936,7 @@ end
 
 function UI.ResetWindow()
     settings().window = nil
+    settings().strip = nil
     UI.SetCompact(false)
     window:StopMovingOrSizing()
     restorePosition(window, "window", DEFAULT_WIDTH, DEFAULT_HEIGHT)
