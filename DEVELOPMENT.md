@@ -228,3 +228,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.95: filtered items no longer contribute to summary item counts; regression covers mob and unattributed loot, filter/unfilter. CI pending. Live test All Time count and value after filtering an existing item.
 
 - v0.4.95: user confirmed filter/unfilter summary behavior works. Do not retest unless regression reported.
+
+- v0.4.95 CI passed. v0.4.96 invalidates pricing cache on optional pricing addon load; regression added. CI pending. No live test required unless provider loading issue observed.

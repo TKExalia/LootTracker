@@ -1,3 +1,7 @@
+## v0.4.96
+- Refresh cached pricing provider availability when Auctionator or Auctioneer loads.
+- Add pricing regression coverage.
+
 ## v0.4.95
 - Exclude filtered items from summary item counts, consistent with displayed loot and valuation.
 
