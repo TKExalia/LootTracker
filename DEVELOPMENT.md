@@ -234,3 +234,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.96 CI passed. v0.4.97 flushes pricing on AUCTION_HOUSE_CLOSED; regression added. Live verification requires an Auctionator price change during an auction visit; close AH and check existing loot valuation. CI pending. No claim of immediate scan-event support.
 
 - v0.4.97: user verified prices update when auction house closes.
+
+- User confirmed dynamic market pricing for archived reports. Archived quantities and consumption state remain frozen; current market prices are applied when displaying reports. This clarifies the earlier historical valuation decision. No code change needed.
