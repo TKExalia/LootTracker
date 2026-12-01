@@ -240,3 +240,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - Added delayed grey item pricing regression covering invalidation of multiple suffix keys when base item metadata arrives. No runtime change.
 
 - Added item metadata request tests: deduplication across suffixes, retry after failure, successful load and distinct suffix query. No runtime change.
+
+- Dec 1 live log: single fished Mithril Bound Trunk GUID resolved and consumed matched=true; two identical trunks received in same loot window at 11:21:58 both GUID expired and later consumed matched=false. Investigate simultaneous identical receipt GUID matching next. Three container samples and combined 184+146=330 copper plus 150 copper correctly attributed. Fishing pool hover names available but nil at loot time; no reliable pool attribution established. Remind user during future development to hover and loot a world object whose name differs from contents, then send /lt dl; deferred until natural gameplay.
