@@ -1,3 +1,6 @@
+## v0.4.91
+- Use archived duration for the historical summary timer and gold per hour, rather than the live scope clock.
+
 ## v0.4.90
 - Skip idle Last Hour report rebuilds once the rolling duration is stable, unless the ledger snapshot changes. Preserve expiry and rate updates.
 

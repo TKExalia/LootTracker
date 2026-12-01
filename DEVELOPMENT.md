@@ -210,3 +210,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.89: Report.Build shares metadata/icon lookups per exact query within one build and reuses empty drop-stat fallback table. Regression added to report_grouping.lua; CI pending. No measured performance claim. Next review: refresh scheduling and item metadata event invalidation.
 
 - v0.4.89 CI passed. v0.4.90: Last Hour ticker checks cached snapshot identity and duration before rebuilding. During first hour, duration changes still trigger refresh to preserve header rates. Live test: after rolling duration reaches 3600, idle Last Hour should stop emitting UI refresh traces, but new loot and expiry must refresh. CI pending.
+
+- v0.4.90 CI passed; live idle Last Hour refresh and new empty corpse refresh verified. Expiry live test deferred. v0.4.91 fixes historical summary duration (previously read live clock despite archived report totals). Test archived session summary remains constant while live clock advances. Compact strip caching remains next.

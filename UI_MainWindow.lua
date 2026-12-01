@@ -514,7 +514,7 @@ end
 
 local function sessionSummary(report)
     local t = report.totals
-    local seconds = LL.Ledger.ScopeSeconds(lastScope)
+    local seconds = historyEntry and (lastScope == "session" or lastScope == "zone") and t.activeSeconds or LL.Ledger.ScopeSeconds(lastScope)
     local gph = rateText(t.total, t.kills, seconds)
     if W.IsRuneLite() then
         return string.format("Time: %s%sGPH: %s%sTotal: %s", LL.FormatDuration(seconds), SEP, gph, SEP, LL.FormatMoney(t.total))
