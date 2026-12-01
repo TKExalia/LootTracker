@@ -111,6 +111,8 @@ local function printHelp()
     LL.Print("  /lt filter - list filtered items")
     LL.Print("  /lt debug - provider status and event tracing")
     LL.Print("  /lt debuglog (or /lt dl) - open recording window")
+    LL.Print("  /lt incident - view saved Other Loot incident (Clear to discard)")
+    LL.Print("  /lt otheralerts - toggle Other Loot diagnostic alerts")
     LL.Print("  /lt debugprice <itemID|link> - how an item is priced")
 end
 
@@ -147,6 +149,12 @@ SlashCmdList["FOREVERLEDGER"] = function(msg)
         printDebug()
     elseif cmd == "debuglog" or cmd == "dl" then
         LL.Tracker.ShowDebug()
+    elseif cmd == "incident" then
+        LL.Tracker.ShowDebug(true)
+    elseif cmd == "otheralerts" then
+        local settings = LL.DB.settings
+        settings.otherLootAlerts = not settings.otherLootAlerts
+        LL.Print("Other Loot alerts " .. (settings.otherLootAlerts and "ON" or "OFF"))
     elseif cmd == "debugprice" then
         printPrice(rest)
     elseif cmd == "compact" then

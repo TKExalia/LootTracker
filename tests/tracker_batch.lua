@@ -1,0 +1,36 @@
+local now=100
+local attached={}
+local bag={}
+function date() return "12:00:00" end
+C_Container={GetContainerNumSlots=function(b) return b==0 and #bag or 0 end,GetContainerItemInfo=function(b,s) return {itemID=21228,hyperlink="trunk",stackCount=1} end}
+ItemLocation={CreateFromBagAndSlot=function(_,b,s) return s end}
+C_Item={GetItemGUID=function(s) return bag[s] end}
+local LL={DB={settings={otherLootAlerts=true}},Clock=function() return now end,Plain=function(x) return x end,PlainTable=function(x) return x end,RegisterEvent=function() end,Print=function() end,Items={ParseLink=function() return 21228,0 end,Key=function() return "21228:0" end},Guid={},Ledger={AttachGuid=function(id,key,guid,receipt) attached[guid]=receipt end}}
+assert(loadfile("Tracker.lua"))("LootTracker",LL)
+local T=LL.Tracker
+local state=T._state
+local baseline={old={key="21228:0",count=1}}
+state.bagBefore=baseline
+local a,b={},{}
+for i=1,5 do a[i]={container={},entry={}}; b[i]=a[i] end
+b[4]={container={},entry={}}
+local function pending(receipt,id) return {key="21228:0",npcID=id or -1,before=baseline,receipt=receipt,expires=102} end
+state.guidPending={pending(a),pending(b)}
+bag={"old","new1"}
+T.ResolvePendingGuids("partial")
+assert(not next(attached) and #state.guidPending==2)
+bag={"old","new1","new2"}
+T.ResolvePendingGuids("complete")
+assert(attached.new1==a and attached.new2==b and not attached.old and #state.guidPending==0)
+attached={}; baseline={old={key="21228:0",count=1}}; state.bagBefore=baseline
+state.guidPending={pending(a),pending(b,42)}
+T.ResolvePendingGuids("mixed source")
+assert(not next(attached) and #state.guidPending==2)
+T.Trace("first receipt")
+T.CaptureOtherLoot("Eel",1)
+local saved=LL.DB.settings.otherLootIncident
+assert(saved and saved:find("first receipt",1,true))
+T.Trace("later receipt")
+T.CaptureOtherLoot("Other",1)
+assert(LL.DB.settings.otherLootIncident==saved)
+print("tracker batch and incident regressions passed")

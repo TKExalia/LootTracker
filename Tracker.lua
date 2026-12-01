@@ -42,11 +42,16 @@ local function logText()
 end
 local debugFrame, debugEdit, debugStatus, recordButton
 local debugDirty = false
+local incidentView = false
+local function displayedLog()
+    return incidentView and (LL.DB.settings.otherLootIncident or "") or logText()
+end
 local function updateStatus()
-    if debugStatus then debugStatus:SetText(tracing and "Rolling log" or "Paused") end
+    if debugStatus then debugStatus:SetText(incidentView and "Incident" or (tracing and "Rolling log" or "Paused")) end
     if recordButton then recordButton:SetText(tracing and "Pause Recording" or "Resume Recording") end
 end
-function Tracker.ShowDebug()
+function Tracker.ShowDebug(incident)
+    incidentView = incident == true
     if not debugFrame then
         local f = CreateFrame("Frame", "ForeverLedgerDebugFrame", UIParent, "BasicFrameTemplateWithInset")
         local saved = LL.DB.settings.debugWindow or {}
@@ -60,13 +65,17 @@ function Tracker.ShowDebug()
         local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate"); scroll:SetPoint("TOPLEFT", 12, -32); scroll:SetPoint("BOTTOMRIGHT", -30, 48)
         local edit = CreateFrame("EditBox", nil, scroll); edit:SetMultiLine(true); edit:SetFontObject(ChatFontNormal); edit:SetWidth(f:GetWidth()-42); edit:SetAutoFocus(false); scroll:SetScrollChild(edit); debugEdit = edit
         local function button(label, x, fn) local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate"); b:SetSize(110, 24); b:SetPoint("BOTTOMLEFT", x, 12); b:SetText(label); b:SetScript("OnClick", fn); return b end
-        button("Select All", 12, function() edit:SetText(logText()); edit:SetFocus(); edit:HighlightText() end)
-        button("Clear", 130, function() lines, logHead, logCount = {}, 1, 0; lastTargetDiagnostic = nil; edit:SetText("") end)
-        button("Refresh", 248, function() edit:SetText(logText()) end)
+        button("Select All", 12, function() edit:SetText(displayedLog()); edit:SetFocus(); edit:HighlightText() end)
+        button("Clear", 130, function()
+            if incidentView then LL.DB.settings.otherLootIncident = nil
+            else lines, logHead, logCount = {}, 1, 0; lastTargetDiagnostic = nil end
+            edit:SetText("")
+        end)
+        button("Refresh", 248, function() edit:SetText(displayedLog()) end)
         recordButton = button("Start Recording", 366, function() Tracker.SetTracing(not tracing) end); recordButton:SetWidth(145)
         debugStatus = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); debugStatus:SetPoint("BOTTOMRIGHT", -15, 18)
         f:SetScript("OnUpdate", function()
-            if debugDirty and not edit:HasFocus() then edit:SetText(logText()); debugDirty = false end
+            if debugDirty and not incidentView and not edit:HasFocus() then edit:SetText(displayedLog()); debugDirty = false end
         end)
         local grip = LL.Widgets.AddResizeGrip(f, 620, 220, saveGeometry)
         local startX, startY, startW, startH
@@ -93,7 +102,7 @@ function Tracker.ShowDebug()
         f:HookScript("OnSizeChanged", function() edit:SetWidth(math.max(100, f:GetWidth()-42)) end)
         debugFrame = f
     end
-    debugEdit:SetText(logText()); debugFrame:Show(); updateStatus()
+    debugEdit:SetText(displayedLog()); debugFrame:Show(); updateStatus()
 end
 function Tracker.SetTracing(on) tracing = on and true or false; lastTargetDiagnostic = nil; updateStatus() end
 function Tracker.IsTracing() return tracing end
@@ -113,6 +122,17 @@ local function trace(fmt, ...)
 end
 
 Tracker.Trace = trace
+
+function Tracker.CaptureOtherLoot(name, qty)
+    if not tracing or not LL.DB.settings.otherLootAlerts then return end
+    local settings = LL.DB.settings
+    if not settings.otherLootIncident then
+        settings.otherLootIncident = logText()
+        LL.Print(string.format("Other Loot: %s x%d. Incident saved; /lt incident to view.", name, qty))
+    else
+        LL.Print(string.format("Other Loot: %s x%d. Earlier incident retained.", name, qty))
+    end
+end
 
 -- ---------------------------------------------------------------------
 -- Chat patterns, compiled from the client's own format strings so the
@@ -439,7 +459,9 @@ function Tracker.ResolvePendingGuids(reason)
                 if #p.receipt ~= #first.receipt then safe = false
                 else
                     for i, ref in ipairs(p.receipt) do
-                        if ref.container ~= first.receipt[i].container or ref.entry ~= first.receipt[i].entry then safe = false; break end
+                        -- RecordItem creates a distinct rolling-hour bucket per receipt (scope 4).
+                        -- All other backing entries must agree; attach each GUID to its own receipt.
+                        if i ~= 4 and (ref.container ~= first.receipt[i].container or ref.entry ~= first.receipt[i].entry) then safe = false; break end
                     end
                 end
             end
@@ -451,8 +473,9 @@ function Tracker.ResolvePendingGuids(reason)
                     end
                 end
                 if #candidates == #group then
-                    for _, guid in ipairs(candidates) do
-                        Ledger.AttachGuid(first.npcID, key, guid, first.receipt)
+                    table.sort(candidates)
+                    for i, guid in ipairs(candidates) do
+                        Ledger.AttachGuid(first.npcID, key, guid, group[i].receipt)
                         first.before[guid] = after[guid]
                         trace("GUID resolved batch %s: %s", key, guid)
                     end
@@ -504,13 +527,14 @@ local function objectTooltip()
 end
 
 if GameTooltip and GameTooltip.HookScript then
-    local last
+    local last, lastAt
     GameTooltip:HookScript("OnUpdate", function(self)
+        if not tracing then return end
         local name, guid, kind = objectTooltip()
         if not name then return end
         local key = name .. "|" .. tostring(guid) .. "|" .. tostring(kind)
-        if key ~= last then
-            last = key
+        if kind == 4 and key ~= last and (not lastAt or LL.Clock() - lastAt >= 0.25) then
+            last, lastAt = key, LL.Clock()
             trace("tooltip: %s guid=%s type=%s", name, tostring(guid), tostring(kind))
         end
     end)
@@ -878,6 +902,7 @@ function Tracker.OnChatLoot(text, playerName)
         trace("tracked item GUID: %s", tostring(guid))
         if npcID == -1 then Ledger.SetName(-1, "Fishing") end
         trace("you: %s x%d -> #%s (%s)", name or itemKey, qty, tostring(npcID), how)
+        if receipt and not npcID then Tracker.CaptureOtherLoot(name or itemKey, qty) end
     else
         Ledger.RecordUnclaimed(npcID, itemKey, name, link, qty)
         trace("%s: %s x%d -> #%s (%s)", tostring(player), name or itemKey, qty, tostring(npcID), how)

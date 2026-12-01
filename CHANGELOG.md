@@ -1,3 +1,8 @@
+## v0.4.98
+- Resolve simultaneous identical receipts across distinct rolling-hour buckets.
+- Add opt-in Other Loot alerts and preserved incident log (/lt otheralerts, /lt incident).
+- Limit tooltip diagnostics to world objects.
+
 ## v0.4.97
 - Refresh cached loot valuations when the auction house closes, allowing updated auction scan prices to appear.
 
