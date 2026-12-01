@@ -917,7 +917,23 @@ LL.RegisterEvent("LOOT_CLOSED", function() trace("event LOOT_CLOSED"); Tracker.O
 LL.RegisterEvent("CHAT_MSG_LOOT", function(_, text, playerName) trace("event CHAT_MSG_LOOT: %s", tostring(LL.Plain(text))); Tracker.OnChatLoot(text, playerName) end)
 LL.RegisterEvent("CHAT_MSG_MONEY", function(_, text) trace("event CHAT_MSG_MONEY: %s", tostring(LL.Plain(text))); Tracker.OnChatMoney(text) end)
 
-LL.RegisterEvent("PLAYER_TARGET_CHANGED", function() lastTargetDiagnostic = nil; Guid.LearnUnit("target") end)
+local lastInstanceProbe
+LL.RegisterEvent("PLAYER_TARGET_CHANGED", function()
+    lastTargetDiagnostic = nil
+    Guid.LearnUnit("target")
+    if not tracing then return end
+    local name, kind, _, _, _, _, _, mapID = GetInstanceInfo()
+    kind = LL.Plain(kind)
+    if kind ~= "party" and kind ~= "raid" then return end
+    local ok, guid = pcall(function() return LL.Plain(UnitGUID("target")) end)
+    if not ok or type(guid) ~= "string" then return end
+    local objectType, server, instance, zone = guid:match("^([^-]+)%-[^-]+%-([^-]+)%-([^-]+)%-([^-]+)%-")
+    if objectType ~= "Creature" and objectType ~= "Vehicle" then return end
+    local key = table.concat({server, instance, zone}, ":")
+    if key == lastInstanceProbe then return end
+    lastInstanceProbe = key
+    trace("instance probe: %s map=%s server=%s instance=%s zoneUID=%s guid=%s", tostring(LL.Plain(name)), tostring(LL.Plain(mapID)), server, instance, zone, guid)
+end)
 
 local lastMouseover = 0
 LL.RegisterEvent("UPDATE_MOUSEOVER_UNIT", function()
@@ -1014,6 +1030,7 @@ optional("INSTANCE_RESET_FAILED", function(_, ...)
     trace("INSTANCE_RESET_FAILED: %s", table.concat(parts, " | "))
 end)
 optional("PLAYER_ENTERING_WORLD", function()
+    lastInstanceProbe = nil
     local name, kind, _, _, _, _, _, mapID = GetInstanceInfo()
     trace("instance transition: %s | %s | map=%s", tostring(LL.Plain(name)), tostring(LL.Plain(kind)), tostring(LL.Plain(mapID)))
 end)

@@ -1,3 +1,6 @@
+## v0.4.84
+- Log candidate instance identity fields from targeted dungeon creatures, once per identity per entry. Diagnostic only; no changes to run separation.
+
 ## v0.4.83
 - Add /lt resetwindow to restore the main window to its default size and centered position without resetting loot.
 

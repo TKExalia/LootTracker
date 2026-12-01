@@ -196,3 +196,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - Next autonomous task: performance and data integrity review, starting with Report.Build and refresh costs. Archived duration and fallback rename have automated coverage. Deferred natural gameplay evidence: non-leader reset, alternate world-object identity, pre-turn-in quest receipts. Do not repeat verified tests.
 
 - v0.4.83: Added /lt resetwindow recovery command. User reports intermittent resize jump; underlying cause not yet established. Verify recovery command in game.
+
+- v0.4.84: User reports dungeon runs consistently combine. Added instance GUID probes on target change; compare initial entry, same-instance reentry and reset/reentry. Map ID is not a unique run ID. No separation logic changed until evidence confirms a stable discriminator.
