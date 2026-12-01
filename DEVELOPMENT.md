@@ -216,3 +216,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.91 CI and historical summary live test passed. v0.4.92 caches compact strip report until UI.Refresh or strip show; timer/rate still updated every second. Live test compact strip timer, loot total, reset and reopening. CI pending.
 
 - v0.4.93: user reported compact strip cannot move or expand. Independent UIParent anchor and higher strata address possible layout/input overlap; root cause not confirmed. Test collapse, drag, expand and resetwindow. CI pending.
+
+- v0.4.93: user confirmed compact strip works after positioning/input changes. Do not reopen drag/expand unless regression reported. Compact strip live timer, loot and reset cache invalidation still need verification.
