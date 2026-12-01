@@ -23,3 +23,13 @@ market=300
 assert(LL.Pricing.GetBestPrice("1:0")==200)
 events.AUCTION_HOUSE_CLOSED()
 assert(LL.Pricing.GetBestPrice("1:0")==300)
+
+local loaded=false
+LL.Items.Info=function() if loaded then return {quality=0,sellPrice=15} end end
+LL.Pricing.Flush()
+assert(LL.Pricing.GetBestPrice("1:0")==300)
+assert(LL.Pricing.GetBestPrice("1:5")==300)
+loaded=true
+events.ITEM_DATA_LOAD_RESULT(nil,1)
+assert(LL.Pricing.GetBestPrice("1:0")==15)
+assert(LL.Pricing.GetBestPrice("1:5")==15)
