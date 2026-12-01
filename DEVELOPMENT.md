@@ -222,3 +222,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - User confirmed compact strip cache behaviour looks correct on v0.4.93. Close compact strip verification; resume data integrity review.
 
 - v0.4.94: avoid no-op hour cache invalidation in Consume and SetName. Regression coverage added. CI pending. No gameplay test needed for this change.
+
+- v0.4.94 CI passed. User explicitly decided archived sessions retain original loot valuation when items are consumed later; do not retroactively mark archived loot consumed. Existing behavior is intentional.
