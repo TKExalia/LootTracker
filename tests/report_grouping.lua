@@ -89,3 +89,17 @@ assert(filtered.totals.itemValue==60 and filtered.totals.coin==12 and filtered.t
 assert(#R.Build("alltime",nil,true,"[missing]").sections==0)
 assert(#R.Build("alltime",nil,true," ").sections==#R.Build("alltime",nil,true).sections)
 assert(snapshot.mobs[1].items.x.count==4)
+
+local avg, unit, count = R.SourceAverage({npcID=1},snapshot)
+assert(avg==18 and unit=="kill" and count==2)
+avg,unit,count=R.SourceAverage({group="corpse"},snapshot)
+assert(avg==18 and unit=="kill" and count==4)
+avg,unit,count=R.SourceAverage({npcID=-1},snapshot)
+assert(avg==12 and unit=="catch" and count==3)
+assert(R.SourceAverage({isOther=true},snapshot)==nil)
+assert(R.SourceAverage({group="roll"},snapshot)==nil)
+local old=LL.Pricing.GetBestPrice
+LL.Pricing.GetBestPrice=function() return nil end
+local _,_,_,partial=R.SourceAverage({npcID=1},snapshot)
+assert(partial)
+LL.Pricing.GetBestPrice=old

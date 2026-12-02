@@ -145,6 +145,34 @@ local function groupSections(sections, settings)
     return out
 end
 
+-- Value per observed source action, using the same net valuation as the ledger.
+function Report.SourceAverage(section, snapshot)
+    local id, group = section.npcID, section.group
+    if section.isOther or group == "roll" or (id and id <= -1000000000) then return nil end
+    local cat = group or (id and category(id))
+    local label = ({corpse="kill", skin="skin", quest="quest", object="object", container="opening"})[cat]
+    if id == -1 then label = "catch" elseif id == -2 then label = "disenchant" end
+    if not label then return nil end
+    local count, value, incomplete = 0, 0, false
+    for npcID, rec in pairs(snapshot.mobs) do
+        if (group and category(npcID) == group) or (not group and npcID == id) then
+            count = count + (cat == "corpse" and (rec.kills or 0) or (rec.actions or 0))
+            value = value + (rec.coin or 0)
+            for key, item in pairs(rec.items or {}) do
+                if not Ledger.IsFiltered(key) then
+                    local qty = math.max(0, (item.count or 0) - (item.consumed or 0))
+                    if qty > 0 then
+                        local price = Pricing.GetBestPrice(key, item.link)
+                        if not price then incomplete = true end
+                        value = value + qty * (price or 0)
+                    end
+                end
+            end
+        end
+    end
+    return count > 0 and value / count or nil, label, count, incomplete
+end
+
 function Report.Build(scope, archived, grouped, search)
     scope = scope or "session"
     local settings = LL.DB.settings

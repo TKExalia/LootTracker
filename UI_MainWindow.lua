@@ -76,10 +76,43 @@ local function onHeaderClick(frame, button)
     UI.Refresh()
 end
 
+local function showHeaderTooltip(frame)
+    local sec = frame.section
+    if not sec then return end
+    local scope = lastScope or "session"
+    local snapshot = historyEntry and historyEntry.snapshot or LL.Ledger.Snapshot(scope)
+    local current, unit, count, partial = LL.Report.SourceAverage(sec, snapshot)
+    if not unit then return end
+    local lifetime, _, lifeCount, lifePartial = LL.Report.SourceAverage(sec, LL.Ledger.Snapshot("alltime"))
+    GameTooltip:SetOwner(frame, "ANCHOR_RIGHT")
+    GameTooltip:SetText(sec.name, 1, 1, 1)
+    GameTooltip:AddLine("Average loot value per " .. unit, 0.8, 0.8, 0.8)
+    local function add(label, value, n, missing, compare)
+        local red, green, blue = 1, 1, 1
+        if compare and value and lifetime and not missing and not lifePartial then
+            if value > lifetime then red, green, blue = 0.3, 1, 0.3
+            elseif value < lifetime then red, green, blue = 1, 0.3, 0.3 end
+        end
+        local text = value and ((missing and "~" or "") .. LL.FormatMoney(math.floor(value + 0.5)) .. " (" .. n .. ")") or "--"
+        GameTooltip:AddDoubleLine(label, text, 1, 1, 1, red, green, blue)
+    end
+    if scope ~= "alltime" then
+        local label = historyEntry and "Selected record" or ({session="This Session", hour="Last Hour", zone="This Zone / Dungeon"})[scope]
+        add(label, current, count, partial, true)
+    end
+    add(settings().characterLifetime and "All Time (Character)" or "All Time (Account)", lifetime, lifeCount, lifePartial, false)
+    if partial or lifePartial then GameTooltip:AddLine("~ Some loot has no known price", 0.7, 0.7, 0.7) end
+    GameTooltip:Show()
+end
+
 local function buildHeader(frame)
     frame.built = true
     frame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     frame:SetScript("OnClick", onHeaderClick)
+    frame:SetScript("OnEnter", showHeaderTooltip)
+    local function hideTooltip(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end
+    frame:SetScript("OnLeave", hideTooltip)
+    frame:HookScript("OnHide", hideTooltip)
 
     if W.IsRuneLite() then
         local bg = frame:CreateTexture(nil, "BACKGROUND")

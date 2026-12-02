@@ -252,3 +252,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.98 CI passed. v0.4.99 adds transient case-insensitive literal source search across scopes, before grouping and pricing; matching sources retain drop stats. Summary reflects filtered records, rates use full scope duration. Search persists across tabs during login, not saved. Live test search, clear, grouping, layout across skins. CI pending.
 
 - v0.4.100: Other Loot alerts default to enabled via ApplyDefaults; explicit false remains preserved across reloads. Existing /lt otheralerts toggle already writes saved account settings.
+
+- v0.4.101: header hover averages use net ledger value, observed kills/actions, selected scope and lifetime; grouped sources aggregate weighted counts, unknown prices marked approximate, no average for Other Loot or group rolls. CI pending. Live test header hover in all styles and historical records.

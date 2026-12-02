@@ -1,3 +1,6 @@
+## v0.4.101
+- Category header tooltips show average net loot value per tracked action, comparing selected scope with All Time.
+
 ## v0.4.100
 - Enable Other Loot diagnostic alerts by default while preserving explicitly saved preferences.
 
