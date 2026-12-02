@@ -41,15 +41,10 @@ end
 -- before the name was known.
 local function remember(npcID, name)
     if not npcID or not name then return end
+    local changed = LL.DB.npcNames[npcID] ~= name
     LL.DB.npcNames[npcID] = name
-    local rec = LL.DB.mobs[npcID]
-    if rec and not rec.name then
-        rec.name = name
-        local session = LL.CharDB and LL.CharDB.session
-        local srec = session and session.mobs and session.mobs[npcID]
-        if srec and not srec.name then srec.name = name end
-        LL.Fire("LEDGER_CHANGED")
-    end
+    if LL.Ledger then LL.Ledger.SetName(npcID, name) end
+    if changed then LL.Fire("LEDGER_CHANGED") end
 end
 
 local function nameFromToken(guid)
@@ -94,9 +89,6 @@ function Guid.LearnUnit(unit)
     if LL.Plain(UnitIsPlayer(unit)) then return end
     local name = LL.Plain(UnitName(unit))
     if type(name) ~= "string" or name == "" then return end
-    if LL.DB.npcNames[npcID] == name then
-        local rec = LL.DB.mobs[npcID]
-        if rec and rec.name then return end
-    end
+    if LL.DB.npcNames[npcID] == name then return end
     remember(npcID, name)
 end

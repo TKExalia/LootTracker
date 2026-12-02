@@ -1,3 +1,7 @@
+## v0.4.105
+- Resolve unnamed records using cached source names, including archived reports and search.
+- Propagate newly learned names across live ledger scopes.
+
 ## v0.4.104
 - Bind scoped removal and header averages to the displayed historical record, not a retained history selection.
 - Match displayed source names in search, including GL prefixes.

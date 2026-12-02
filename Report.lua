@@ -178,10 +178,14 @@ function Report.SourceAverage(section, snapshot)
     return count > 0 and value / count or nil, label, count, incomplete
 end
 
+local function knownName(id, rec)
+    return rec.name or (LL.DB.npcNames and LL.DB.npcNames[id])
+end
 local function sourceName(id, rec)
-    if not rec.name then return "Unknown (#" .. tostring(id) .. ")" end
-    if id <= -1000000000 then return "GL - " .. rec.name:gsub(" %(Group Loot%)$", "") end
-    return rec.name
+    local name = knownName(id, rec)
+    if not name then return "Unknown (#" .. tostring(id) .. ")" end
+    if id <= -1000000000 then return "GL - " .. name:gsub(" %(Group Loot%)$", "") end
+    return name
 end
 
 function Report.Build(scope, archived, grouped, search)
@@ -227,7 +231,7 @@ function Report.Build(scope, archived, grouped, search)
         sections[#sections + 1] = {
             npcID = npcID,
             name = sourceName(npcID, rec),
-            unnamed = rec.name == nil,
+            unnamed = knownName(npcID, rec) == nil,
             kills = rec.kills or 0,
             actions = rec.actions,
             coin = rec.coin or 0,

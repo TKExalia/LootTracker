@@ -112,3 +112,10 @@ assert(R.CoinIcon(10000):find("INV_Misc_Coin_02",1,true))
 -- Search matches the actual displayed group-loot source name.
 local gl = R.Build("alltime",nil,true,"GL - Dungeon A")
 assert(#gl.sections==1 and gl.sections[1].npcID==-1000000000)
+
+-- Cached names resolve unnamed live and historical records without mutating snapshots.
+snapshot.mobs[1].name=nil
+LL.DB.npcNames={[1]="Recovered Gargoyle"}
+local recovered=R.Build("zone",archived,true,"Recovered Gargoyle")
+assert(#recovered.sections==1 and recovered.sections[1].name=="Recovered Gargoyle" and not recovered.sections[1].unnamed)
+assert(snapshot.mobs[1].name==nil)
