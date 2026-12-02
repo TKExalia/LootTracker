@@ -1,3 +1,6 @@
+## v0.4.110
+- Label archive actions explicitly; retain reset labels for destructive actions.
+
 ## v0.4.109
 - Distribute summary values across three equal responsive columns.
 

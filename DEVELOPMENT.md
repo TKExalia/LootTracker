@@ -276,3 +276,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.108: attempt right-edge cursor anchoring on returned context menu frame, guarded for client API compatibility. Live test required to establish whether Forever returns the menu frame and retains the anchor.
 
 - User verified record menu positioning, oldest-record shortcut and compact spacing. v0.4.109 evenly distributes summary values in three responsive columns, including All Time. Visual verification at narrow widths pending; unknown names still awaiting feedback.
+
+- v0.4.110: user approved Archive Session/Dungeon/Zone labels; Reset Hour and Reset All Time unchanged. No behavior change.

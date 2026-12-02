@@ -590,7 +590,7 @@ local function updateSummary()
         setSummary(sessionSummary(lastReport))
         window.restartButton:SetShown(not historyEntry or (lastScope ~= "session" and lastScope ~= "zone"))
         local z = lastScope == "zone" and LL.Ledger.Zone()
-        window.restartButton:SetText(lastScope == "session" and "Restart Session" or lastScope == "hour" and "Reset Hour" or (z and z.inside and "Reset Dungeon" or "Reset Zone"))
+        window.restartButton:SetText(lastScope == "session" and "Archive Session" or lastScope == "hour" and "Reset Hour" or (z and z.inside and "Archive Dungeon" or "Archive Zone"))
         if lastReport.anyUnpriced then
             window.note:SetText(GREY .. "some items have no price yet|r")
         else
@@ -811,7 +811,7 @@ local function createWindow()
     window.resetButton.icon:SetTexCoord(0, 1, 0, 1)
 
     -- Summary line and Restart Session.
-    window.restartButton = W.CreateButton(window, "Restart Session", 110, 20, function()
+    window.restartButton = W.CreateButton(window, "Archive Session", 110, 20, function()
         local scope = lastScope
         if scope == "session" then
             W.Confirm("RESTART", "Archive this session to the history and start a new one?", function() LL.Session.Restart() end)
