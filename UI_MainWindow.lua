@@ -130,8 +130,16 @@ local function buildHeader(frame)
     line:SetHeight(1)
     line:SetColorTexture(1, 1, 1, W.IsModern() and 0.05 or 0.08)
 
+    -- Two short strokes form a disclosure chevron without relying on font glyphs.
+    frame.disclosure = {}
+    for i = 1, 2 do
+        local stroke = frame:CreateTexture(nil, "OVERLAY")
+        stroke:SetColorTexture(0.8, 0.8, 0.8, 1)
+        stroke:SetSize(7, 2)
+        frame.disclosure[i] = stroke
+    end
     frame.portrait = W.CreatePortrait(frame, W.ICON_SIZE)
-    frame.portrait:SetPoint("LEFT", 4, 0)
+    frame.portrait:SetPoint("LEFT", 18, 0)
 
     frame.name = W.CreateLabel(frame, "GameFontNormal", nil, "LEFT")
     frame.kills = W.CreateLabel(frame, "GameFontHighlightSmall", nil, "LEFT")
@@ -202,7 +210,21 @@ local function initHeader(frame, data)
     else
         frame.portrait:Hide()
     end
-    local left = showPortrait and (4 + W.ICON_SIZE + 6) or 6
+    local first, second = frame.disclosure[1], frame.disclosure[2]
+    first:ClearAllPoints()
+    second:ClearAllPoints()
+    if sec.collapsed then
+        first:SetPoint("CENTER", frame, "LEFT", 8, 2)
+        second:SetPoint("CENTER", frame, "LEFT", 8, -2)
+        first:SetRotation(-math.pi / 4)
+        second:SetRotation(math.pi / 4)
+    else
+        first:SetPoint("CENTER", frame, "LEFT", 6, 0)
+        second:SetPoint("CENTER", frame, "LEFT", 10, 0)
+        first:SetRotation(-math.pi / 4)
+        second:SetRotation(math.pi / 4)
+    end
+    local left = showPortrait and (18 + W.ICON_SIZE + 6) or 20
 
     frame.name:ClearAllPoints()
     frame.name:SetPoint("LEFT", left, 0)

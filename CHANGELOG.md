@@ -1,3 +1,6 @@
+## v0.4.111
+- Add disclosure chevrons to show collapsed and expanded header states.
+
 ## v0.4.110
 - Label archive actions explicitly; retain reset labels for destructive actions.
 
