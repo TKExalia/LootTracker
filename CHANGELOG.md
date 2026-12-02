@@ -1,3 +1,7 @@
+## v0.4.104
+- Bind scoped removal and header averages to the displayed historical record, not a retained history selection.
+- Match displayed source names in search, including GL prefixes.
+
 ## v0.4.103
 - Replace small currency textures with full-size inventory coin stacks.
 

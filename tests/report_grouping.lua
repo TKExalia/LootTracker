@@ -108,3 +108,7 @@ assert(R.CoinIcon(99):find("INV_Misc_Coin_06",1,true))
 assert(R.CoinIcon(100):find("INV_Misc_Coin_04",1,true))
 assert(R.CoinIcon(9999):find("INV_Misc_Coin_04",1,true))
 assert(R.CoinIcon(10000):find("INV_Misc_Coin_02",1,true))
+
+-- Search matches the actual displayed group-loot source name.
+local gl = R.Build("alltime",nil,true,"GL - Dungeon A")
+assert(#gl.sections==1 and gl.sections[1].npcID==-1000000000)

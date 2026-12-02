@@ -178,6 +178,12 @@ function Report.SourceAverage(section, snapshot)
     return count > 0 and value / count or nil, label, count, incomplete
 end
 
+local function sourceName(id, rec)
+    if not rec.name then return "Unknown (#" .. tostring(id) .. ")" end
+    if id <= -1000000000 then return "GL - " .. rec.name:gsub(" %(Group Loot%)$", "") end
+    return rec.name
+end
+
 function Report.Build(scope, archived, grouped, search)
     scope = scope or "session"
     local settings = LL.DB.settings
@@ -190,7 +196,7 @@ function Report.Build(scope, archived, grouped, search)
     if query ~= "" then
         local filtered = {mobs={}, unattributed={items={}, unclaimed={}, coin=0}}
         for id, rec in pairs(snapshot.mobs) do
-            local name = rec.name or ("Unknown (#" .. tostring(id) .. ")")
+            local name = sourceName(id, rec)
             if name:lower():find(query, 1, true) then filtered.mobs[id] = rec end
         end
         if ("other loot"):find(query, 1, true) then filtered.unattributed = snapshot.unattributed end
@@ -220,7 +226,7 @@ function Report.Build(scope, archived, grouped, search)
         end
         sections[#sections + 1] = {
             npcID = npcID,
-            name = rec.name and (npcID <= -1000000000 and ("GL - " .. rec.name:gsub(" %(Group Loot%)$", "")) or rec.name) or ("Unknown (#" .. tostring(npcID) .. ")"),
+            name = sourceName(npcID, rec),
             unnamed = rec.name == nil,
             kills = rec.kills or 0,
             actions = rec.actions,

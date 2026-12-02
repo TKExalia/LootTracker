@@ -15,7 +15,7 @@ local SEP = "  |cff777777·|r  "
 
 local window, strip, list
 local lastReport, lastScope, lastHourSnapshot
-local historyEntry
+local historyEntry, displayedHistoryEntry
 local searchText = ""
 local iconsPerRow = 8
 local refreshScheduled = false
@@ -62,7 +62,7 @@ local function onHeaderClick(frame, button)
     if not sec then return end
     if button == "RightButton" then
         if sec.group then return end
-        local targets = LL.Ledger.RemovalTargets(lastScope, historyEntry)
+        local targets = LL.Ledger.RemovalTargets(lastScope, displayedHistoryEntry)
         local entries = {{ text = "Remove source from this record", func = function()
             W.Confirm("REMOVE_SOURCE_SCOPED", "Remove " .. sec.name .. " from this record only?", function()
                 LL.Ledger.RemoveScoped(targets, sec.npcID)
@@ -80,7 +80,7 @@ local function showHeaderTooltip(frame)
     local sec = frame.section
     if not sec then return end
     local scope = lastScope or "session"
-    local snapshot = historyEntry and historyEntry.snapshot or LL.Ledger.Snapshot(scope)
+    local snapshot = displayedHistoryEntry and displayedHistoryEntry.snapshot or LL.Ledger.Snapshot(scope)
     local current, unit, count, partial = LL.Report.SourceAverage(sec, snapshot)
     if not unit then return end
     local lifetime, _, lifeCount, lifePartial = LL.Report.SourceAverage(sec, LL.Ledger.Snapshot("alltime"))
@@ -97,7 +97,7 @@ local function showHeaderTooltip(frame)
         GameTooltip:AddDoubleLine(label, text, 1, 1, 1, red, green, blue)
     end
     if scope ~= "alltime" then
-        local label = historyEntry and "Selected record" or ({session="This Session", hour="Last Hour", zone="This Zone / Dungeon"})[scope]
+        local label = displayedHistoryEntry and "Selected record" or ({session="This Session", hour="Last Hour", zone="This Zone / Dungeon"})[scope]
         add(label, current, count, partial, true)
     end
     add(settings().characterLifetime and "All Time (Character)" or "All Time (Account)", lifetime, lifeCount, lifePartial, false)
@@ -329,7 +329,7 @@ end
 local function onEntryClick(button, mouseButton)
     local entry = button.entry
     if not entry or mouseButton ~= "RightButton" or button.grouped then return end
-    local targets = LL.Ledger.RemovalTargets(lastScope, historyEntry)
+    local targets = LL.Ledger.RemovalTargets(lastScope, displayedHistoryEntry)
     local npcID = button.sourceNPC
     local entries = {{ text = "Remove from this record", func = function()
         W.Confirm("REMOVE_ITEM_SCOPED", "Remove " .. (entry.name or "loot") .. " from this record only?", function()
@@ -641,7 +641,8 @@ local function doRefresh()
         window.searchRow:SetPoint("BOTTOMLEFT", window.inset, "TOPLEFT", 4, 3)
         window.searchRow:SetPoint("BOTTOMRIGHT", window.inset, "TOPRIGHT", -4, 3)
         lastHourSnapshot = lastScope == "hour" and LL.Ledger.Snapshot("hour") or nil
-        lastReport = LL.Report.Build(lastScope, show and historyEntry or nil, true, searchText)
+        displayedHistoryEntry = show and historyEntry or nil
+        lastReport = LL.Report.Build(lastScope, displayedHistoryEntry, true, searchText)
         list:SetElements(buildElements(lastReport))
         local expanded = false
         for _, sec in ipairs(lastReport.sections) do
