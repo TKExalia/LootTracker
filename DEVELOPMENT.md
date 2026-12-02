@@ -262,3 +262,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.103: user reported low-resolution silver/copper tiles; switch to native inventory stacks 02/04/06, preserving denomination thresholds. Visual verification pending.
 
 - Dec 2 13:20–13:24 additional live log: six trunks (four individual, two simultaneous), six distinct GUID resolutions and six matched consumptions, six drop samples including coin-only opening; combined coin 299+321+294=914 copper. No Other Loot fallback observed. Final fishing catch tooltip=Quests despite prior Floating Wreckage hover, confirming tooltip names are unreliable for pool attribution. Exact installed version unknown, batch fix active.
+
+- User verified v0.4.103 average header tooltips and search, explicitly likes automatic separation of grouped categories during search. Silver inventory coin icon looks good; copper not yet seen, no dedicated test required. Close search and average live verification; copper visual confirmation deferred to natural gameplay.
