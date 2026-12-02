@@ -693,9 +693,9 @@ local function doRefresh()
         W.SetIcon(window.sectionsButton, expanded and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up")
         window.sectionsButton.icon:SetTexCoord(0, 1, 0, 1)
         updateSummary()
-        window.tabs:Select(({session=1, hour=2, zone=3, alltime=4})[lastScope])
+        window.tabs:Select(({zone=1, hour=2, session=3, alltime=4})[lastScope])
         local z = LL.Ledger.Zone()
-        local tab = window.tabs.tabs[3]
+        local tab = window.tabs.tabs[1]
         local label = z and z.inside and "This Dungeon" or "This Zone"
         if tab.text then
             tab.text:SetText(label)
@@ -987,9 +987,9 @@ local function createWindow()
     window.inset = inset
     list = createList(inset)
 
-    window.tabs = W.CreateTabs(window, { "This Session", "Last Hour", "This Zone", "All Time" }, function(index)
+    window.tabs = W.CreateTabs(window, { "This Zone", "Last Hour", "This Session", "All Time" }, function(index)
         historyEntry = nil
-        setViewMode(({ "session", "hour", "zone", "alltime" })[index])
+        setViewMode(({ "zone", "hour", "session", "alltime" })[index])
     end, 8, -(top - 2))
 
     window:SetScript("OnShow", function()

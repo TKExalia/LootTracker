@@ -288,3 +288,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - User verified header chevrons update correctly for individual and bulk collapse/expand. Close live verification.
 
 - v0.4.113: move destructive global reset into Settings with explicit warning; scope-specific actions unchanged. Visual verification pending. User reports window jumps on initial mouse-down, resetwindow recovers; root cause remains unconfirmed.
+
+- v0.4.114: swap zone and session tab positions, update selection mapping and dynamic zone/dungeon label index. Saved scope keys unchanged. Visual verification pending.

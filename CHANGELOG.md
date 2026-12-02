@@ -1,3 +1,6 @@
+## v0.4.114
+- Swap This Zone/Dungeon and This Session tabs.
+
 ## v0.4.113
 - Move Reset All Data from the main toolbar to Settings, retaining confirmation.
 
