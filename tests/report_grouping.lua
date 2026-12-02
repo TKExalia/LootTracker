@@ -119,3 +119,28 @@ LL.DB.npcNames={[1]="Recovered Gargoyle"}
 local recovered=R.Build("zone",archived,true,"Recovered Gargoyle")
 assert(#recovered.sections==1 and recovered.sections[1].name=="Recovered Gargoyle" and not recovered.sections[1].unnamed)
 assert(snapshot.mobs[1].name==nil)
+
+-- Visibility filters report totals without changing the stored snapshot.
+local before = R.Build("zone",archived,true)
+settings.show_corpse=false
+local hidden=R.Build("zone",archived,true)
+assert(hidden.totals.total==before.totals.total-72)
+assert(hidden.totals.kills==before.totals.kills-4)
+assert(hidden.totals.itemCount==before.totals.itemCount-8)
+assert(hidden.totals.activeSeconds==3600)
+assert(hidden.totals.goldPerHour==hidden.totals.total)
+assert(#R.Build("zone",archived,true,"Gargoyle").sections==0)
+assert(snapshot.mobs[1].items.x.count==4)
+settings.show_corpse=true
+assert(R.Build("zone",archived,true).totals.total==before.totals.total)
+snapshot.unattributed.coin=123
+settings.show_other=false
+assert(R.Build("zone",archived,true).totals.total==before.totals.total)
+assert(snapshot.unattributed.coin==123)
+settings.show_other=true
+assert(R.Build("zone",archived,true).totals.total==before.totals.total+123)
+for _,opt in ipairs(R.CategoryOptions) do settings["show_"..opt[1]]=false end
+local empty=R.Build("zone",archived,true)
+assert(#empty.sections==0 and empty.totals.total==0 and empty.totals.itemCount==0)
+assert(empty.totals.activeSeconds==3600)
+print("category visibility regression tests passed")
