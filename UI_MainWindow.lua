@@ -574,7 +574,7 @@ local function layoutContent()
     local showHistory = lastScope == "session" or lastScope == "zone"
     local hasNote = window.note:GetText() and window.note:GetText() ~= ""
     local nextY = top + 43 + (hasNote and 14 or 0)
-    window.historyPrev:SetPoint("TOPLEFT", 8, -nextY)
+    window.historyOldest:SetPoint("TOPLEFT", 8, -nextY)
     window.historyLive:SetPoint("TOPRIGHT", -8, -nextY)
     window.inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -(nextY + (showHistory and 24 or 0) + 24))
 end
@@ -638,6 +638,8 @@ local function doRefresh()
         local index = 0
         for i, entry in ipairs(available) do if entry == historyEntry then index = i end end
         local show = lastScope == "session" or lastScope == "zone"
+        window.historyOldest:SetShown(show)
+        window.historyOldest:SetEnabled(index < #available)
         window.historyPrev:SetShown(show)
         window.historyNext:SetShown(show)
         window.historyLive:SetShown(show)
@@ -839,7 +841,9 @@ local function createWindow()
     end
     window.historyPrev = W.CreateButton(window, "<", 24, 20, function() navigate(1) end)
     window.historyNext = W.CreateButton(window, ">", 24, 20, function() navigate(-1) end)
-    window.historyPrev:SetPoint("TOPLEFT", 8, -(top + 58 + tabOffset))
+    window.historyOldest = W.CreateButton(window, "<<", 30, 20, function() navigate(math.huge) end)
+    window.historyOldest:SetPoint("TOPLEFT", 8, -(top + 58 + tabOffset))
+    window.historyPrev:SetPoint("LEFT", window.historyOldest, "RIGHT", 2, 0)
     window.historyLive = W.CreateButton(window, ">>", 30, 20, function()
         historyEntry = nil
         UI.Refresh()

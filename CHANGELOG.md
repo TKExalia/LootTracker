@@ -1,3 +1,6 @@
+## v0.4.107
+- Add symmetric oldest-record navigation button (<<).
+
 ## v0.4.106
 - Compact main window header spacing; reserve note space only when needed.
 
