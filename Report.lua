@@ -14,7 +14,11 @@ local Items, Ledger, Pricing = LL.Items, LL.Ledger, LL.Pricing
 
 local EMPTY = {}
 local MIN_RATE_SECONDS = 60
-local COIN_ICON = 133784 -- INV_Misc_Coin_02
+function Report.CoinIcon(copper)
+    if copper >= 10000 then return "Interface\\MoneyFrame\\UI-GoldIcon" end
+    if copper >= 100 then return "Interface\\MoneyFrame\\UI-SilverIcon" end
+    return "Interface\\MoneyFrame\\UI-CopperIcon"
+end
 
 local function itemEntry(itemKey, rec, unclaimed, state)
     local link = rec.link
@@ -80,7 +84,7 @@ local function buildEntries(items, unclaimedItems, coin, state, showUnclaimed)
     end
     if (coin or 0) > 0 then
         entries[#entries + 1] = {
-            kind = "coin", name = "Coin", count = coin, value = coin, icon = COIN_ICON, quality = 1, unclaimed = false,
+            kind = "coin", name = "Coin", count = coin, value = coin, icon = Report.CoinIcon(coin), quality = 1, unclaimed = false,
         }
     end
     sortEntries(entries)
@@ -135,6 +139,7 @@ local function groupSections(sections, settings)
                     target.count = target.count + e.count
                     target.value = target.value + e.value
                     target.consumed = (target.consumed or 0) + (e.consumed or 0)
+                    if target.kind == "coin" then target.icon = Report.CoinIcon(target.value) end
                 end
             end
         else

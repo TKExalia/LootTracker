@@ -1,3 +1,6 @@
+## v0.4.102
+- Use copper, silver or gold coin icons according to the displayed coin amount, including grouped sources.
+
 ## v0.4.101
 - Category header tooltips show average net loot value per tracked action, comparing selected scope with All Time.
 

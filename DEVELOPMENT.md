@@ -254,3 +254,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.100: Other Loot alerts default to enabled via ApplyDefaults; explicit false remains preserved across reloads. Existing /lt otheralerts toggle already writes saved account settings.
 
 - v0.4.101: header hover averages use net ledger value, observed kills/actions, selected scope and lifetime; grouped sources aggregate weighted counts, unknown prices marked approximate, no average for Other Loot or group rolls. CI pending. Live test header hover in all styles and historical records.
+
+- v0.4.102: denomination-aware coin tile icons at 100 and 10000 copper; use standard MoneyFrame textures, keep existing abbreviated amount text. Boundary tests added; live visual verification pending.

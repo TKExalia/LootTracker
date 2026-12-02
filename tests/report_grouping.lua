@@ -103,3 +103,8 @@ LL.Pricing.GetBestPrice=function() return nil end
 local _,_,_,partial=R.SourceAverage({npcID=1},snapshot)
 assert(partial)
 LL.Pricing.GetBestPrice=old
+
+assert(R.CoinIcon(99):find("CopperIcon",1,true))
+assert(R.CoinIcon(100):find("SilverIcon",1,true))
+assert(R.CoinIcon(9999):find("SilverIcon",1,true))
+assert(R.CoinIcon(10000):find("GoldIcon",1,true))

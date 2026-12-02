@@ -394,7 +394,7 @@ local function initRow(frame, data)
         local icon = entry.icon
         if type(icon) ~= "number" and type(icon) ~= "string" then icon = "Interface\\Icons\\INV_Misc_QuestionMark" end
         if entry.kind == "coin" then
-            W.FillItemButton(button, W.COIN_ICON, 1, 1, nil, false)
+            W.FillItemButton(button, LL.Report.CoinIcon(entry.value), 1, 1, nil, false)
             W.SetItemButtonCountText(button, LL.FormatMoneyShort(entry.value))
         else
             W.FillItemButton(button, icon, entry.count, entry.quality, entry.link, entry.unclaimed)
