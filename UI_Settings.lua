@@ -75,6 +75,12 @@ local function buildCanvas()
 
     local open = W.CreateButton(canvas, "Open Loot Ledger", 140, 22, function() UI.Show() end)
     open:SetPoint("TOPRIGHT", -16, -14)
+    local resetAll = W.CreateButton(canvas, "Reset All Data", 140, 22, function()
+        W.Confirm("RESET_ALL", "Wipe account-wide loot and this character’s lifetime, recent loot, session and history?", function() LL.Ledger.ResetAll() end)
+    end)
+    resetAll:SetPoint("TOPRIGHT", open, "BOTTOMRIGHT", 0, -38)
+    local resetNote = W.CreateLabel(canvas, "GameFontHighlightSmall", "|cffff6666Permanently deletes loot history|r", "RIGHT")
+    resetNote:SetPoint("TOPRIGHT", resetAll, "BOTTOMRIGHT", 0, -4)
 
     canvas.minimapCheck = W.CreateCheckbox(canvas, "Show minimap button",
         "The addon is always available from the minimap's addon menu; this adds a classic button around the minimap too.",

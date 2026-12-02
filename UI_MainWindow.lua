@@ -794,7 +794,7 @@ local function createWindow()
     -- Toolbar (right-aligned icon buttons).
     local toolbar = CreateFrame("Frame", nil, window)
     toolbar:SetPoint("TOPRIGHT", -8, -(top + tabOffset))
-    toolbar:SetSize(168, 22)
+    toolbar:SetSize(144, 22)
     local x = 0
     local function tool(texture, tooltip, onClick)
         local b = W.CreateIconButton(toolbar, texture, tooltip, onClick, 20)
@@ -803,10 +803,6 @@ local function createWindow()
         return b
     end
     window.collapseButton = tool("Interface\\Buttons\\UI-Panel-CollapseButton-Up", "Collapse to a compact strip", function() UI.SetCompact(true) end)
-    window.resetButton = tool("Interface\\Buttons\\CancelButton-Up", "Reset All", function()
-        W.Confirm("RESET_ALL", "Wipe account-wide loot and this character’s lifetime, recent loot, session and history?", function() LL.Ledger.ResetAll() end)
-    end)
-    window.resetButton.tooltipBody = "Wipes all-time records, this character's session and its history."
     window.settingsButton = tool("Interface\\Icons\\INV_Misc_Gear_01", "Settings", function() UI.OpenSettings() end)
     window.historyButton = tool("Interface\\Icons\\INV_Misc_Note_01", "Session history", function() UI.OpenHistory() end)
     window.debugButton = tool("Interface\\Icons\\INV_Misc_Book_09", "Debug Log", function() LL.Tracker.ShowDebug() end)

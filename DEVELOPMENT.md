@@ -286,3 +286,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - User verified v0.4.112 category settings layout and visibility behavior. Added regression coverage for historical totals, search, restoration, Other Loot and hiding every category. No runtime change; CI pending.
 
 - User verified header chevrons update correctly for individual and bulk collapse/expand. Close live verification.
+
+- v0.4.113: move destructive global reset into Settings with explicit warning; scope-specific actions unchanged. Visual verification pending. User reports window jumps on initial mouse-down, resetwindow recovers; root cause remains unconfirmed.

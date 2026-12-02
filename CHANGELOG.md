@@ -1,3 +1,6 @@
+## v0.4.113
+- Move Reset All Data from the main toolbar to Settings, retaining confirmation.
+
 ## v0.4.112
 - Add category visibility controls; hidden categories excluded from report totals without deleting data.
 - Separate category and filtered-item settings panels.
