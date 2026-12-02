@@ -569,6 +569,16 @@ local function stripText(report)
     return string.format("%s%s%s/hr%s%s", LL.FormatDuration(seconds), SEP, gph, SEP, LL.FormatMoney(t.total))
 end
 
+local function layoutContent()
+    local top = W.ContentTop() + (W.IsModern() and 26 or 0)
+    local showHistory = lastScope == "session" or lastScope == "zone"
+    local hasNote = window.note:GetText() and window.note:GetText() ~= ""
+    local nextY = top + 43 + (hasNote and 14 or 0)
+    window.historyPrev:SetPoint("TOPLEFT", 8, -nextY)
+    window.historyLive:SetPoint("TOPRIGHT", -8, -nextY)
+    window.inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -(nextY + (showHistory and 24 or 0) + 24))
+end
+
 local function updateSummary()
     if not window or not window:IsShown() or not lastReport then return end
     if lastScope ~= "alltime" then
@@ -587,6 +597,7 @@ local function updateSummary()
         window.restartButton:SetText("Reset All Time")
         window.note:SetText((settings().characterLifetime and "Current character" or "All characters") .. (lastReport.anyUnpriced and (GREY .. " - some items have no price yet|r") or ""))
     end
+    layoutContent()
 end
 
 local stripReport
@@ -636,7 +647,7 @@ local function doRefresh()
         window.historyNext:SetEnabled(index > 0)
         local live = show and (lastScope == "zone" and LL.Ledger.Zone() or LL.Session.Get())
         window.historyLabel:SetText((index == 0 and ((live and live.customName) or (lastScope == "zone" and ((live and live.label) or "Zone / Dungeon") or "Current session")) or ((historyEntry.customName or historyEntry.label or "Session") .. " · " .. date("%b %d, %H:%M", historyEntry.startTime) .. " (" .. index .. "/" .. #available .. ")")))
-        window.inset:SetPoint("TOPLEFT", W.IsRuneLite() and 1 or 8, -(W.ContentTop() + (W.IsRuneLite() and 57 or 70) + (W.IsModern() and 26 or 0) + (show and 25 or 0) + 26))
+        layoutContent()
         window.searchRow:ClearAllPoints()
         window.searchRow:SetPoint("BOTTOMLEFT", window.inset, "TOPLEFT", 4, 3)
         window.searchRow:SetPoint("BOTTOMRIGHT", window.inset, "TOPRIGHT", -4, 3)
@@ -810,11 +821,11 @@ local function createWindow()
     -- Center within the footer between the list inset and window bottom.
     window.restartButton:SetPoint("CENTER", window, "BOTTOM", 0, W.IsRuneLite() and 15 or (settings().skin == "blizzard" and 22 or 18))
     window.summary = W.CreateLabel(window, "GameFontHighlight", "", "LEFT")
-    window.summary:SetPoint("TOPLEFT", W.IsRuneLite() and 5 or 14, -(top + 30 + tabOffset))
+    window.summary:SetPoint("TOPLEFT", W.IsRuneLite() and 5 or 14, -(top + 25 + tabOffset))
     window.summary:SetPoint("RIGHT", window, "RIGHT", W.IsRuneLite() and -5 or -14, 0)
     window.summary:SetWordWrap(false)
     window.note = W.CreateLabel(window, "GameFontHighlightSmall", "", "LEFT")
-    window.note:SetPoint("TOPLEFT", 14, -(top + 50 + tabOffset))
+    window.note:SetPoint("TOPLEFT", 14, -(top + 40 + tabOffset))
 
     local function navigate(delta)
         local entries = {}

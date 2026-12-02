@@ -1,3 +1,6 @@
+## v0.4.106
+- Compact main window header spacing; reserve note space only when needed.
+
 ## v0.4.105
 - Resolve unnamed records using cached source names, including archived reports and search.
 - Propagate newly learned names across live ledger scopes.

@@ -268,3 +268,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.104: fix retained history selection affecting live scope removal targets and header averages; use displayedHistoryEntry set during report rebuild. Search now uses displayed source names, including GL prefix, with regression coverage. CI pending. Historical/live removal isolation is the next targeted live check; use disposable loot only.
 
 - v0.4.105: user reports unknown mobs in both live session and lifetime. Guid.remember uses Ledger.SetName for live scopes and fires refresh on newly cached name; report falls back to cached name even for archived records, without mutating history. Regression covers historical search. Names never learned still require live unit evidence. CI pending.
+
+- v0.4.106: tighten toolbar/summary/history/search vertical spacing, reserve 14px only when note text is present. Shared layout for all skins; visual verification needed, especially notes and All Time.
