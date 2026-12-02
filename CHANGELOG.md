@@ -1,3 +1,6 @@
+## v0.4.109
+- Distribute summary values across three equal responsive columns.
+
 ## v0.4.108
 - Prefer right-edge cursor anchoring for the record selector menu when supported by the client.
 

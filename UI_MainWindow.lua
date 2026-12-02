@@ -548,18 +548,23 @@ end
 
 local function sessionSummary(report)
     local t = report.totals
-    local seconds = historyEntry and (lastScope == "session" or lastScope == "zone") and t.activeSeconds or LL.Ledger.ScopeSeconds(lastScope)
+    local seconds = displayedHistoryEntry and t.activeSeconds or LL.Ledger.ScopeSeconds(lastScope)
     local gph = rateText(t.total, t.kills, seconds)
     if W.IsRuneLite() then
-        return string.format("Time: %s%sGPH: %s%sTotal: %s", LL.FormatDuration(seconds), SEP, gph, SEP, LL.FormatMoney(t.total))
+        return "Time: " .. LL.FormatDuration(seconds), "GPH: " .. gph, "Total: " .. LL.FormatMoney(t.total)
     end
-    return string.format("%s%s%s /hr%s%s",
-        LL.FormatDuration(seconds), SEP, gph, SEP, LL.FormatMoney(t.total))
+    return LL.FormatDuration(seconds), gph .. " /hr", LL.FormatMoney(t.total)
 end
 
 local function allTimeSummary(report)
     local t = report.totals
-    return string.format("%d %s%s%d items%s%s", t.kills, t.kills == 1 and "kill" or "kills", SEP, t.itemCount, SEP, LL.FormatMoney(t.total))
+    return string.format("%d %s", t.kills, t.kills == 1 and "kill" or "kills"), string.format("%d items", t.itemCount), LL.FormatMoney(t.total)
+end
+
+local function setSummary(a, b, c)
+    window.summary[1]:SetText(a)
+    window.summary[2]:SetText(b)
+    window.summary[3]:SetText(c)
 end
 
 local function stripText(report)
@@ -582,7 +587,7 @@ end
 local function updateSummary()
     if not window or not window:IsShown() or not lastReport then return end
     if lastScope ~= "alltime" then
-        window.summary:SetText(sessionSummary(lastReport))
+        setSummary(sessionSummary(lastReport))
         window.restartButton:SetShown(not historyEntry or (lastScope ~= "session" and lastScope ~= "zone"))
         local z = lastScope == "zone" and LL.Ledger.Zone()
         window.restartButton:SetText(lastScope == "session" and "Restart Session" or lastScope == "hour" and "Reset Hour" or (z and z.inside and "Reset Dungeon" or "Reset Zone"))
@@ -592,7 +597,7 @@ local function updateSummary()
             window.note:SetText("")
         end
     else
-        window.summary:SetText(allTimeSummary(lastReport))
+        setSummary(allTimeSummary(lastReport))
         window.restartButton:Show()
         window.restartButton:SetText("Reset All Time")
         window.note:SetText((settings().characterLifetime and "Current character" or "All characters") .. (lastReport.anyUnpriced and (GREY .. " - some items have no price yet|r") or ""))
@@ -822,10 +827,28 @@ local function createWindow()
     end)
     -- Center within the footer between the list inset and window bottom.
     window.restartButton:SetPoint("CENTER", window, "BOTTOM", 0, W.IsRuneLite() and 15 or (settings().skin == "blizzard" and 22 or 18))
-    window.summary = W.CreateLabel(window, "GameFontHighlight", "", "LEFT")
-    window.summary:SetPoint("TOPLEFT", W.IsRuneLite() and 5 or 14, -(top + 25 + tabOffset))
-    window.summary:SetPoint("RIGHT", window, "RIGHT", W.IsRuneLite() and -5 or -14, 0)
-    window.summary:SetWordWrap(false)
+    local summaryRow = CreateFrame("Frame", nil, window)
+    local margin = W.IsRuneLite() and 5 or 14
+    summaryRow:SetPoint("TOPLEFT", margin, -(top + 25 + tabOffset))
+    summaryRow:SetPoint("TOPRIGHT", -margin, -(top + 25 + tabOffset))
+    summaryRow:SetHeight(16)
+    window.summary = {}
+    for i = 1, 3 do
+        local label = W.CreateLabel(summaryRow, "GameFontHighlight", "", "CENTER")
+        label:SetWordWrap(false)
+        window.summary[i] = label
+    end
+    local function layoutSummary(self)
+        local width = self:GetWidth() / 3
+        for i, label in ipairs(self.labels) do
+            label:ClearAllPoints()
+            label:SetPoint("LEFT", self, "LEFT", (i - 1) * width, 0)
+            label:SetWidth(width)
+        end
+    end
+    summaryRow.labels = window.summary
+    summaryRow:SetScript("OnSizeChanged", layoutSummary)
+    layoutSummary(summaryRow)
     window.note = W.CreateLabel(window, "GameFontHighlightSmall", "", "LEFT")
     window.note:SetPoint("TOPLEFT", 14, -(top + 40 + tabOffset))
 
