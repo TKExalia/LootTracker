@@ -822,11 +822,10 @@ local function createWindow()
         end
         UI.Refresh()
     end)
-    for _, b in ipairs({ window.sectionsButton, window.collapseButton, window.resetButton, window.settingsButton, window.historyButton, window.debugButton, window.sortButton }) do
+    for _, b in ipairs({ window.sectionsButton, window.collapseButton, window.settingsButton, window.historyButton, window.debugButton, window.sortButton }) do
         b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     end
     window.collapseButton.icon:SetTexCoord(0, 1, 0, 1)
-    window.resetButton.icon:SetTexCoord(0, 1, 0, 1)
 
     -- Summary line and Restart Session.
     window.restartButton = W.CreateButton(window, "Archive Session", 110, 20, function()
