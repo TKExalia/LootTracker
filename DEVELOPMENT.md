@@ -272,3 +272,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.106: tighten toolbar/summary/history/search vertical spacing, reserve 14px only when note text is present. Shared layout for all skins; visual verification needed, especially notes and All Time.
 
 - v0.4.107: add << jump to oldest available record, mirroring >> jump to live; disable at oldest. Visual verification pending.
+
+- v0.4.108: attempt right-edge cursor anchoring on returned context menu frame, guarded for client API compatibility. Live test required to establish whether Forever returns the menu frame and retains the anchor.

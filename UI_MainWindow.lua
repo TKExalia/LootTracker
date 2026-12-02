@@ -890,11 +890,19 @@ local function createWindow()
             end
         end
         if MenuUtil and MenuUtil.CreateContextMenu then
-            MenuUtil.CreateContextMenu(window.historyLabel, function(_, root)
+            local menu = MenuUtil.CreateContextMenu(window.historyLabel, function(_, root)
                 root:CreateTitle("Select record")
                 if root.SetScrollMode then root:SetScrollMode(300) end
                 for _, entry in ipairs(entries) do root:CreateButton(entry.text, entry.func) end
             end)
+            -- Prefer the right edge at the cursor, keeping the text to its left.
+            if menu and menu.ClearAllPoints and menu.SetPoint then
+                local x, y = GetCursorPosition()
+                local scale = UIParent:GetEffectiveScale()
+                menu:ClearAllPoints()
+                menu:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", x / scale + 10, y / scale + 8)
+                if menu.SetClampedToScreen then menu:SetClampedToScreen(true) end
+            end
         else
             W.ContextMenu(window.historyLabel, "Select record", entries)
         end

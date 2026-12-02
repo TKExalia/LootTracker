@@ -1,3 +1,6 @@
+## v0.4.108
+- Prefer right-edge cursor anchoring for the record selector menu when supported by the client.
+
 ## v0.4.107
 - Add symmetric oldest-record navigation button (<<).
 
