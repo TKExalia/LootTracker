@@ -1,3 +1,6 @@
+## v0.4.115
+- Correct tab order: Session, Zone/Dungeon, Last Hour, All Time.
+
 ## v0.4.114
 - Swap This Zone/Dungeon and This Session tabs.
 
