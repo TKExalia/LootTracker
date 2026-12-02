@@ -258,3 +258,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.102: denomination-aware coin tile icons at 100 and 10000 copper; use standard MoneyFrame textures, keep existing abbreviated amount text. Boundary tests added; live visual verification pending.
 
 - Dec 2 live verification 13:19:32: two Mithril Bound Trunks from one fishing window resolved distinct GUIDs via batch; both consumed matched=true at 13:19:41–42. Two container samples and all contents attributed correctly, combined coin 190+163=353 copper. Simultaneous trunk regression verified; no further dedicated test needed. Stackable cloth GUIDs expired, not evidence of failed loot attribution. Pool tooltip Floating Wreckage present at trunk catch but nil at preceding catch, still not reliable.
+
+- v0.4.103: user reported low-resolution silver/copper tiles; switch to native inventory stacks 02/04/06, preserving denomination thresholds. Visual verification pending.

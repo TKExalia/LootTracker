@@ -15,9 +15,9 @@ local Items, Ledger, Pricing = LL.Items, LL.Ledger, LL.Pricing
 local EMPTY = {}
 local MIN_RATE_SECONDS = 60
 function Report.CoinIcon(copper)
-    if copper >= 10000 then return "Interface\\MoneyFrame\\UI-GoldIcon" end
-    if copper >= 100 then return "Interface\\MoneyFrame\\UI-SilverIcon" end
-    return "Interface\\MoneyFrame\\UI-CopperIcon"
+    if copper >= 10000 then return "Interface\\Icons\\INV_Misc_Coin_02" end
+    if copper >= 100 then return "Interface\\Icons\\INV_Misc_Coin_04" end
+    return "Interface\\Icons\\INV_Misc_Coin_06"
 end
 
 local function itemEntry(itemKey, rec, unclaimed, state)

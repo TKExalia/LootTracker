@@ -104,7 +104,7 @@ local _,_,_,partial=R.SourceAverage({npcID=1},snapshot)
 assert(partial)
 LL.Pricing.GetBestPrice=old
 
-assert(R.CoinIcon(99):find("CopperIcon",1,true))
-assert(R.CoinIcon(100):find("SilverIcon",1,true))
-assert(R.CoinIcon(9999):find("SilverIcon",1,true))
-assert(R.CoinIcon(10000):find("GoldIcon",1,true))
+assert(R.CoinIcon(99):find("INV_Misc_Coin_06",1,true))
+assert(R.CoinIcon(100):find("INV_Misc_Coin_04",1,true))
+assert(R.CoinIcon(9999):find("INV_Misc_Coin_04",1,true))
+assert(R.CoinIcon(10000):find("INV_Misc_Coin_02",1,true))

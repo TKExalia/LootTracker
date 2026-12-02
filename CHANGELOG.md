@@ -1,3 +1,6 @@
+## v0.4.103
+- Replace small currency textures with full-size inventory coin stacks.
+
 ## v0.4.102
 - Use copper, silver or gold coin icons according to the displayed coin amount, including grouped sources.
 
