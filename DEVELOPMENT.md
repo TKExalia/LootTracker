@@ -284,3 +284,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.112: user approved excluding hidden categories from summary totals and rates; filter report snapshot without mutating stored data, preserve elapsed duration. Category and filtered-item panels separated; full settings redesign pending. Live verification pending.
 
 - User verified v0.4.112 category settings layout and visibility behavior. Added regression coverage for historical totals, search, restoration, Other Loot and hiding every category. No runtime change; CI pending.
+
+- User verified header chevrons update correctly for individual and bulk collapse/expand. Close live verification.
