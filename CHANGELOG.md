@@ -1,3 +1,7 @@
+## v0.4.112
+- Add category visibility controls; hidden categories excluded from report totals without deleting data.
+- Separate category and filtered-item settings panels.
+
 ## v0.4.111
 - Add disclosure chevrons to show collapsed and expanded header states.
 

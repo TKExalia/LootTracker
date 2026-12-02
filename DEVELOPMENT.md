@@ -280,3 +280,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.110: user approved Archive Session/Dungeon/Zone labels; Reset Hour and Reset All Time unchanged. No behavior change.
 
 - v0.4.111: add two-stroke disclosure chevrons on every header, with 14px reserved width and existing whole-header click behavior. Visual verification pending in all styles.
+
+- v0.4.112: user approved excluding hidden categories from summary totals and rates; filter report snapshot without mutating stored data, preserve elapsed duration. Category and filtered-item panels separated; full settings redesign pending. Live verification pending.
