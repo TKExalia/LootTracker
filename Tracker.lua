@@ -126,12 +126,8 @@ Tracker.Trace = trace
 function Tracker.CaptureOtherLoot(name, qty)
     if not tracing or not LL.DB.settings.otherLootAlerts then return end
     local settings = LL.DB.settings
-    if not settings.otherLootIncident then
-        settings.otherLootIncident = logText()
-        LL.Print(string.format("Other Loot: %s x%d. Incident saved; /lt incident to view.", name, qty))
-    else
-        LL.Print(string.format("Other Loot: %s x%d. Earlier incident retained.", name, qty))
-    end
+    settings.otherLootIncident = logText()
+    LL.Print(string.format("Other Loot: %s x%d. Latest incident saved; /lt incident to view.", name, qty))
 end
 
 -- ---------------------------------------------------------------------
@@ -946,6 +942,7 @@ function Tracker.OnChatMoney(text)
     end
     Ledger.RecordCoin(npcID, copper)
     trace("coin: %d -> #%s (%s)", copper, tostring(npcID), npcID and how or "none")
+    if not npcID then Tracker.CaptureOtherLoot("Copper", copper) end
 end
 
 -- ---------------------------------------------------------------------

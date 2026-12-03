@@ -1,3 +1,6 @@
+## v0.4.118
+- Capture unattributed money incidents and retain the latest incident instead of the first.
+
 ## v0.4.117
 - Capture world object names during opening casts.
 - Show session and lifetime loot averages on world mob tooltips, with settings toggle.
