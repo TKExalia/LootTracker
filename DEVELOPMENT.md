@@ -292,3 +292,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.114: swap zone and session tab positions, update selection mapping and dynamic zone/dungeon label index. Saved scope keys unchanged. Visual verification pending.
 
 - v0.4.115: user clarified swap Last Hour and Zone from original order; restore Session first, Zone second, Hour third. Update selection mapping and dynamic label index.
+
+- v0.4.116: Stratholme log 20:59:02 confirms four Runecloth from NPC 10416 delivered as one plus three; second receipt unattributed because popItem removed whole entry. Preserve confirmed remainder, add regression. Tentative entries unchanged. Separate shared coin 570 copper lacked source; do not guess. Chest naming and world mob tooltip still pending.

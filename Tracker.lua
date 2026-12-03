@@ -280,21 +280,28 @@ end
 
 -- Oldest matching entry, confirmed (slot seen cleared) before tentative
 -- (slot still full when the window closed).
-local function popItem(itemKey, now)
+local function popItem(itemKey, now, qty)
     purge(state.pendingItems, now)
     local fallback
+    qty = qty or 1
+    local function take(i)
+        local entry = state.pendingItems[i]
+        if not entry.tentative and entry.qty and entry.qty > qty then
+            entry.qty = entry.qty - qty
+            return entry
+        end
+        return table.remove(state.pendingItems, i)
+    end
     for i, entry in ipairs(state.pendingItems) do
         if entry.itemKey == itemKey then
-            if not entry.tentative then
-                table.remove(state.pendingItems, i)
-                return entry
-            end
+            if not entry.tentative then return take(i) end
             fallback = fallback or i
         end
     end
-    if fallback then return table.remove(state.pendingItems, fallback) end
+    if fallback then return take(fallback) end
     return nil
 end
+Tracker._popItem = popItem
 
 -- Exact amount first (solo loot), then oldest confirmed, then oldest.
 local function popCoin(copper, now, isSplit)
@@ -790,8 +797,8 @@ local function rollZone()
     return id
 end
 
-local function attribute(itemKey, isRoll, now, kind, playerName)
-    local pending = popItem(itemKey, now)
+local function attribute(itemKey, isRoll, now, kind, playerName, qty)
+    local pending = popItem(itemKey, now, qty)
     if pending and pending.npcID then return pending.npcID, "window" end
     if isRoll then
         local zoneID = rollZone()
@@ -843,7 +850,7 @@ function Tracker.OnChatLoot(text, playerName)
     end
     local npcID, how
     if kind == "pendingOwn" then
-        local pending = popItem(itemKey, now)
+        local pending = popItem(itemKey, now, qty)
         if pending then
             npcID, how, kind = pending.npcID, "window", "own"
         else
@@ -882,7 +889,7 @@ function Tracker.OnChatLoot(text, playerName)
             end
         end
     else
-        npcID, how = attribute(itemKey, isRoll, now, kind, player or playerName)
+        npcID, how = attribute(itemKey, isRoll, now, kind, player or playerName, qty)
     end
     if kind == "own" then
         local before = how == "window" and now - (state.bagBeforeAt or 0) < 15 and state.bagBefore or nil

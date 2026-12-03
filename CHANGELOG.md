@@ -1,3 +1,6 @@
+## v0.4.116
+- Preserve remaining confirmed loot slot quantity across split receipts.
+
 ## v0.4.115
 - Correct tab order: Session, Zone/Dungeon, Last Hour, All Time.
 

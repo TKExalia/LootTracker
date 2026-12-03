@@ -34,3 +34,9 @@ T.Trace("later receipt")
 T.CaptureOtherLoot("Other",1)
 assert(LL.DB.settings.otherLootIncident==saved)
 print("tracker batch and incident regressions passed")
+
+state.pendingItems={{itemKey="cloth",qty=4,npcID=10416,t=now}}
+assert(T._popItem("cloth",now,1).npcID==10416)
+assert(#state.pendingItems==1 and state.pendingItems[1].qty==3)
+assert(T._popItem("cloth",now,3).npcID==10416 and #state.pendingItems==0)
+assert(not T._popItem("cloth",now,1))
