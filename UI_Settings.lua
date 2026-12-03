@@ -56,6 +56,7 @@ local function refreshToggles()
         button:SetEnabled(settings().skin ~= skin)
     end
     canvas.characterCheck:SetChecked(settings().characterLifetime == true)
+    canvas.mobTooltipCheck:SetChecked(settings().mobLootTooltip ~= false)
     canvas.dungeonRunsCheck:SetChecked(settings().separateDungeonRuns ~= false)
     for key, check in pairs(canvas.visibilityChecks) do check:SetChecked(settings()["show_" .. key] ~= false) end
     for key, check in pairs(canvas.groupChecks) do check:SetChecked(settings()["group_" .. key] == true) end
@@ -73,7 +74,7 @@ local function buildCanvas()
         "Tracks every corpse you loot, values the drops, and reports your gold per hour.", "LEFT")
     desc:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
 
-    local open = W.CreateButton(canvas, "Open Loot Ledger", 140, 22, function() UI.Show() end)
+    local open = W.CreateButton(canvas, "Open LootTracker", 140, 22, function() UI.Show() end)
     open:SetPoint("TOPRIGHT", -16, -14)
     local resetAll = W.CreateButton(canvas, "Reset All Data", 140, 22, function()
         W.Confirm("RESET_ALL", "Wipe account-wide loot and this character’s lifetime, recent loot, session and history?", function() LL.Ledger.ResetAll() end)
@@ -136,13 +137,20 @@ local function buildCanvas()
             LL.Fire("SETTINGS_CHANGED")
         end)
     canvas.characterCheck:SetPoint("TOPLEFT", canvas.skinRow, "BOTTOMLEFT", 0, -4)
-    canvas.dungeonRunsCheck = W.CreateCheckbox(canvas, "Separate dungeon runs on instance reset",
+    canvas.dungeonRunsCheck = W.CreateCheckbox(canvas, "Separate dungeon runs on entry",
+        "Start a new record on dungeon entry instead of resuming an unfinished run.",
         function(checked)
             settings().separateDungeonRuns = checked
         end)
     canvas.dungeonRunsCheck:SetPoint("TOPLEFT", canvas.characterCheck, "BOTTOMLEFT", 0, -4)
+    canvas.mobTooltipCheck = W.CreateCheckbox(canvas, "Show mob loot averages in world tooltips",
+        "Show personal session and All Time loot value per recorded kill.", function(checked)
+            settings().mobLootTooltip = checked
+            LL.Fire("SETTINGS_CHANGED")
+        end)
+    canvas.mobTooltipCheck:SetPoint("TOPLEFT", canvas.dungeonRunsCheck, "BOTTOMLEFT", 0, -4)
     local groupTitle = W.CreateLabel(canvas, "GameFontNormal", "Categories (display only)", "LEFT")
-    groupTitle:SetPoint("TOPLEFT", canvas.dungeonRunsCheck, "BOTTOMLEFT", 4, -8)
+    groupTitle:SetPoint("TOPLEFT", canvas.mobTooltipCheck, "BOTTOMLEFT", 4, -8)
     canvas.groupChecks, canvas.visibilityChecks = {}, {}
     local groupable = {}
     for _, opt in ipairs(LL.Report.GroupOptions) do groupable[opt[1]] = true end

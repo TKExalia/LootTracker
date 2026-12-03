@@ -294,3 +294,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.115: user clarified swap Last Hour and Zone from original order; restore Session first, Zone second, Hour third. Update selection mapping and dynamic label index.
 
 - v0.4.116: Stratholme log 20:59:02 confirms four Runecloth from NPC 10416 delivered as one plus three; second receipt unattributed because popItem removed whole entry. Preserve confirmed remainder, add regression. Tentative entries unchanged. Separate shared coin 570 copper lacked source; do not guess. Chest naming and world mob tooltip still pending.
+
+- v0.4.117: capture object tooltip at opening cast, require matching success and single object loot within two seconds; cache name and replace placeholder in live records. World unit tooltip uses existing source averages, default enabled toggle, modern post-call with guarded legacy fallback. Fixed dungeon checkbox callback signature. Live verification required.

@@ -1,3 +1,8 @@
+## v0.4.117
+- Capture world object names during opening casts.
+- Show session and lifetime loot averages on world mob tooltips, with settings toggle.
+- Fix dungeon separation settings callback.
+
 ## v0.4.116
 - Preserve remaining confirmed loot slot quantity across split receipts.
 

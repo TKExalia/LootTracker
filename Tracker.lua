@@ -370,7 +370,7 @@ local function readSlot(slot, now, newCorpses)
     local primaryGuid = LL.Plain(sources[1])
     local primaryQty = LL.Plain(sources[2])
     local sourceKind, sourceID = Guid.Parse(primaryGuid)
-    if sourceKind == "GameObject" then s.objectID = sourceID end
+    if sourceKind == "GameObject" then s.objectID = sourceID; s.objectGuid = primaryGuid end
     local npcID = Guid.NpcID(primaryGuid)
     if npcID then
         s.guid = primaryGuid
@@ -641,6 +641,13 @@ function Tracker.OnLootReady()
         end
     end
     local actions = {}
+    local opening = state.objectOpening
+    state.objectOpening = nil
+    local objectID, singleObject = nil, true
+    for _, slot in ipairs(snap.slots) do
+        if not slot.objectID or (objectID and objectID ~= slot.objectID) then singleObject = false end
+        objectID = objectID or slot.objectID
+    end
     for _, slot in ipairs(snap.slots) do
         if not slot.npcID then
             local id = slot.objectID
@@ -654,6 +661,11 @@ function Tracker.OnLootReady()
                 -- Fractional keys are disjoint from all existing integer source IDs.
                 slot.npcID = -id - 0.5
                 local name = LL.DB.npcNames[slot.npcID]
+                if singleObject and opening and opening.completed and now - opening.completed <= 2
+                    and (not opening.guid or opening.guid == slot.objectGuid) then
+                    name = name and not name:match("^Object #%d+$") and name or opening.name
+                    LL.DB.npcNames[slot.npcID] = name
+                end
                 actions[slot.npcID] = name or ("Object #" .. id)
             end
         end
@@ -1050,6 +1062,7 @@ optional("INSTANCE_RESET_FAILED", function(_, ...)
 end)
 optional("PLAYER_ENTERING_WORLD", function()
     local name, kind, _, _, _, _, _, mapID = GetInstanceInfo()
+    state.objectOpening = nil
     trace("instance transition: %s | %s | map=%s", tostring(LL.Plain(name)), tostring(LL.Plain(kind)), tostring(LL.Plain(mapID)))
 end)
 
@@ -1060,6 +1073,22 @@ for _, event in ipairs({"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNI
         spell = LL.Plain(spell)
         local name = C_Spell and C_Spell.GetSpellName and LL.Plain(C_Spell.GetSpellName(spell))
         trace("%s spell=%s name=%s", ev, tostring(spell), tostring(name))
+        if ev == "UNIT_SPELLCAST_START" or ev == "UNIT_SPELLCAST_CHANNEL_START" then
+            state.objectOpening = nil
+            if spell == 3365 or spell == 22810 or name == "Opening" or name == "Opening - No Text" then
+                local tip, guid, kind = objectTooltip()
+                if kind == 4 and tip then
+                    state.objectOpening = {name=tip, guid=guid, cast=LL.Plain(cast), spell=spell, started=LL.Clock()}
+                end
+            end
+        elseif ev == "UNIT_SPELLCAST_SUCCEEDED" then
+            local opening = state.objectOpening
+            if opening and opening.spell == spell and opening.cast == LL.Plain(cast) and LL.Clock()-opening.started <= 15 then
+                opening.completed = LL.Clock()
+            else
+                state.objectOpening = nil
+            end
+        end
         if ev == "UNIT_SPELLCAST_SUCCEEDED" and (spell == 8613 or name == "Skinning") then
             state.skinningAt = LL.Clock()
         elseif ev == "UNIT_SPELLCAST_START" or ev == "UNIT_SPELLCAST_SUCCEEDED" then

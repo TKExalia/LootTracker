@@ -474,7 +474,7 @@ function Ledger.SetName(npcID, name)
     local changed = false
     for _, container in ipairs(allScopes(true)) do
         local rec = container.mobs[npcID]
-        if rec and not rec.name then
+        if rec and (not rec.name or (npcID < 0 and npcID % 1 == 0.5 and rec.name:match("^Object #%d+$") and not name:match("^Object #%d+$"))) then
             rec.name = name
             changed = true
         end

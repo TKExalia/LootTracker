@@ -167,7 +167,8 @@ function Report.SourceAverage(section, snapshot)
     if id == -1 then label = "catch" elseif id == -2 then label = "disenchant" end
     if not label then return nil end
     local count, value, incomplete = 0, 0, false
-    for npcID, rec in pairs(snapshot.mobs) do
+    local records = group and snapshot.mobs or (id and {[id]=snapshot.mobs[id]} or {})
+    for npcID, rec in pairs(records) do
         if (group and category(npcID) == group) or (not group and npcID == id) then
             count = count + (cat == "corpse" and (rec.kills or 0) or (rec.actions or 0))
             value = value + (rec.coin or 0)
