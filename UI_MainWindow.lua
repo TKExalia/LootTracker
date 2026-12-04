@@ -610,9 +610,12 @@ local function updateSummary()
     if not window or not window:IsShown() or not lastReport then return end
     if lastScope ~= "alltime" then
         setSummary(sessionSummary(lastReport))
-        window.restartButton:SetShown(not historyEntry or (lastScope ~= "session" and lastScope ~= "zone"))
+        local archived = displayedHistoryEntry
+        local canMerge = archived and ((lastScope == "session" and LL.Session.CanMergeActive(archived))
+            or (lastScope == "zone" and LL.Ledger.CanMergeZone(archived)))
+        window.restartButton:SetShown(not archived or not not canMerge)
         local z = lastScope == "zone" and LL.Ledger.Zone()
-        window.restartButton:SetText(lastScope == "session" and "Archive Session" or lastScope == "hour" and "Reset Hour" or (z and z.inside and "Archive Dungeon" or "Archive Zone"))
+        window.restartButton:SetText(archived and "Merge into Current" or lastScope == "session" and "Archive Session" or lastScope == "hour" and "Reset Hour" or (z and z.inside and "Archive Dungeon" or "Archive Zone"))
         if lastReport.anyUnpriced then
             window.note:SetText(GREY .. "some items have no price yet|r")
         else
@@ -828,8 +831,20 @@ local function createWindow()
     window.collapseButton.icon:SetTexCoord(0, 1, 0, 1)
 
     -- Summary line and Restart Session.
-    window.restartButton = W.CreateButton(window, "Archive Session", 110, 20, function()
+    window.restartButton = W.CreateButton(window, "Archive Session", 140, 20, function()
         local scope = lastScope
+        local archived = displayedHistoryEntry
+        if archived and (scope == "session" or scope == "zone") then
+            local eligible = scope == "session" and LL.Session.CanMergeActive(archived) or scope == "zone" and LL.Ledger.CanMergeZone(archived)
+            if not eligible then return end
+            local note = scope == "zone" and " The archived fragment will be removed." or " The archived original will be retained."
+            W.Confirm("MERGE_CURRENT", "Merge this archived record into the current " .. scope .. "?" .. note, function()
+                local merge = scope == "session" and LL.Session.MergeActive or LL.Ledger.MergeActiveZone
+                local ok, err = merge({[archived]=true})
+                if ok then historyEntry = nil; UI.Refresh() else LL.Print(err or "Unable to merge record.") end
+            end)
+            return
+        end
         if scope == "session" then
             W.Confirm("RESTART", "Archive this session to the history and start a new one?", function() LL.Session.Restart() end)
         elseif scope == "hour" or scope == "zone" then

@@ -310,3 +310,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - User confirmed world mob tooltip working in v0.4.122. Close live verification for tooltip display.
 
 - v0.4.123: delayed trunk incident: retain used-item contexts by GUID for 90 seconds, extend container-only pending expiry to 90 seconds, match exact own item receipt against uncleared identified container slot before later clear. Preserve ordinary pending expiry. Remaining limitations: unseen windows and ambiguous receipts cannot be attributed reliably; live and automated verification pending.
+
+- v0.4.124: footer shows Merge into Current on eligible archived session/zone; confirm retention semantics and navigate to live after successful merge. Live verification pending.

@@ -1,3 +1,6 @@
+## v0.4.124
+- Add context-sensitive Merge into Current footer action.
+
 ## v0.4.123
 - Preserve container attribution during delayed loot delivery and overlapping item uses.
 
