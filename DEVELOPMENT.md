@@ -316,3 +316,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.125: independent account-wide session and zone history limits, default 100, 0 unlimited; settings Apply confirms immediate deletion for current character, other characters enforce on next archive. Combined archive creation still preserves originals. Live layout and regression verification pending.
 
 - User reports Merge into Current working in v0.4.125. CI run 47309626182 passed after incident regression update. History limit controls remain pending live verification.
+
+- v0.4.126: explicitly set history edit box font/color and refresh values on settings show; user saw blank fields. Add session and zone cap/unlimited tests with lifetime isolation. Live display and CI pending.

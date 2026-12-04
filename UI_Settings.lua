@@ -49,6 +49,9 @@ end
 
 local function refreshToggles()
     if not canvas then return end
+    for key, edit in pairs(canvas.historyLimits or {}) do
+        edit:SetText(tostring(settings()[key] or 100))
+    end
     canvas.minimapCheck:SetChecked(settings().minimapButton == true)
     canvas.unclaimedCheck:SetChecked(settings().showUnclaimed ~= false)
     canvas.portraitCheck:SetChecked(settings().showPortraits ~= false)
@@ -149,6 +152,7 @@ local function buildCanvas()
             LL.Fire("SETTINGS_CHANGED")
         end)
     canvas.mobTooltipCheck:SetPoint("TOPLEFT", canvas.dungeonRunsCheck, "BOTTOMLEFT", 0, -4)
+    canvas.historyLimits = {}
     local function historyLimit(key, label, history, anchor)
         local caption = W.CreateLabel(canvas, "GameFontHighlightSmall", label .. " (0 = unlimited)", "LEFT")
         caption:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -12)
@@ -156,6 +160,8 @@ local function buildCanvas()
         edit:SetSize(60, 22)
         edit:SetPoint("TOPLEFT", caption, "BOTTOMLEFT", 5, -4)
         edit:SetAutoFocus(false)
+        edit:SetFontObject("ChatFontNormal")
+        edit:SetTextColor(1, 1, 1)
         edit:SetNumeric(true)
         edit:SetMaxLetters(6)
         local function refresh() edit:SetText(tostring(settings()[key] or 100)) end
@@ -176,6 +182,7 @@ local function buildCanvas()
         apply:SetPoint("LEFT", edit, "RIGHT", 8, 0)
         edit:SetScript("OnEscapePressed", function(self) refresh(); self:ClearFocus() end)
         edit:SetScript("OnEnterPressed", function(self) self:ClearFocus(); apply:Click() end)
+        canvas.historyLimits[key] = edit
         edit:HookScript("OnShow", refresh)
         refresh()
         return edit

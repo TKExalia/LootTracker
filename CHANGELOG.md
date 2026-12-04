@@ -1,3 +1,7 @@
+## v0.4.126
+- Refresh history limit fields when Settings opens and explicitly set visible input font.
+- Add archive cap regression tests.
+
 ## v0.4.125
 - Add configurable session and zone history limits, default 100, with unlimited option and deletion confirmation.
 

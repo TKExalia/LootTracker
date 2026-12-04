@@ -41,3 +41,11 @@ assert(S.MergeActive({[merged]=true}))
 assert(not S.MergeActive({[b]=true}))
 assert(S.Get().mobs[123].items.x.count==6)
 print("session merge regression tests passed")
+
+-- History caps must not alter lifetime totals.
+LL.DB.settings.sessionHistoryLimit=1
+S.Restart("Capped")
+assert(#S.History()==1 and LL.DB.mobs[123].items.x.count==all)
+LL.DB.settings.sessionHistoryLimit=0
+S.Restart("Unlimited")
+assert(#S.History()==2 and LL.DB.mobs[123].items.x.count==all)

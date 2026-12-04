@@ -121,3 +121,11 @@ assert(count(LL.CharDB.zoneLoot,66)==2 and count(LL.DB,66)==totalBefore)
 assert(not L.MergeActiveZone({[fragment]=true}))
 assert(count(LL.CharDB.zoneLoot,66)==2)
 for _, entry in ipairs(L.ZoneHistory()) do assert(entry~=fragment) end
+
+LL.DB.settings.zoneHistoryLimit=1
+L.ResetScope("zone")
+assert(#L.ZoneHistory()==1 and count(LL.DB,66)==totalBefore)
+LL.DB.settings.zoneHistoryLimit=0
+loot(77)
+L.ResetScope("zone")
+assert(#L.ZoneHistory()==2 and count(LL.DB,66)==totalBefore)
