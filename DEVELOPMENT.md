@@ -306,3 +306,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.121: unattributed shared money uses existing group loot zone ID rather than stale recent corpse; incident notifications limited to once per 60 seconds while latest snapshot updates on every incident. Live verification pending.
 
 - v0.4.122: direct Comprehend Scroll receipt matched to successful spell 1310030 and recently used Scroll: item; record container action/sample and consume input GUID. Add unit tooltip callback diagnostics and guarded data GUID fallback. Live tests pending; scroll output prefix constrained to observed Scroll of names.
+
+- User confirmed world mob tooltip working in v0.4.122. Close live verification for tooltip display.
