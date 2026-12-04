@@ -103,3 +103,21 @@ assert(L.ZoneRenameTarget()==target)
 loot(55)
 assert(L.ZoneRenameTarget()==live and L.Zone().label=="Empty Zone")
 print("zone history regression tests passed")
+
+-- Re-entry after a wipe: merge unfinished fragment into live dungeon once.
+travel("Dungeon C","party",300)
+loot(66)
+travel("Empty Zone","none",0)
+travel("Dungeon C","party",300)
+loot(66)
+local fragment
+for _, entry in ipairs(L.ZoneHistory()) do
+    if entry.label=="Dungeon C" then fragment=entry end
+end
+assert(fragment and not fragment.finished and L.CanMergeZone(fragment))
+local totalBefore=count(LL.DB,66)
+assert(L.MergeActiveZone({[fragment]=true}))
+assert(count(LL.CharDB.zoneLoot,66)==2 and count(LL.DB,66)==totalBefore)
+assert(not L.MergeActiveZone({[fragment]=true}))
+assert(count(LL.CharDB.zoneLoot,66)==2)
+for _, entry in ipairs(L.ZoneHistory()) do assert(entry~=fragment) end

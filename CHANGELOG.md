@@ -1,3 +1,6 @@
+## v0.4.119
+- Merge archived dungeon fragments into the current matching dungeon after re-entry.
+
 ## v0.4.118
 - Capture unattributed money incidents and retain the latest incident instead of the first.
 

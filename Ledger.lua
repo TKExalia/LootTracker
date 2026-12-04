@@ -159,6 +159,37 @@ function Ledger.OnDungeonReset(label)
     return "enabled", finished
 end
 
+-- Move archived fragments into the actual live zone, never the display fallback.
+function Ledger.CanMergeZone(record)
+    local live = LL.CharDB.zoneLoot
+    return live and record.snapshot and not record.combined and record.key == live.key
+end
+
+function Ledger.MergeActiveZone(selected)
+    local live = zone()
+    local history = Ledger.ZoneHistory()
+    local snapshots, indices, seconds = {}, {}, 0
+    local first = live and live.startTime
+    for i, record in ipairs(history) do
+        if selected[record] then
+            if not Ledger.CanMergeZone(record) then return nil, "Select records from the current zone or dungeon." end
+            snapshots[#snapshots+1] = record.snapshot
+            indices[#indices+1] = i
+            seconds = seconds + (record.activeSeconds or 0)
+            first = math.min(first or record.startTime, record.startTime)
+        end
+    end
+    if #snapshots == 0 then return nil, "Select at least one record." end
+    Ledger.MergeSnapshots(snapshots, live)
+    live.activeSeconds = (live.activeSeconds or 0) + seconds
+    live.startTime = first
+    -- Consume originals so a later merge or automatic resume cannot count them twice.
+    for i = #indices, 1, -1 do table.remove(history, indices[i]) end
+    LL.Fire("LEDGER_CHANGED")
+    LL.Fire("HISTORY_CHANGED")
+    return true
+end
+
 function Ledger.ZoneHistory()
     return LL.CharDB.zoneHistory or {}
 end

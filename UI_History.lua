@@ -143,7 +143,7 @@ local function refreshCombination()
     local valid = {}
     for _, record in ipairs(history) do
         if record.snapshot and not record.combined and
-            (combinationScope ~= "zone" or not record.inside or record.finished) then
+            (combinationScope ~= "zone" or not record.inside or record.finished or LL.Ledger.CanMergeZone(record)) then
             n = n + 1
             valid[record] = true
             local row = combinationRows[n]
@@ -191,13 +191,19 @@ local function refreshCombination()
     combination.child:SetHeight(math.max(1, n*44))
     combination.summary:SetText(count .. " selected  ·  " .. LL.FormatDuration(seconds) .. "  ·  " .. LL.FormatMoneyShort(value))
     combination.empty:SetShown(n == 0)
-    combination.combine:SetEnabled(count >= 2)
-    combination.merge:SetShown(combinationScope == "session")
-    local eligible = count > 0
+    local eligible, archiveEligible = count > 0, count >= 2
     for record, checked in pairs(combinationSelected) do
-        if checked and not LL.Session.CanMergeActive(record) then eligible = false end
+        if checked then
+            if combinationScope == "zone" then
+                if not LL.Ledger.CanMergeZone(record) then eligible = false end
+                if record.inside and not record.finished then archiveEligible = false end
+            elseif not LL.Session.CanMergeActive(record) then eligible = false end
+        end
     end
-    combination.merge:SetEnabled(combinationScope == "session" and eligible)
+    combination.combine:SetEnabled(archiveEligible)
+    combination.merge:SetShown(true)
+    combination.merge:SetText(combinationScope == "zone" and "Merge into current zone" or "Merge into current session")
+    combination.merge:SetEnabled(eligible)
 end
 
 function UI.OpenCombination(scope, done)
@@ -230,10 +236,15 @@ function UI.OpenCombination(scope, done)
         end)
         combination.combine:SetPoint("BOTTOMRIGHT", -12, 12)
         combination.merge = W.CreateButton(combination, "Merge into current session", 190, 24, function()
-            local ok, err = LL.Session.MergeActive(combinationSelected)
+            local ok, err
+            if combinationScope == "zone" then
+                ok, err = LL.Ledger.MergeActiveZone(combinationSelected)
+            else
+                ok, err = LL.Session.MergeActive(combinationSelected)
+            end
             if ok then
                 combination:Hide()
-                LL.Print("Merged into current session. Original records retained.")
+                LL.Print(combinationScope == "zone" and "Merged into current zone. Selected records consolidated." or "Merged into current session. Original records retained.")
             else
                 LL.Print(err)
             end
@@ -244,7 +255,7 @@ function UI.OpenCombination(scope, done)
     end
     combinationScope, combinationSelected, combinationDone = scope, {}, done
     combinationValues = {}
-    combination.hint:SetText(scope == "zone" and "Select completed zone / dungeon records." or "Select archived sessions to combine.")
+    combination.hint:SetText(scope == "zone" and "Select archived records; merge matching records into current zone." or "Select archived sessions to combine.")
     combination:Show()
     refreshCombination()
 end

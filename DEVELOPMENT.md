@@ -298,3 +298,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.117: capture object tooltip at opening cast, require matching success and single object loot within two seconds; cache name and replace placeholder in live records. World unit tooltip uses existing source averages, default enabled toggle, modern post-call with guarded legacy fallback. Fixed dungeon checkbox callback signature. Live verification required.
 
 - v0.4.118: incident log from 20:59 retained despite later coin incident; capture unattributed coin after trace and replace old snapshot with latest. Keep source attribution unchanged pending evidence.
+
+- v0.4.119: allow matching unfinished archived dungeon fragments to merge into actual live zone; consume selected archives, preserve account/session totals and add elapsed time. Regression covers wipe reentry and repeated merge. Archived-only combine remains unchanged.
