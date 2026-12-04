@@ -1,3 +1,6 @@
+## v0.4.127
+- Add confirmed deletion of individual archived session and zone records from the footer.
+
 ## v0.4.126
 - Refresh history limit fields when Settings opens and explicitly set visible input font.
 - Add archive cap regression tests.

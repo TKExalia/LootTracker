@@ -318,3 +318,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - User reports Merge into Current working in v0.4.125. CI run 47309626182 passed after incident regression update. History limit controls remain pending live verification.
 
 - v0.4.126: explicitly set history edit box font/color and refresh values on settings show; user saw blank fields. Add session and zone cap/unlimited tests with lifetime isolation. Live display and CI pending.
+
+- v0.4.127: Delete footer action for explicitly selected archived session/zone records, including combined records. Confirm deletion, remove only matching history entry, return to live. No changes to current or lifetime data. Live verification pending.

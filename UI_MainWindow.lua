@@ -614,6 +614,11 @@ local function updateSummary()
         local canMerge = archived and ((lastScope == "session" and LL.Session.CanMergeActive(archived))
             or (lastScope == "zone" and LL.Ledger.CanMergeZone(archived)))
         window.restartButton:SetShown(not archived or not not canMerge)
+        window.deleteHistoryButton:SetShown(not not archived)
+        window.restartButton:ClearAllPoints()
+        window.restartButton:SetPoint("CENTER", window, "BOTTOM", canMerge and -44 or 0, W.IsRuneLite() and 15 or (settings().skin == "blizzard" and 22 or 18))
+        window.deleteHistoryButton:ClearAllPoints()
+        window.deleteHistoryButton:SetPoint("CENTER", window, "BOTTOM", canMerge and 74 or 0, W.IsRuneLite() and 15 or (settings().skin == "blizzard" and 22 or 18))
         local z = lastScope == "zone" and LL.Ledger.Zone()
         window.restartButton:SetText(archived and "Merge into Current" or lastScope == "session" and "Archive Session" or lastScope == "hour" and "Reset Hour" or (z and z.inside and "Archive Dungeon" or "Archive Zone"))
         if lastReport.anyUnpriced then
@@ -623,6 +628,9 @@ local function updateSummary()
         end
     else
         setSummary(allTimeSummary(lastReport))
+        window.deleteHistoryButton:Hide()
+        window.restartButton:ClearAllPoints()
+        window.restartButton:SetPoint("CENTER", window, "BOTTOM", 0, W.IsRuneLite() and 15 or (settings().skin == "blizzard" and 22 or 18))
         window.restartButton:Show()
         window.restartButton:SetText("Reset All Time")
         window.note:SetText((settings().characterLifetime and "Current character" or "All characters") .. (lastReport.anyUnpriced and (GREY .. " - some items have no price yet|r") or ""))
@@ -859,6 +867,24 @@ local function createWindow()
     end)
     -- Center within the footer between the list inset and window bottom.
     window.restartButton:SetPoint("CENTER", window, "BOTTOM", 0, W.IsRuneLite() and 15 or (settings().skin == "blizzard" and 22 or 18))
+    window.deleteHistoryButton = W.CreateButton(window, "Delete", 88, 20, function()
+        local record, scope = displayedHistoryEntry, lastScope
+        if not record or (scope ~= "session" and scope ~= "zone") then return end
+        local label = record.customName or record.label or "Session"
+        W.Confirm("DELETE_ARCHIVE", "Permanently delete archived record " .. label .. "? All Time and current records are unaffected.", function()
+            local history = scope == "session" and LL.Session.History() or LL.Ledger.ZoneHistory()
+            for i, entry in ipairs(history) do
+                if entry == record then
+                    table.remove(history, i)
+                    if historyEntry == record then historyEntry = nil end
+                    LL.Fire("HISTORY_CHANGED")
+                    UI.Refresh()
+                    return
+                end
+            end
+        end)
+    end)
+    window.deleteHistoryButton:Hide()
     local summaryRow = CreateFrame("Frame", nil, window)
     local margin = W.IsRuneLite() and 5 or 14
     summaryRow:SetPoint("TOPLEFT", margin, -(top + 25 + tabOffset))
