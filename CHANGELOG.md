@@ -1,3 +1,6 @@
+## v0.4.122
+- Track Comprehend Scroll outputs as containers and add world tooltip diagnostics.
+
 ## v0.4.121
 - Attribute unidentified shared money to Group Loot; throttle incident chat notices to once per minute.
 

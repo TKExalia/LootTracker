@@ -876,8 +876,10 @@ function Tracker.OnChatLoot(text, playerName)
                 end
             else
             local used = state.usedItem
-            if not used or not used.directClosedAt or now - used.directClosedAt > 1
-                or now - used.t > 2 or used.id == itemID then
+            local scroll = used and used.comprehendAt and now - used.comprehendAt <= 2
+                and not used.consumptionChecked and type(name) == "string" and name:match("^Scroll of ")
+            if not scroll and (not used or not used.directClosedAt or now - used.directClosedAt > 1
+                or now - used.t > 2 or used.id == itemID) then
                 local q = state.questDialog
                 if q and not state.merchantOpen then
                     q.receipts = q.receipts or {}
@@ -897,7 +899,11 @@ function Tracker.OnChatLoot(text, playerName)
                 local sourceName = used.name or ("Container " .. used.id)
                 Ledger.RecordAction(npcID, sourceName)
                 Ledger.SetName(npcID, sourceName)
-                trace("direct container consumed GUID %s matched=%s", used.guid, tostring(Ledger.Consume(used.guid)))
+                trace("direct container consumed GUID %s matched=%s", tostring(used.guid), tostring(Ledger.Consume(used.guid)))
+                if scroll then
+                    Ledger.RecordContainerSample(npcID, sourceName, {[itemKey]=qty})
+                    trace("comprehend scroll sample: #%d", npcID)
+                end
             end
             end
         end
@@ -1089,6 +1095,16 @@ for _, event in ipairs({"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNI
                 state.objectOpening = nil
             end
         end
+        local used = state.usedItem
+        if spell == 1310030 and used and used.id and used.name and used.name:match("^Scroll:") then
+            if ev == "UNIT_SPELLCAST_START" and LL.Clock() - used.t <= 2 then
+                used.comprehendCast = LL.Plain(cast)
+                used.comprehendStarted = LL.Clock()
+            elseif ev == "UNIT_SPELLCAST_SUCCEEDED" and used.comprehendStarted
+                and LL.Clock() - used.comprehendStarted <= 15 and used.comprehendCast == LL.Plain(cast) then
+                used.comprehendAt = LL.Clock()
+            end
+        end
         if ev == "UNIT_SPELLCAST_SUCCEEDED" and (spell == 8613 or name == "Skinning") then
             state.skinningAt = LL.Clock()
         elseif ev == "UNIT_SPELLCAST_START" or ev == "UNIT_SPELLCAST_SUCCEEDED" then
@@ -1146,7 +1162,7 @@ if hooksecurefunc and C_Container and C_Container.UseContainerItem then
         local name = type(link) == "string" and link:match("%[(.-)%]") or nil
         Tracker.ResolvePendingGuids("item use")
         state.usedItem = {t = LL.Clock(), id = id, name = name, guid = guid}
-        if id == 4638 and guid then state.usedItem.before = bagSnapshot() end
+        if guid and (id == 4638 or (name and name:match("^Scroll:"))) then state.usedItem.before = bagSnapshot() end
         trace("UseContainerItem bag=%s slot=%s id=%s name=%s guid=%s", tostring(bag), tostring(slot), tostring(id), tostring(name), tostring(guid))
     end)
 end
