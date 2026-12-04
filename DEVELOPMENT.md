@@ -302,3 +302,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.119: allow matching unfinished archived dungeon fragments to merge into actual live zone; consume selected archives, preserve account/session totals and add elapsed time. Regression covers wipe reentry and repeated merge. Archived-only combine remains unchanged.
 
 - v0.4.120: allow unfinished archived dungeon records in archived-only combinations regardless of current location. Originals retained, combined records remain non-resumable and non-selectable. Live merge still requires matching zone.
+
+- v0.4.121: unattributed shared money uses existing group loot zone ID rather than stale recent corpse; incident notifications limited to once per 60 seconds while latest snapshot updates on every incident. Live verification pending.

@@ -1,3 +1,6 @@
+## v0.4.121
+- Attribute unidentified shared money to Group Loot; throttle incident chat notices to once per minute.
+
 ## v0.4.120
 - Allow combining unfinished archived dungeon records from any location.
 

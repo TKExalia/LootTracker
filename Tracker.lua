@@ -123,11 +123,16 @@ end
 
 Tracker.Trace = trace
 
+local lastIncidentNotice
 function Tracker.CaptureOtherLoot(name, qty)
     if not tracing or not LL.DB.settings.otherLootAlerts then return end
     local settings = LL.DB.settings
     settings.otherLootIncident = logText()
-    LL.Print(string.format("Other Loot: %s x%d. Latest incident saved; /lt incident to view.", name, qty))
+    local now = LL.Clock()
+    if not lastIncidentNotice or now - lastIncidentNotice >= 60 then
+        lastIncidentNotice = now
+        LL.Print(string.format("Other Loot: %s x%d. Latest incident saved; /lt incident to view.", name, qty))
+    end
 end
 
 -- ---------------------------------------------------------------------
@@ -924,8 +929,6 @@ function Tracker.OnChatLoot(text, playerName)
     end
 end
 
-local COIN_GROUP_FALLBACK = 120
-
 function Tracker.OnChatMoney(text)
     local copper, isSplit = Tracker.ParseMoneyMessage(text)
     if not copper or copper <= 0 then return end
@@ -936,8 +939,8 @@ function Tracker.OnChatMoney(text)
         npcID = Tracker.GuessCorpseFromGroup(nil)
         how = "group member target"
         if not npcID then
-            npcID = recentCorpse(now, COIN_GROUP_FALLBACK)
-            how = "recent corpse"
+            npcID = rollZone()
+            how = "group loot zone"
         end
     end
     Ledger.RecordCoin(npcID, copper)
