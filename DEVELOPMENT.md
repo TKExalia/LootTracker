@@ -312,3 +312,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.123: delayed trunk incident: retain used-item contexts by GUID for 90 seconds, extend container-only pending expiry to 90 seconds, match exact own item receipt against uncleared identified container slot before later clear. Preserve ordinary pending expiry. Remaining limitations: unseen windows and ambiguous receipts cannot be attributed reliably; live and automated verification pending.
 
 - v0.4.124: footer shows Merge into Current on eligible archived session/zone; confirm retention semantics and navigate to live after successful merge. Live verification pending.
+
+- v0.4.125: independent account-wide session and zone history limits, default 100, 0 unlimited; settings Apply confirms immediate deletion for current character, other characters enforce on next archive. Combined archive creation still preserves originals. Live layout and regression verification pending.

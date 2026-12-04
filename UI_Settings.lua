@@ -149,6 +149,39 @@ local function buildCanvas()
             LL.Fire("SETTINGS_CHANGED")
         end)
     canvas.mobTooltipCheck:SetPoint("TOPLEFT", canvas.dungeonRunsCheck, "BOTTOMLEFT", 0, -4)
+    local function historyLimit(key, label, history, anchor)
+        local caption = W.CreateLabel(canvas, "GameFontHighlightSmall", label .. " (0 = unlimited)", "LEFT")
+        caption:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -12)
+        local edit = CreateFrame("EditBox", nil, canvas, "InputBoxTemplate")
+        edit:SetSize(60, 22)
+        edit:SetPoint("TOPLEFT", caption, "BOTTOMLEFT", 5, -4)
+        edit:SetAutoFocus(false)
+        edit:SetNumeric(true)
+        edit:SetMaxLetters(6)
+        local function refresh() edit:SetText(tostring(settings()[key] or 100)) end
+        local apply = W.CreateButton(canvas, "Apply", 60, 22, function()
+            local n = tonumber(edit:GetText())
+            if not n or n < 0 or n % 1 ~= 0 then refresh(); return end
+            local records = history()
+            local function save()
+                settings()[key] = n
+                if n > 0 then while #records > n do table.remove(records) end end
+                refresh()
+                LL.Fire("HISTORY_CHANGED")
+            end
+            if n > 0 and #records > n then
+                W.Confirm("LIMIT_" .. key, "Delete the oldest " .. (#records-n) .. " archived records for this character?", save)
+            else save() end
+        end)
+        apply:SetPoint("LEFT", edit, "RIGHT", 8, 0)
+        edit:SetScript("OnEscapePressed", function(self) refresh(); self:ClearFocus() end)
+        edit:SetScript("OnEnterPressed", function(self) self:ClearFocus(); apply:Click() end)
+        edit:HookScript("OnShow", refresh)
+        refresh()
+        return edit
+    end
+    local sessionLimit = historyLimit("sessionHistoryLimit", "Session history limit", LL.Session.History, resetNote)
+    historyLimit("zoneHistoryLimit", "Zone / dungeon history limit", LL.Ledger.ZoneHistory, sessionLimit)
     local groupTitle = W.CreateLabel(canvas, "GameFontNormal", "Categories (display only)", "LEFT")
     groupTitle:SetPoint("TOPLEFT", canvas.mobTooltipCheck, "BOTTOMLEFT", 4, -8)
     canvas.groupChecks, canvas.visibilityChecks = {}, {}

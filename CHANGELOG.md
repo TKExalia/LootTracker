@@ -1,3 +1,6 @@
+## v0.4.125
+- Add configurable session and zone history limits, default 100, with unlimited option and deletion confirmation.
+
 ## v0.4.124
 - Add context-sensitive Merge into Current footer action.
 

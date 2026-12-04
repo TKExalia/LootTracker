@@ -212,7 +212,8 @@ function Session.Restart(label)
     entry.snapshot = {mobs = s.mobs, unattributed = s.unattributed}
     entry.sourceIDs = sources(s)
     table.insert(LL.CharDB.history, 1, entry)
-    while #LL.CharDB.history > MAX_HISTORY do
+    local limit = (LL.DB.settings and LL.DB.settings.sessionHistoryLimit) or MAX_HISTORY
+    while limit > 0 and #LL.CharDB.history > limit do
         table.remove(LL.CharDB.history)
     end
     Session.Start()

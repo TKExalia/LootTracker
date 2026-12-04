@@ -72,7 +72,8 @@ local function archiveZone(z)
         endTime=LL.Now(), activeSeconds=z.activeSeconds or 0,
         snapshot={mobs=z.mobs, unattributed=z.unattributed}}
     table.insert(history, 1, entry)
-    while #history > 100 do table.remove(history) end
+    local limit = (LL.DB.settings and LL.DB.settings.zoneHistoryLimit) or 100
+    while limit > 0 and #history > limit do table.remove(history) end
     return entry
 end
 
