@@ -1107,12 +1107,14 @@ for _, event in ipairs({"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNI
             end
         end
         local used = state.usedItem
-        if spell == 1310030 and used and used.id and used.name and used.name:match("^Scroll:") then
+        if (name == "Comprehend Scroll" or spell == 1310030 or spell == 1309973) and used and used.id and used.name and used.name:match("^Scroll:") then
             if ev == "UNIT_SPELLCAST_START" and LL.Clock() - used.t <= 2 then
+                used.comprehendSpell = spell
+                used.comprehendAt = nil
                 used.comprehendCast = LL.Plain(cast)
                 used.comprehendStarted = LL.Clock()
             elseif ev == "UNIT_SPELLCAST_SUCCEEDED" and used.comprehendStarted
-                and LL.Clock() - used.comprehendStarted <= 15 and used.comprehendCast == LL.Plain(cast) then
+                and LL.Clock() - used.comprehendStarted <= 15 and used.comprehendSpell == spell and used.comprehendCast == LL.Plain(cast) then
                 used.comprehendAt = LL.Clock()
             end
         end

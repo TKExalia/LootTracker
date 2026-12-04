@@ -1,3 +1,6 @@
+## v0.4.129
+- Recognize different Comprehend Scroll spell IDs while matching the actual cast.
+
 ## v0.4.128
 - Remove verbose unit tooltip diagnostics.
 - Resolve historical object placeholder names from learned names.

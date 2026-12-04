@@ -326,3 +326,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - Live log 2026-12-04 21:55–22:04: Gnomish Toolbox (3236) correctly attributed three Gnomish Tools receipts, Battered Chest (106318) correctly attributed four item types and 30 copper, quest 825 correctly attributed Sandrunner Wristguards. Chest naming and multi-slot coin/item attribution verified. Empty Pygmy Surf Crawler at 21:54:48 still lacks source/mouseover GUID despite preceding XP/death; known limitation. Stackable Gnomish Tools subsequent receipts tracked but GUID resolution expired (first resolved); investigate stack handling separately. Tooltip traces remain noisy.
 
 - v0.4.128: remove verified unit tooltip diagnostic spam; resolve archived object placeholder names using learned name cache without rewriting snapshots. CI for previous changes passed. Stack GUID handling remains under investigation.
+
+- v0.4.129: live CWAL test failed due to different Comprehend Scroll cast ID 1309973; match spell name or known IDs, require same cast and spell on success. Retest pending. User verified archive deletion; history fields still blank.
