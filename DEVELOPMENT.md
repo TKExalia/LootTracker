@@ -314,3 +314,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.124: footer shows Merge into Current on eligible archived session/zone; confirm retention semantics and navigate to live after successful merge. Live verification pending.
 
 - v0.4.125: independent account-wide session and zone history limits, default 100, 0 unlimited; settings Apply confirms immediate deletion for current character, other characters enforce on next archive. Combined archive creation still preserves originals. Live layout and regression verification pending.
+
+- User reports Merge into Current working in v0.4.125. CI run 47309626182 passed after incident regression update. History limit controls remain pending live verification.
