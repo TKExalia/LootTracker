@@ -328,3 +328,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.128: remove verified unit tooltip diagnostic spam; resolve archived object placeholder names using learned name cache without rewriting snapshots. CI for previous changes passed. Stack GUID handling remains under investigation.
 
 - v0.4.129: live CWAL test failed due to different Comprehend Scroll cast ID 1309973; match spell name or known IDs, require same cast and spell on success. Retest pending. User verified archive deletion; history fields still blank.
+
+- Live v0.4.129 22:16:00: KWYJIBO item 211780 cast 1309973 yielded Scroll of Intellect; source #-212780, consumed original GUID matched=true, sample recorded, receipt attributed direct container. Result GUID 955:0 expired; attribution and consumption verified, output GUID resolution remains open.
