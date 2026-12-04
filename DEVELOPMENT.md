@@ -300,3 +300,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.118: incident log from 20:59 retained despite later coin incident; capture unattributed coin after trace and replace old snapshot with latest. Keep source attribution unchanged pending evidence.
 
 - v0.4.119: allow matching unfinished archived dungeon fragments to merge into actual live zone; consume selected archives, preserve account/session totals and add elapsed time. Regression covers wipe reentry and repeated merge. Archived-only combine remains unchanged.
+
+- v0.4.120: allow unfinished archived dungeon records in archived-only combinations regardless of current location. Originals retained, combined records remain non-resumable and non-selectable. Live merge still requires matching zone.

@@ -1,3 +1,6 @@
+## v0.4.120
+- Allow combining unfinished archived dungeon records from any location.
+
 ## v0.4.119
 - Merge archived dungeon fragments into the current matching dungeon after re-entry.
 

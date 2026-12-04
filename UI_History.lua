@@ -142,8 +142,7 @@ local function refreshCombination()
     local count, seconds, value, n = 0, 0, 0, 0
     local valid = {}
     for _, record in ipairs(history) do
-        if record.snapshot and not record.combined and
-            (combinationScope ~= "zone" or not record.inside or record.finished or LL.Ledger.CanMergeZone(record)) then
+        if record.snapshot and not record.combined then
             n = n + 1
             valid[record] = true
             local row = combinationRows[n]
@@ -196,7 +195,6 @@ local function refreshCombination()
         if checked then
             if combinationScope == "zone" then
                 if not LL.Ledger.CanMergeZone(record) then eligible = false end
-                if record.inside and not record.finished then archiveEligible = false end
             elseif not LL.Session.CanMergeActive(record) then eligible = false end
         end
     end
@@ -255,7 +253,7 @@ function UI.OpenCombination(scope, done)
     end
     combinationScope, combinationSelected, combinationDone = scope, {}, done
     combinationValues = {}
-    combination.hint:SetText(scope == "zone" and "Select archived records; merge matching records into current zone." or "Select archived sessions to combine.")
+    combination.hint:SetText(scope == "zone" and "Combine archived records or merge matching records into current zone." or "Select archived sessions to combine.")
     combination:Show()
     refreshCombination()
 end

@@ -235,8 +235,7 @@ function Session.CombineHistory(scope, selected)
     local snapshots, seconds, first, last = {}, 0, nil, nil
     local ids = {}
     for _, record in ipairs(history) do
-        if selected[record] and record.snapshot and not record.combined
-            and (scope ~= "zone" or not record.inside or record.finished) then
+        if selected[record] and record.snapshot and not record.combined then
             if scope == "session" and not addSources(ids, record) then
                 LL.Print("Cannot combine overlapping sessions.")
                 return nil
