@@ -308,3 +308,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.122: direct Comprehend Scroll receipt matched to successful spell 1310030 and recently used Scroll: item; record container action/sample and consume input GUID. Add unit tooltip callback diagnostics and guarded data GUID fallback. Live tests pending; scroll output prefix constrained to observed Scroll of names.
 
 - User confirmed world mob tooltip working in v0.4.122. Close live verification for tooltip display.
+
+- v0.4.123: delayed trunk incident: retain used-item contexts by GUID for 90 seconds, extend container-only pending expiry to 90 seconds, match exact own item receipt against uncleared identified container slot before later clear. Preserve ordinary pending expiry. Remaining limitations: unseen windows and ambiguous receipts cannot be attributed reliably; live and automated verification pending.

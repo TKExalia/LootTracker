@@ -271,7 +271,7 @@ end
 local function purge(list, now)
     local i = 1
     while i <= #list do
-        if now - list[i].t > PENDING_TTL then
+        if now - list[i].t > (list[i].containerGuid and 90 or PENDING_TTL) then
             table.remove(list, i)
         else
             i = i + 1
@@ -378,8 +378,8 @@ local function readSlot(slot, now, newCorpses)
         s.npcID = npcID
     end
     if type(primaryGuid) == "string" and primaryGuid:match("^Item%-") then
-        local used = state.usedItem
-        if used and now - used.t < 15 and used.guid == primaryGuid then
+        local used = state.usedItems and state.usedItems[primaryGuid]
+        if used and now - used.t < 90 then
             s.npcID = used.disenchant and -2 or (used.id and -1000 - used.id)
             if s.npcID then
                 s.containerGuid = primaryGuid
@@ -598,7 +598,8 @@ function Tracker.OnLootReady()
         end
     end
     -- Only sample complete windows positively attributed to one container.
-    local used = state.usedItem
+    local firstGuid = snap.slots[1] and snap.slots[1].containerGuid
+    local used = firstGuid and state.usedItems and state.usedItems[firstGuid]
     if used and not used.disenchant and used.id and not used.dropSampled and num > 0 then
         local id = -1000 - used.id
         local observed = {}
@@ -705,10 +706,10 @@ end
 
 local function queueSlot(s, now, tentative)
     if s.kind == "item" and s.itemKey then
-        table.insert(state.pendingItems, { itemKey = s.itemKey, qty = s.qty, npcID = s.npcID, t = now, tentative = tentative })
+        table.insert(state.pendingItems, { itemKey = s.itemKey, qty = s.qty, npcID = s.npcID, containerGuid = s.containerGuid, t = now, tentative = tentative })
         trace("pending item%s: %s x%d (#%s)", tentative and " (tentative)" or "", s.name or s.itemKey, s.qty or 1, tostring(s.npcID))
     elseif s.kind == "coin" and (s.copper or 0) > 0 then
-        table.insert(state.pendingCoin, { copper = s.copper, npcID = s.npcID, t = now, tentative = tentative })
+        table.insert(state.pendingCoin, { copper = s.copper, npcID = s.npcID, containerGuid = s.containerGuid, t = now, tentative = tentative })
         trace("pending coin%s: %d (#%s)", tentative and " (tentative)" or "", s.copper, tostring(s.npcID))
     end
 end
@@ -812,6 +813,16 @@ end
 
 local function attribute(itemKey, isRoll, now, kind, playerName, qty)
     local pending = popItem(itemKey, now, qty)
+    if not pending and kind == "own" and not isRoll and state.snapshot then
+        for _, slot in ipairs(state.snapshot.slots) do
+            if slot.containerGuid and not slot.cleared and slot.itemKey == itemKey and slot.qty == qty then
+                slot.cleared = true
+                pending = slot
+                trace("container receipt before slot clear: %s", itemKey)
+                break
+            end
+        end
+    end
     if pending and pending.npcID then return pending.npcID, "window" end
     if isRoll then
         local zoneID = rollZone()
@@ -1161,7 +1172,14 @@ if hooksecurefunc and C_Container and C_Container.UseContainerItem then
         end
         local name = type(link) == "string" and link:match("%[(.-)%]") or nil
         Tracker.ResolvePendingGuids("item use")
-        state.usedItem = {t = LL.Clock(), id = id, name = name, guid = guid}
+        local now = LL.Clock()
+        state.usedItems = state.usedItems or {}
+        for key, prior in pairs(state.usedItems) do
+            if now - prior.t >= 90 then state.usedItems[key] = nil end
+        end
+        state.usedItem = (guid and state.usedItems[guid]) or {id = id, name = name, guid = guid}
+        state.usedItem.t = now
+        if guid then state.usedItems[guid] = state.usedItem end
         if guid and (id == 4638 or (name and name:match("^Scroll:"))) then state.usedItem.before = bagSnapshot() end
         trace("UseContainerItem bag=%s slot=%s id=%s name=%s guid=%s", tostring(bag), tostring(slot), tostring(id), tostring(name), tostring(guid))
     end)

@@ -1,3 +1,6 @@
+## v0.4.123
+- Preserve container attribution during delayed loot delivery and overlapping item uses.
+
 ## v0.4.122
 - Track Comprehend Scroll outputs as containers and add world tooltip diagnostics.
 
