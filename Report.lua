@@ -188,7 +188,9 @@ function Report.SourceAverage(section, snapshot)
 end
 
 local function knownName(id, rec)
-    return rec.name or (LL.DB.npcNames and LL.DB.npcNames[id])
+    local cached = LL.DB.npcNames and LL.DB.npcNames[id]
+    if cached and rec.name and rec.name:match("^Object #%d+$") then return cached end
+    return rec.name or cached
 end
 local function sourceName(id, rec)
     local name = knownName(id, rec)

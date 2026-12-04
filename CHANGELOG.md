@@ -1,3 +1,7 @@
+## v0.4.128
+- Remove verbose unit tooltip diagnostics.
+- Resolve historical object placeholder names from learned names.
+
 ## v0.4.127
 - Add confirmed deletion of individual archived session and zone records from the footer.
 
