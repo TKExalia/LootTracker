@@ -94,14 +94,14 @@ end
 Report.GroupOptions = {
     {"corpse", "Corpses"}, {"skin", "Skinning"},
     {"quest", "Quests"}, {"object", "Objects"},
-    {"container", "Containers"}, {"roll", "Group Loot"},
+    {"container", "Containers"}, {"scroll", "Scrolls"}, {"roll", "Group Loot"},
 }
 Report.CategoryOptions = {
     {"corpse", "Corpses"}, {"roll", "Group Loot"}, {"skin", "Skinning"},
-    {"fishing", "Fishing"}, {"container", "Containers"}, {"disenchant", "Disenchanting"},
+    {"fishing", "Fishing"}, {"container", "Containers"}, {"scroll", "Scrolls"}, {"disenchant", "Disenchanting"},
     {"quest", "Quests"}, {"object", "Objects"}, {"other", "Other Loot"},
 }
-local function category(id)
+local function category(id, rec)
     if not id then return "other" end
     if id == -1 then return "fishing" end
     if id == -2 then return "disenchant" end
@@ -111,12 +111,16 @@ local function category(id)
     if id == -4 or fraction == 0.25 then return "skin" end
     if fraction == 0.75 then return "quest" end
     if fraction == 0.5 then return "object" end
-    if id == -3 or (id < -1000 and id > -1000000000) then return "container" end
+    if id == -3 or (id < -1000 and id > -1000000000) then
+        local name = (rec and rec.name) or (LL.DB.npcNames and LL.DB.npcNames[id])
+        if name and name:match("^Scroll:") then return "scroll" end
+        return "container"
+    end
 end
 local function groupSections(sections, settings)
     local out, groups = {}, {}
     for _, sec in ipairs(sections) do
-        local cat = category(sec.npcID)
+        local cat = category(sec.npcID, sec)
         if cat and settings["group_" .. cat] then
             local g = groups[cat]
             if not g then
@@ -162,14 +166,14 @@ end
 function Report.SourceAverage(section, snapshot)
     local id, group = section.npcID, section.group
     if section.isOther or group == "roll" or (id and id <= -1000000000) then return nil end
-    local cat = group or (id and category(id))
-    local label = ({corpse="kill", skin="skin", quest="quest", object="object", container="opening"})[cat]
+    local cat = group or (id and category(id, snapshot.mobs[id]))
+    local label = ({corpse="kill", skin="skin", quest="quest", object="object", container="opening", scroll="comprehension"})[cat]
     if id == -1 then label = "catch" elseif id == -2 then label = "disenchant" end
     if not label then return nil end
     local count, value, incomplete = 0, 0, false
     local records = group and snapshot.mobs or (id and {[id]=snapshot.mobs[id]} or {})
     for npcID, rec in pairs(records) do
-        if (group and category(npcID) == group) or (not group and npcID == id) then
+        if (group and category(npcID, rec) == group) or (not group and npcID == id) then
             count = count + (cat == "corpse" and (rec.kills or 0) or (rec.actions or 0))
             value = value + (rec.coin or 0)
             for key, item in pairs(rec.items or {}) do
@@ -216,7 +220,7 @@ function Report.Build(scope, archived, grouped, search)
         local filtered = {mobs={}, unattributed={items={}, unclaimed={}, coin=0}}
         for id, rec in pairs(snapshot.mobs) do
             local name = sourceName(id, rec)
-            if settings["show_" .. (category(id) or "other")] ~= false and name:lower():find(query, 1, true) then filtered.mobs[id] = rec end
+            if settings["show_" .. (category(id, rec) or "other")] ~= false and name:lower():find(query, 1, true) then filtered.mobs[id] = rec end
         end
         if settings.show_other ~= false and ("other loot"):find(query, 1, true) then filtered.unattributed = snapshot.unattributed end
         snapshot = filtered
@@ -245,6 +249,7 @@ function Report.Build(scope, archived, grouped, search)
         end
         sections[#sections + 1] = {
             npcID = npcID,
+            category = category(npcID, rec),
             name = sourceName(npcID, rec),
             unnamed = knownName(npcID, rec) == nil,
             kills = rec.kills or 0,

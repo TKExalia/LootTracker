@@ -170,10 +170,12 @@ local function initHeader(frame, data)
             local id = sec.npcID
             local texture
             if sec.group then
-                local icons = {roll = "Interface\\LFGFrame\\LFG-Eye", corpse = W.SKULL_ICON, skin = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01", quest = "Interface\\AddOns\\" .. LL.ADDON_NAME .. "\\Textures\\QuestMarker.tga", object = "Interface\\Icons\\INV_Misc_Bag_10", container = "Interface\\Icons\\INV_Misc_Bag_10"}
+                local icons = {roll = "Interface\\LFGFrame\\LFG-Eye", corpse = W.SKULL_ICON, skin = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01", quest = "Interface\\AddOns\\" .. LL.ADDON_NAME .. "\\Textures\\QuestMarker.tga", object = "Interface\\Icons\\INV_Misc_Bag_10", container = "Interface\\Icons\\INV_Misc_Bag_10", scroll = "Interface\\Icons\\INV_Scroll_03"}
                 texture = icons[sec.group]
             elseif sec.isOther then
                 texture = "Interface\\Icons\\INV_Misc_QuestionMark"
+            elseif sec.category == "scroll" then
+                texture = LL.Items.Icon(-id-1000) or "Interface\\Icons\\INV_Scroll_03"
             elseif id == -1 then
                 texture = "Interface\\Icons\\Trade_Fishing"
             elseif id == -2 then

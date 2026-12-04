@@ -1,3 +1,6 @@
+## v0.4.130
+- Separate Scrolls from Containers, including historical named scroll records, independent show/combine settings and value per comprehension.
+
 ## v0.4.129
 - Recognize different Comprehend Scroll spell IDs while matching the actual cast.
 

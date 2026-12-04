@@ -144,3 +144,22 @@ local empty=R.Build("zone",archived,true)
 assert(#empty.sections==0 and empty.totals.total==0 and empty.totals.itemCount==0)
 assert(empty.totals.activeSeconds==3600)
 print("category visibility regression tests passed")
+
+-- Scrolls retain original source IDs and separate from ordinary containers.
+for _,opt in ipairs(R.CategoryOptions) do settings["show_"..opt[1]]=true end
+record(-212780); record(-212785)
+snapshot.mobs[-212780].name="Scroll: KWYJIBO"
+snapshot.mobs[-212785].name="Scroll: CWAL"
+settings.group_scroll=true
+local scrollReport=R.Build("zone",archived,true)
+local scroll, container
+for _,sec in ipairs(scrollReport.sections) do
+ if sec.group=="scroll" then scroll=sec elseif sec.group=="container" then container=sec end
+end
+assert(scroll and scroll.actions==6 and scroll.value==72)
+assert(container and container.actions==6 and container.value==72)
+local avg,label,n=R.SourceAverage({group="scroll"},snapshot)
+assert(avg==12 and label=="comprehension" and n==6)
+settings.show_scroll=false
+assert(R.Build("zone",archived,true).totals.total==scrollReport.totals.total-72)
+assert(snapshot.mobs[-212780].items.x.count==4)
