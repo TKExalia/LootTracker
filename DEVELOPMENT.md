@@ -320,3 +320,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.126: explicitly set history edit box font/color and refresh values on settings show; user saw blank fields. Add session and zone cap/unlimited tests with lifetime isolation. Live display and CI pending.
 
 - v0.4.127: Delete footer action for explicitly selected archived session/zone records, including combined records. Confirm deletion, remove only matching history entry, return to live. No changes to current or lifetime data. Live verification pending.
+
+- Live log 2026-12-04 21:33–21:34 verifies object attribution with distinct item names: Abandoned Dagger (693674) -> Orcish Dagger (286012), Weapon Piece (693669) -> Broken Bone Trident (286010), Strange Debris (693670) -> Banner Scrap (286011). All receipts matched window and GUIDs resolved. Weapon Piece retained correct name despite creature tooltip at loot time. Object attribution verified; UI category presentation not established by log.
