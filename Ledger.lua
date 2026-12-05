@@ -297,6 +297,8 @@ function Ledger.MergeSnapshots(snapshots, destination)
 end
 
 local function scopeTable(scope)
+    if scope == "characterLifetime" then return characterLifetime() end
+    if scope == "accountLifetime" then return LL.DB end
     if scope == "session" then return LL.CharDB.session end
     if scope == "alltime" and LL.DB.settings.characterLifetime then return characterLifetime() end
     if scope == "zone" then return displayZone() or empty() end
