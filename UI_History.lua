@@ -264,3 +264,21 @@ end
 LL.On("HISTORY_CHANGED", invalidateCombination)
 LL.On("PRICES_CHANGED", invalidateCombination)
 LL.On("SETTINGS_CHANGED", invalidateCombination)
+
+-- Re-entry offer is bound to the actual live zone, not the display fallback.
+if StaticPopupDialogs and StaticPopup_Show then
+    StaticPopupDialogs["LOOTTRACKER_RESUME_ZONE"] = {
+        text = "Resume your previous LootTracker session in %s?",
+        button1 = "Merge session",
+        button2 = "New session",
+        timeout = 0,
+        whileDead = true,
+        hideOnEscape = true,
+        OnAccept = function(self, data)
+            if data then LL.Ledger.ResumeZone(data.live, data.record) end
+        end,
+    }
+    LL.On("ZONE_RESUME_AVAILABLE", function(live, record)
+        StaticPopup_Show("LOOTTRACKER_RESUME_ZONE", live.label, nil, {live=live, record=record})
+    end)
+end
