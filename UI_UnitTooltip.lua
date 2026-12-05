@@ -43,7 +43,7 @@ local function append(tooltip, data)
         if current > lifetime then red,green,blue=0.4,1,0.4
         elseif current < lifetime then red,green,blue=1,0.4,0.4 end
     end
-    tooltip:AddDoubleLine("LootTracker: Session / kill", value(current,n,partial), 0.8,0.8,0.8,red,green,blue)
+    tooltip:AddDoubleLine("Session / kill", value(current,n,partial), 0.8,0.8,0.8,red,green,blue)
     tooltip:AddDoubleLine("All Time / kill", value(lifetime,m,lifePartial), 0.8,0.8,0.8,1,1,1)
     if skinCurrent or skinLifetime then
         local r,g,b = 1,1,1
