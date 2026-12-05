@@ -1,3 +1,6 @@
+## v0.4.133
+- Restore native history input borders and constrain history labels to the settings panel.
+
 ## v0.4.132
 - Prioritize confirmed group roll awards over corpse loot matching; log duplicate receipt order.
 
