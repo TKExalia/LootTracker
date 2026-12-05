@@ -38,26 +38,32 @@ local function append(tooltip, data)
     local function value(v, count, missing)
         return v and ((missing and "~" or "") .. LL.FormatMoney(math.floor(v+0.5)) .. " (" .. count .. ")") or "--"
     end
-    local red, green, blue = 1,1,1
-    if current and lifetime and not partial and not lifePartial then
-        if current > lifetime then red,green,blue=0.4,1,0.4
-        elseif current < lifetime then red,green,blue=1,0.4,0.4 end
+    -- Native tooltips support two columns. Keep both values in the right
+    -- column, with an explicit separator that also works with money textures.
+    local function comparison(a, b, ap, bp)
+        if a and b and not ap and not bp then
+            if a > b then return "|cff66ff66" end
+            if a < b then return "|cffff6666" end
+        end
+        return "|cffffffff"
     end
-    tooltip:AddDoubleLine("Session / kill", value(current,n,partial), 0.8,0.8,0.8,red,green,blue)
-    tooltip:AddDoubleLine("All Time / kill", value(lifetime,m,lifePartial), 0.8,0.8,0.8,1,1,1)
+    local function row(label, a, b, ac, bc, ap, bp)
+        local function format(v, count, missing)
+            if count ~= nil then return value(v, count, missing) end
+            return v and ((missing and "~" or "") .. LL.FormatMoney(math.floor(v+0.5))) or "--"
+        end
+        local left = comparison(a,b,ap,bp) .. format(a,ac,ap) .. "|r"
+        local right = format(b,bc,bp)
+        tooltip:AddDoubleLine(label, left .. "  |  " .. right, 0.8,0.8,0.8,1,1,1)
+    end
+    tooltip:AddDoubleLine("Average", "Session  |  All Time", 0.8,0.8,0.8,0.8,0.8,0.8)
+    row("Kill", current,lifetime,n,m,partial,lifePartial)
     if skinCurrent or skinLifetime then
-        local r,g,b = 1,1,1
-        if skinCurrent and skinLifetime and not sp and not slp then
-            if skinCurrent > skinLifetime then r,g,b=0.4,1,0.4
-            elseif skinCurrent < skinLifetime then r,g,b=1,0.4,0.4 end
-        end
-        tooltip:AddDoubleLine("Session / skin", value(skinCurrent,sn,sp), 0.8,0.8,0.8,r,g,b)
-        tooltip:AddDoubleLine("All Time / skin", value(skinLifetime,sm,slp), 0.8,0.8,0.8,1,1,1)
-        if current and skinCurrent then
-            tooltip:AddDoubleLine("Session / kill + skin", (partial or sp) and "~" .. LL.FormatMoney(math.floor(current+skinCurrent+0.5)) or LL.FormatMoney(math.floor(current+skinCurrent+0.5)))
-        end
-        if lifetime and skinLifetime then
-            tooltip:AddDoubleLine("All Time / kill + skin", (lifePartial or slp) and "~" .. LL.FormatMoney(math.floor(lifetime+skinLifetime+0.5)) or LL.FormatMoney(math.floor(lifetime+skinLifetime+0.5)))
+        row("Skin", skinCurrent,skinLifetime,sn,sm,sp,slp)
+        local total = current and skinCurrent and current+skinCurrent
+        local lifeTotal = lifetime and skinLifetime and lifetime+skinLifetime
+        if total or lifeTotal then
+            row("Total", total,lifeTotal,nil,nil,partial or sp,lifePartial or slp)
         end
     end
 end
