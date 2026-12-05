@@ -344,3 +344,6 @@ Implemented outdoor zone re-entry confirmation (latest populated record only), s
 
 ## Checkpoint — v0.4.135
 Skinning tooltip confirmed visible in user screenshot. Compact paired-value layout implemented; visual verification pending. Native tooltip has two columns, so paired values share the right column with a separator. Earlier zone prompt and loot attribution verification remain pending.
+
+## Checkpoint — v0.4.136
+Extended resume confirmation to unfinished dungeon fragments when automatic dungeon merging is disabled. Declining preserves the archive and displays the empty live zone. Added regression tests; execution and gameplay verification pending.
