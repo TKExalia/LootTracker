@@ -8,7 +8,7 @@ local LL = {
     Plain = function(x) return x end,
     RegisterEvent = function() end,
     On = function(event, fn) listeners[event] = fn end,
-    Fire = function() end,
+    Fire = function(event, ...) if listeners[event] then listeners[event](...) end end,
     Print = function() end,
 }
 function GetInstanceInfo() return name,kind,nil,nil,nil,nil,nil,map end
@@ -129,3 +129,26 @@ LL.DB.settings.zoneHistoryLimit=0
 loot(77)
 L.ResetScope("zone")
 assert(#L.ZoneHistory()==2 and count(LL.DB,66)==totalBefore)
+
+-- Re-entry offer, decline, and stale acceptance.
+local offeredLive, offeredRecord
+LL.On("ZONE_RESUME_AVAILABLE", function(live, record) offeredLive, offeredRecord = live, record end)
+travel("Resume A","none",0)
+loot(88)
+travel("Transit","none",0)
+travel("Resume A","none",0)
+assert(offeredLive==LL.CharDB.zoneLoot and offeredRecord.label=="Resume A")
+local oldLive, oldRecord=offeredLive,offeredRecord
+L.DeclineZoneResume(oldLive,oldRecord)
+assert(L.Zone()==oldLive and count(oldLive,88)==0)
+offeredLive=nil
+travel("Transit","none",0)
+travel("Resume A","none",0)
+assert(not offeredLive and not L.ResumeZone(oldLive,oldRecord))
+loot(89)
+travel("Transit","none",0)
+travel("Resume A","none",0)
+assert(offeredLive==LL.CharDB.zoneLoot)
+assert(L.ResumeZone(offeredLive,offeredRecord))
+assert(count(LL.CharDB.zoneLoot,89)==1)
+print("zone resume regression tests passed")
