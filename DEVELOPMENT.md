@@ -347,3 +347,6 @@ Skinning tooltip confirmed visible in user screenshot. Compact paired-value layo
 
 ## Checkpoint — v0.4.136
 Extended resume confirmation to unfinished dungeon fragments when automatic dungeon merging is disabled. Declining preserves the archive and displays the empty live zone. Added regression tests; execution and gameplay verification pending.
+
+## Checkpoint — v0.4.137
+User approved lifetime-only compact tooltip, sample counts on Shift and independent account-wide default. Implemented; verify modifier while opening tooltip and settings layout in game. Live modifier refresh not implemented. Earlier resume and attribution tests remain pending.
