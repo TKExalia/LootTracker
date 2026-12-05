@@ -338,3 +338,6 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.132: explicit roll awards take priority over corpse pending entries without consuming them. Added regression and duplicate receipt order diagnostic. Reverse-order receipt reconciliation remains open; need real group-roll log to confirm formats and ordering before choosing safe correction.
 
 - v0.4.133: screenshot confirms both history values visible in v131; restore native InputBoxTemplate while retaining explicit font/insets/cursor and nonnumeric mode. Shorten labels, constrain width and align rows. Live verification pending.
+
+## Checkpoint — v0.4.134
+Implemented outdoor zone re-entry confirmation (latest populated record only), skinning tooltip averages and premature empty LOOT_OPENED guard. In-game verification pending for all three. Dungeon auto-resume behavior unchanged; no new dungeon prompt. Verify outdoor re-entry first, then skinning profession detection and loot event ordering. No tests executed in connector environment.
