@@ -1,3 +1,6 @@
+## v0.4.135
+- Compact mob tooltip into paired Session / All Time values for Kill, Skin and Total, retaining sample counts and comparison colors.
+
 ## v0.4.134
 - Offer to merge the latest outdoor zone record on re-entry after empty travel.
 - Add per-skin and combined mob tooltip values for skinners; remove redundant tooltip prefix.
