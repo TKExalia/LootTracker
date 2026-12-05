@@ -549,11 +549,16 @@ if GameTooltip and GameTooltip.HookScript then
     GameTooltip:HookScript("OnHide", function() last = nil end)
 end
 
-function Tracker.OnLootReady()
+function Tracker.OnLootReady(fromOpened)
     if state.snapshot then return end
     if not LL.DB then return end
     local num = LL.Plain(GetNumLootItems())
     if type(num) ~= "number" then return end
+    -- LOOT_OPENED can precede population of the loot slots. Wait for READY.
+    if fromOpened and num == 0 then
+        trace("empty LOOT_OPENED: waiting for LOOT_READY")
+        return
+    end
     local now = LL.Clock()
     purgeCorpses(now)
 
@@ -971,7 +976,7 @@ end
 Tracker.CompilePatterns()
 
 LL.RegisterEvent("LOOT_READY", function() trace("event LOOT_READY"); Tracker.OnLootReady() end)
-LL.RegisterEvent("LOOT_OPENED", function() trace("event LOOT_OPENED"); Tracker.OnLootReady() end)
+LL.RegisterEvent("LOOT_OPENED", function() trace("event LOOT_OPENED"); Tracker.OnLootReady(true) end)
 LL.RegisterEvent("LOOT_SLOT_CLEARED", function(_, slot) trace("event LOOT_SLOT_CLEARED %s", tostring(LL.Plain(slot))); Tracker.OnSlotCleared(slot) end)
 LL.RegisterEvent("LOOT_CLOSED", function() trace("event LOOT_CLOSED"); Tracker.OnLootClosed() end)
 LL.RegisterEvent("CHAT_MSG_LOOT", function(_, text, playerName) trace("event CHAT_MSG_LOOT: %s", tostring(LL.Plain(text))); Tracker.OnChatLoot(text, playerName) end)
