@@ -341,3 +341,6 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 
 ## Checkpoint — v0.4.134
 Implemented outdoor zone re-entry confirmation (latest populated record only), skinning tooltip averages and premature empty LOOT_OPENED guard. In-game verification pending for all three. Dungeon auto-resume behavior unchanged; no new dungeon prompt. Verify outdoor re-entry first, then skinning profession detection and loot event ordering. No tests executed in connector environment.
+
+## Checkpoint — v0.4.135
+Skinning tooltip confirmed visible in user screenshot. Compact paired-value layout implemented; visual verification pending. Native tooltip has two columns, so paired values share the right column with a separator. Earlier zone prompt and loot attribution verification remain pending.
