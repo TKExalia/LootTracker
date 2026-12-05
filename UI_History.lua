@@ -277,6 +277,9 @@ if StaticPopupDialogs and StaticPopup_Show then
         OnAccept = function(self, data)
             if data then LL.Ledger.ResumeZone(data.live, data.record) end
         end,
+        OnCancel = function(self, data)
+            if data then LL.Ledger.DeclineZoneResume(data.live, data.record) end
+        end,
     }
     LL.On("ZONE_RESUME_AVAILABLE", function(live, record)
         StaticPopup_Show("LOOTTRACKER_RESUME_ZONE", live.label, nil, {live=live, record=record})
