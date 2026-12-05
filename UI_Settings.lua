@@ -60,6 +60,7 @@ local function refreshToggles()
     end
     canvas.characterCheck:SetChecked(settings().characterLifetime == true)
     canvas.mobTooltipCheck:SetChecked(settings().mobLootTooltip ~= false)
+    canvas.mobTooltipCharacterCheck:SetChecked(settings().mobTooltipCharacterOnly == true)
     canvas.dungeonRunsCheck:SetChecked(settings().separateDungeonRuns ~= false)
     for key, check in pairs(canvas.visibilityChecks) do check:SetChecked(settings()["show_" .. key] ~= false) end
     for key, check in pairs(canvas.groupChecks) do check:SetChecked(settings()["group_" .. key] == true) end
@@ -147,11 +148,17 @@ local function buildCanvas()
         end)
     canvas.dungeonRunsCheck:SetPoint("TOPLEFT", canvas.characterCheck, "BOTTOMLEFT", 0, -4)
     canvas.mobTooltipCheck = W.CreateCheckbox(canvas, "Show mob loot averages in world tooltips",
-        "Show personal session and All Time loot value per recorded kill.", function(checked)
+        "Show lifetime loot value per recorded kill or skin.", function(checked)
             settings().mobLootTooltip = checked
             LL.Fire("SETTINGS_CHANGED")
         end)
     canvas.mobTooltipCheck:SetPoint("TOPLEFT", canvas.dungeonRunsCheck, "BOTTOMLEFT", 0, -4)
+    canvas.mobTooltipCharacterCheck = W.CreateCheckbox(canvas, "Mob tooltip: current character only",
+        "Off: account-wide averages. On: current character lifetime averages.", function(checked)
+            settings().mobTooltipCharacterOnly = checked
+            LL.Fire("SETTINGS_CHANGED")
+        end)
+    canvas.mobTooltipCharacterCheck:SetPoint("TOPLEFT", canvas.mobTooltipCheck, "BOTTOMLEFT", 0, -4)
     canvas.historyLimits = {}
     local function historyLimit(key, label, history, anchor)
         local caption = W.CreateLabel(canvas, "GameFontHighlightSmall", label .. " (0 = unlimited)", "LEFT")
