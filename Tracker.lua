@@ -812,6 +812,7 @@ local function rollZone()
 end
 
 local function attribute(itemKey, isRoll, now, kind, playerName, qty)
+    if isRoll then return rollZone(), "roll zone" end
     local pending = popItem(itemKey, now, qty)
     if not pending and kind == "own" and not isRoll and state.snapshot then
         for _, slot in ipairs(state.snapshot.slots) do
@@ -824,10 +825,6 @@ local function attribute(itemKey, isRoll, now, kind, playerName, qty)
         end
     end
     if pending and pending.npcID then return pending.npcID, "window" end
-    if isRoll then
-        local zoneID = rollZone()
-        if zoneID then return zoneID, "roll zone" end
-    end
     if pending then return pending.npcID, "window" end
     if kind == "other" then
         local npcID, guid = Tracker.GuessCorpseFromGroup(playerName)
@@ -842,6 +839,8 @@ local function attribute(itemKey, isRoll, now, kind, playerName, qty)
     
     return nil, "none"
 end
+
+Tracker._attribute = attribute
 
 function Tracker.OnChatLoot(text, playerName)
     local kind, link, qty, player, isRoll = Tracker.ClassifyLootMessage(text)
@@ -866,7 +865,7 @@ function Tracker.OnChatLoot(text, playerName)
         for i, prior in ipairs(receipts) do
             if prior.key == itemKey and prior.winner == winner and prior.roll ~= not not isRoll and prior.qty == qty then
                 table.remove(receipts, i)
-                trace("duplicate roll receipt ignored: %s", name or itemKey)
+                trace("duplicate roll receipt ignored: %s (roll first=%s)", name or itemKey, tostring(prior.roll))
                 return
             end
         end

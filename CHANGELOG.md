@@ -1,3 +1,6 @@
+## v0.4.132
+- Prioritize confirmed group roll awards over corpse loot matching; log duplicate receipt order.
+
 ## v0.4.131
 - Replace history limit input widgets to address blank default values.
 

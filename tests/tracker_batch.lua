@@ -51,3 +51,11 @@ assert(T._popItem("trunk",now,1).npcID==-22228)
 assert(not T._popItem("ordinary",now,1))
 state.pendingItems={{itemKey="expired",qty=1,npcID=-22228,t=now-91,containerGuid="Item-test"}}
 assert(not T._popItem("expired",now,1))
+
+-- Explicit roll awards never consume matching corpse-window entries.
+GetRealZoneText=function() return "Test Dungeon" end
+LL.DB.npcNames={}
+state.pendingItems={{itemKey="cloth",qty=1,npcID=42,t=now}}
+local id,how=T._attribute("cloth",true,now,"own",nil,1)
+assert(id==-1000000000 and how=="roll zone" and #state.pendingItems==1)
+assert(T._attribute("cloth",false,now,"own",nil,1)==42)

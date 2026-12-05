@@ -334,3 +334,5 @@ Empty zone archive suppression and display fallback implemented; runtime validat
 - v0.4.130: separate Scrolls display category by existing source name prefix; preserve IDs, receipts, consumption and samples in every scope. Independent visibility/grouping, scroll icon and comprehension average. Regression added; live UI pending.
 
 - v0.4.131: replace history limit InputBoxTemplate with explicit backdrop, font, insets and text alignment; remove numeric widget mode (Apply still validates nonnegative integers). Prior CI passed; live display test pending. Root cause of blank fields not confirmed.
+
+- v0.4.132: explicit roll awards take priority over corpse pending entries without consuming them. Added regression and duplicate receipt order diagnostic. Reverse-order receipt reconciliation remains open; need real group-roll log to confirm formats and ordering before choosing safe correction.
