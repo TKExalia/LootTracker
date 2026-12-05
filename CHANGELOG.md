@@ -1,3 +1,7 @@
+## v0.4.137
+- Simplify world mob tooltips to lifetime Kill, Skin and Total values; hold Shift when opening the tooltip to reveal sample counts.
+- Default tooltip averages to account-wide data, with an independent current-character option.
+
 ## v0.4.136
 - Offer resume for unfinished dungeon fragments as well as outdoor zones; honor New session and suppress repeat offers for declined records.
 - Add zone resume regression coverage.
