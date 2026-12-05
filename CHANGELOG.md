@@ -1,3 +1,6 @@
+## v0.4.131
+- Replace history limit input widgets to address blank default values.
+
 ## v0.4.130
 - Separate Scrolls from Containers, including historical named scroll records, independent show/combine settings and value per comprehension.
 
