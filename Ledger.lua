@@ -109,6 +109,11 @@ local function zone()
         z.startTime = previous and previous.startTime or LL.Now()
         z.activeSeconds = previous and previous.activeSeconds or 0
         db.zoneLoot = z
+        local candidate = history[1]
+        if not inside and candidate and candidate.key == key and not candidate.finished
+            and not candidate.combined and candidate.snapshot and populated(candidate.snapshot) then
+            LL.Fire("ZONE_RESUME_AVAILABLE", z, candidate)
+        end
     end
     z.lastResumeTime = z.lastResumeTime or LL.Now()
     return z
@@ -189,6 +194,11 @@ function Ledger.MergeActiveZone(selected)
     LL.Fire("LEDGER_CHANGED")
     LL.Fire("HISTORY_CHANGED")
     return true
+end
+
+function Ledger.ResumeZone(live, record)
+    if LL.CharDB.zoneLoot ~= live or not Ledger.CanMergeZone(record) or record.finished then return end
+    return Ledger.MergeActiveZone({[record]=true})
 end
 
 function Ledger.ZoneHistory()
