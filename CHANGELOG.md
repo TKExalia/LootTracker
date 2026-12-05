@@ -1,3 +1,7 @@
+## v0.4.136
+- Offer resume for unfinished dungeon fragments as well as outdoor zones; honor New session and suppress repeat offers for declined records.
+- Add zone resume regression coverage.
+
 ## v0.4.135
 - Compact mob tooltip into paired Session / All Time values for Kill, Skin and Total, retaining sample counts and comparison colors.
 
