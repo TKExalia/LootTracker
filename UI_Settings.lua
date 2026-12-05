@@ -204,7 +204,7 @@ local function buildCanvas()
     local sessionLimit = historyLimit("sessionHistoryLimit", "Session limit", LL.Session.History, resetNote)
     historyLimit("zoneHistoryLimit", "Zone history limit", LL.Ledger.ZoneHistory, sessionLimit)
     local groupTitle = W.CreateLabel(canvas, "GameFontNormal", "Categories (display only)", "LEFT")
-    groupTitle:SetPoint("TOPLEFT", canvas.mobTooltipCheck, "BOTTOMLEFT", 4, -8)
+    groupTitle:SetPoint("TOPLEFT", canvas.mobTooltipCharacterCheck, "BOTTOMLEFT", 4, -8)
     canvas.groupChecks, canvas.visibilityChecks = {}, {}
     local groupable = {}
     for _, opt in ipairs(LL.Report.GroupOptions) do groupable[opt[1]] = true end
