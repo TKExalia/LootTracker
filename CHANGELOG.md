@@ -1,3 +1,8 @@
+## v0.4.134
+- Offer to merge the latest outdoor zone record on re-entry after empty travel.
+- Add per-skin and combined mob tooltip values for skinners; remove redundant tooltip prefix.
+- Defer empty LOOT_OPENED snapshots until LOOT_READY to prevent unattributed loot.
+
 ## v0.4.133
 - Restore native history input borders and constrain history labels to the settings panel.
 
