@@ -526,17 +526,20 @@ end
 
 function Ledger.RecordUnclaimed(npcID, itemKey, name, link, qty)
     if Ledger.IsFiltered(itemKey) then return false end
+    local receipt = {}
     for _, container in ipairs({ scopes() }) do
         if npcID then
             local rec = mobIn(container, npcID, nil)
             addItem(rec.unclaimed, itemKey, name, link, qty)
+            receipt[#receipt + 1] = {container=container, entry=rec.unclaimed[itemKey]}
         else
             container.unattributed.unclaimed = container.unattributed.unclaimed or {}
             addItem(container.unattributed.unclaimed, itemKey, name, link, qty)
+            receipt[#receipt + 1] = {container=container, entry=container.unattributed.unclaimed[itemKey]}
         end
     end
     LL.Fire("LEDGER_CHANGED")
-    return true
+    return receipt
 end
 
 function Ledger.RecordCoin(npcID, copper)
