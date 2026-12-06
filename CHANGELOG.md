@@ -1,3 +1,8 @@
+## v0.4.142
+- Reconcile physical loot receipts that arrive before their explicit Need/Greed roll award: transfer the matching item quantity from its original attribution to dungeon Group Loot without double-counting.
+- Preserve scope-specific data and the item's known inventory GUID when transferring; keep roll-first deduplication behavior and ordinary corpse receipts unchanged.
+- Add reverse-order award regression coverage. Live group-loot ordering remains to be verified.
+
 ## v0.4.141
 - Reorganize settings into General, Categories and Filtered items tabs; group related controls and move reset to the bottom.
 
