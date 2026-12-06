@@ -522,6 +522,14 @@ function Tracker.ResolvePendingGuids(reason)
 end
 
 -- Observe tooltip identity without guessing from item names or assigning stale names.
+-- Optional public QuestieDB API: resolve the exact loot-source object ID.
+local function databaseObjectName(id)
+    local db = LibQuestieDB and LibQuestieDB.Object
+    if not db or type(db.name) ~= "function" then return end
+    local ok, name = pcall(db.name, id)
+    if ok and type(name) == "string" and name ~= "" then return name end
+end
+
 local function objectTooltip()
     if not GameTooltip then return end
     local ok, name, guid, dataType = pcall(function()
@@ -667,7 +675,7 @@ function Tracker.OnLootReady(fromOpened)
             elseif type(id) == "number" and id > 0 then
                 -- Fractional keys are disjoint from all existing integer source IDs.
                 slot.npcID = -id - 0.5
-                local name = LL.DB.npcNames[slot.npcID]
+                local name = databaseObjectName(id) or LL.DB.npcNames[slot.npcID]
                 if singleObject and opening and opening.completed and now - opening.completed <= 2
                     and (not opening.guid or opening.guid == slot.objectGuid) then
                     name = name and not name:match("^Object #%d+$") and name or opening.name
