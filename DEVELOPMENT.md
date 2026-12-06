@@ -353,3 +353,6 @@ User approved lifetime-only compact tooltip, sample counts on Shift and independ
 
 ## Checkpoint — v0.4.138
 Renamed scroll category to Comprehend Scroll; combined category uses item 211780 icon, individual sources retain their own item icons. Verify icon availability in game.
+
+## Checkpoint — v0.4.139
+Added quest display filters, using item class ID 12 for quest items. Verify settings layout, unknown prices and historical quest filtering in game. Raw ledger retained.
