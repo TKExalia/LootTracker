@@ -873,7 +873,7 @@ function Tracker.OnChatLoot(text, playerName)
                 if isRoll and prior.recorded then
                     local zoneID = rollZone()
                     if zoneID and prior.npcID ~= zoneID then
-                        local moved = Ledger.MoveReceipt(prior.recorded, prior.npcID, zoneID, itemKey, qty, kind == "other")
+                        local moved = Ledger.MoveReceipt(prior.recorded, prior.npcID, zoneID, itemKey, qty, kind == "other", prior.guid)
                         trace("roll confirmed after physical receipt: %s source=%s reassigned=%s", name or itemKey, tostring(prior.npcID), tostring(moved))
                     end
                 end
@@ -953,6 +953,7 @@ function Tracker.OnChatLoot(text, playerName)
             local prior = receipts[#receipts]
             if prior and prior.key == itemKey and prior.winner == winner and not prior.roll then
                 prior.npcID, prior.recorded = npcID, receipt
+                prior.guid = guid
             end
         end
         trace("you: %s x%d -> #%s (%s)", name or itemKey, qty, tostring(npcID), how)
