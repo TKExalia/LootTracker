@@ -1,3 +1,6 @@
+## v0.4.144
+- Support optional load-on-demand ForeverDB object ID/name lookup alongside QuestieDB. Persist authoritative names over stale cache entries. No mandatory dependency.
+
 ## v0.4.143
 - Resolve exact game object IDs through the optional QuestieDB public API before cached names or tooltip fallback. No required dependency; unknown IDs retain existing fallback behavior.
 
