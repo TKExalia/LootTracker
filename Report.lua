@@ -65,11 +65,20 @@ local function sortEntries(entries)
     end)
 end
 
+local function visibleItem(key, rec)
+    if Ledger.IsFiltered(key) then return false end
+    if LL.DB.settings.hideQuestItems then
+        local info = Items.Info(rec.link or key)
+        if info and info.classID == 12 then return false end
+    end
+    return true
+end
+
 local function buildEntries(items, unclaimedItems, coin, state, showUnclaimed)
     local entries = {}
     local itemValue = 0
     for itemKey, rec in pairs(items or {}) do
-        if not Ledger.IsFiltered(itemKey) then
+        if visibleItem(itemKey, rec) then
             local e = itemEntry(itemKey, rec, false, state)
             itemValue = itemValue + e.value
             entries[#entries + 1] = e
@@ -77,7 +86,7 @@ local function buildEntries(items, unclaimedItems, coin, state, showUnclaimed)
     end
     if showUnclaimed then
         for itemKey, rec in pairs(unclaimedItems or {}) do
-            if not Ledger.IsFiltered(itemKey) then
+            if visibleItem(itemKey, rec) then
                 entries[#entries + 1] = itemEntry(itemKey, rec, true, state)
             end
         end
@@ -177,7 +186,7 @@ function Report.SourceAverage(section, snapshot)
             count = count + (cat == "corpse" and (rec.kills or 0) or (rec.actions or 0))
             value = value + (rec.coin or 0)
             for key, item in pairs(rec.items or {}) do
-                if not Ledger.IsFiltered(key) then
+                if visibleItem(key, item) then
                     local qty = math.max(0, (item.count or 0) - (item.consumed or 0))
                     if qty > 0 then
                         local price = Pricing.GetBestPrice(key, item.link)
@@ -247,6 +256,13 @@ function Report.Build(scope, archived, grouped, search)
                 end
             end
         end
+        local hideQuest = category(npcID, rec) == "quest" and (settings.hideZeroQuests or settings.hideQuestItems) and (rec.coin or 0) == 0
+        if hideQuest then
+            for _, e in ipairs(entries) do
+                if e.kind == "item" and (e.value > 0 or (e.unitPrice == nil and not e.unclaimed)) then hideQuest = false; break end
+            end
+        end
+        if not hideQuest then
         sections[#sections + 1] = {
             npcID = npcID,
             category = category(npcID, rec),
@@ -261,6 +277,7 @@ function Report.Build(scope, archived, grouped, search)
             lastUpdate = rec.lastUpdate or 0,
             collapsed = settings.collapsed[npcID] == true,
         }
+        end
     end
 
     if grouped then sections = groupSections(sections, settings) end
