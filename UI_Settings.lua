@@ -78,16 +78,16 @@ local function buildCanvas()
     version:SetPoint("LEFT", title, "RIGHT", 8, 0)
     local desc = W.CreateLabel(canvas, "GameFontHighlight",
         "Tracks every corpse you loot, values the drops, and reports your gold per hour.", "LEFT")
-    desc:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
+    desc:Hide()
 
     local open = W.CreateButton(canvas, "Open LootTracker", 140, 22, function() UI.Show() end)
     open:SetPoint("TOPRIGHT", -16, -14)
     local resetAll = W.CreateButton(canvas, "Reset All Data", 140, 22, function()
         W.Confirm("RESET_ALL", "Wipe account-wide loot and this character’s lifetime, recent loot, session and history?", function() LL.Ledger.ResetAll() end)
     end)
-    resetAll:SetPoint("TOPRIGHT", open, "BOTTOMRIGHT", 0, -38)
+    resetAll:SetPoint("BOTTOMRIGHT", -16, 16)
     local resetNote = W.CreateLabel(canvas, "GameFontHighlightSmall", "|cffff6666Permanently deletes loot history|r", "RIGHT")
-    resetNote:SetPoint("TOPRIGHT", resetAll, "BOTTOMRIGHT", 0, -4)
+    resetNote:SetPoint("RIGHT", resetAll, "LEFT", -8, 0)
 
     canvas.minimapCheck = W.CreateCheckbox(canvas, "Show minimap button",
         "The addon is always available from the minimap's addon menu; this adds a classic button around the minimap too.",
@@ -96,7 +96,7 @@ local function buildCanvas()
             UI.SetMinimapButtonShown(checked)
             LL.Fire("SETTINGS_CHANGED")
         end)
-    canvas.minimapCheck:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", -4, -14)
+    canvas.minimapCheck:SetPoint("TOPLEFT", title, "BOTTOMLEFT", -4, -66)
 
     canvas.unclaimedCheck = W.CreateCheckbox(canvas, "Show loot other players picked up",
         "Items that dropped from a mob but went to someone else are shown dimmed and never counted toward your totals.",
@@ -104,7 +104,7 @@ local function buildCanvas()
             settings().showUnclaimed = checked
             LL.Fire("SETTINGS_CHANGED")
         end)
-    canvas.unclaimedCheck:SetPoint("TOPLEFT", canvas.minimapCheck, "BOTTOMLEFT", 0, -4)
+    canvas.unclaimedCheck:SetPoint("TOPLEFT", canvas.minimapCheck, "TOPLEFT", 330, 0)
 
     canvas.portraitCheck = W.CreateCheckbox(canvas, "Show portraits",
         "Show portraits and source icons next to loot entry headings.",
@@ -112,7 +112,7 @@ local function buildCanvas()
             settings().showPortraits = checked
             LL.Fire("SETTINGS_CHANGED")
         end)
-    canvas.portraitCheck:SetPoint("TOPLEFT", canvas.unclaimedCheck, "BOTTOMLEFT", 0, -4)
+    canvas.portraitCheck:SetPoint("TOPLEFT", canvas.minimapCheck, "BOTTOMLEFT", 0, -4)
 
     canvas.skinRow = CreateFrame("Frame", nil, canvas)
     canvas.skinRow:SetSize(340, 26)
@@ -135,6 +135,10 @@ local function buildCanvas()
         previous = button
     end
 
+    local appearanceTitle = W.CreateLabel(canvas, "GameFontNormal", "Appearance", "LEFT")
+    appearanceTitle:SetPoint("BOTTOMLEFT", canvas.minimapCheck, "TOPLEFT", 4, 4)
+    local trackingTitle = W.CreateLabel(canvas, "GameFontNormal", "Tracking", "LEFT")
+    trackingTitle:SetPoint("BOTTOMLEFT", canvas.unclaimedCheck, "TOPLEFT", 4, 4)
     local filterTitle = W.CreateLabel(canvas, "GameFontNormal", "Filtered items", "LEFT")
     canvas.characterCheck = W.CreateCheckbox(canvas, "All Time: current character only",
         "Off: account-wide history. On: this character’s loot recorded since the feature was installed.",
@@ -142,7 +146,7 @@ local function buildCanvas()
             settings().characterLifetime = checked
             LL.Fire("SETTINGS_CHANGED")
         end)
-    canvas.characterCheck:SetPoint("TOPLEFT", canvas.skinRow, "BOTTOMLEFT", 0, -4)
+    canvas.characterCheck:SetPoint("TOPLEFT", canvas.unclaimedCheck, "BOTTOMLEFT", 0, -4)
     canvas.dungeonRunsCheck = W.CreateCheckbox(canvas, "Separate dungeon runs on entry",
         "Start a new record on dungeon entry instead of resuming an unfinished run.",
         function(checked)
@@ -154,7 +158,7 @@ local function buildCanvas()
             settings().mobLootTooltip = checked
             LL.Fire("SETTINGS_CHANGED")
         end)
-    canvas.mobTooltipCheck:SetPoint("TOPLEFT", canvas.dungeonRunsCheck, "BOTTOMLEFT", 0, -4)
+    canvas.mobTooltipCheck:SetPoint("TOPLEFT", canvas.skinRow, "BOTTOMLEFT", 0, -4)
     canvas.mobTooltipCharacterCheck = W.CreateCheckbox(canvas, "Mob tooltip: current character only",
         "Off: account-wide averages. On: current character lifetime averages.", function(checked)
             settings().mobTooltipCharacterOnly = checked
@@ -162,10 +166,11 @@ local function buildCanvas()
         end)
     canvas.mobTooltipCharacterCheck:SetPoint("TOPLEFT", canvas.mobTooltipCheck, "BOTTOMLEFT", 0, -4)
     canvas.historyLimits = {}
+    canvas.historyWidgets = {}
     local function historyLimit(key, label, history, anchor)
         local caption = W.CreateLabel(canvas, "GameFontHighlightSmall", label .. " (0 = unlimited)", "LEFT")
         caption:SetPoint("TOP", anchor, "BOTTOM", 0, -12)
-        caption:SetPoint("LEFT", resetNote, "LEFT", 0, 0)
+        caption:SetPoint("LEFT", canvas, "LEFT", 330, 0)
         caption:SetPoint("RIGHT", canvas, "RIGHT", -16, 0)
         caption:SetWordWrap(true)
         local edit = CreateFrame("EditBox", nil, canvas, "InputBoxTemplate")
@@ -199,14 +204,15 @@ local function buildCanvas()
         edit:SetScript("OnEscapePressed", function(self) refresh(); self:ClearFocus() end)
         edit:SetScript("OnEnterPressed", function(self) self:ClearFocus(); apply:Click() end)
         canvas.historyLimits[key] = edit
+        for _, widget in ipairs({caption, edit, apply}) do canvas.historyWidgets[#canvas.historyWidgets+1] = widget end
         edit:HookScript("OnShow", refresh)
         refresh()
         return apply, caption
     end
-    local sessionLimit = historyLimit("sessionHistoryLimit", "Session limit", LL.Session.History, resetNote)
+    local sessionLimit = historyLimit("sessionHistoryLimit", "Session limit", LL.Session.History, canvas.dungeonRunsCheck)
     historyLimit("zoneHistoryLimit", "Zone history limit", LL.Ledger.ZoneHistory, sessionLimit)
     local groupTitle = W.CreateLabel(canvas, "GameFontNormal", "Categories (display only)", "LEFT")
-    groupTitle:SetPoint("TOPLEFT", canvas.mobTooltipCharacterCheck, "BOTTOMLEFT", 4, -8)
+    groupTitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -66)
     canvas.groupChecks, canvas.visibilityChecks = {}, {}
     local groupable = {}
     for _, opt in ipairs(LL.Report.GroupOptions) do groupable[opt[1]] = true end
@@ -237,10 +243,12 @@ local function buildCanvas()
     canvas.hideQuestItems = W.CreateCheckbox(canvas, "Hide quest items", "Hide items in the Quest item class without deleting history.", function(checked)
         settings().hideQuestItems = checked; LL.Fire("SETTINGS_CHANGED")
     end)
-    canvas.hideZeroQuests:SetPoint("TOPLEFT", showTitle, "BOTTOMLEFT", 265, -2)
+    canvas.hideZeroQuests:SetPoint("TOPLEFT", showTitle, "BOTTOMLEFT", 265, -24)
     canvas.hideQuestItems:SetPoint("TOPLEFT", canvas.hideZeroQuests, "BOTTOMLEFT", 0, -4)
     -- Separate the category and item-filter panels to preserve vertical space.
-    local categoryPanel = {canvas.hideZeroQuests, canvas.hideQuestItems}
+    local questTitle = W.CreateLabel(canvas, "GameFontNormal", "Quest filters", "LEFT")
+    questTitle:SetPoint("BOTTOMLEFT", canvas.hideZeroQuests, "TOPLEFT", 4, 4)
+    local categoryPanel = {canvas.hideZeroQuests, canvas.hideQuestItems, questTitle}
     for _, check in pairs(canvas.visibilityChecks) do categoryPanel[#categoryPanel+1] = check end
     for _, check in pairs(canvas.groupChecks) do categoryPanel[#categoryPanel+1] = check end
     categoryPanel[#categoryPanel+1] = groupTitle
@@ -277,19 +285,28 @@ local function buildCanvas()
     canvas.filterEmpty = W.CreateLabel(inset, "GameFontDisable", "Nothing filtered.", "CENTER")
     canvas.filterEmpty:SetPoint("TOP", 0, -12)
 
+    local generalButton = W.CreateButton(canvas, "General", 100, 22)
+    generalButton:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -12)
     local categoriesButton = W.CreateButton(canvas, "Categories", 100, 22)
-    categoriesButton:SetPoint("TOPRIGHT", open, "BOTTOMRIGHT", 0, -8)
+    categoriesButton:SetPoint("LEFT", generalButton, "RIGHT", 4, 0)
     local filtersButton = W.CreateButton(canvas, "Filtered items", 100, 22)
-    filtersButton:SetPoint("RIGHT", categoriesButton, "LEFT", -4, 0)
-    local function selectPanel(categories)
-        for _, widget in ipairs(categoryPanel) do widget:SetShown(categories) end
-        for _, widget in ipairs({filterTitle, filterDesc, inset, canvas.clearButton}) do widget:SetShown(not categories) end
-        categoriesButton:SetEnabled(not categories)
-        filtersButton:SetEnabled(categories)
+    filtersButton:SetPoint("LEFT", categoriesButton, "RIGHT", 4, 0)
+    local generalPanel = {canvas.minimapCheck, canvas.unclaimedCheck, canvas.portraitCheck, canvas.skinRow,
+        canvas.characterCheck, canvas.dungeonRunsCheck, canvas.mobTooltipCheck, canvas.mobTooltipCharacterCheck, appearanceTitle, trackingTitle,
+        resetAll, resetNote}
+    for _, widget in ipairs(canvas.historyWidgets or {}) do generalPanel[#generalPanel+1] = widget end
+    local function selectPanel(panel)
+        for _, widget in ipairs(generalPanel) do widget:SetShown(panel == "general") end
+        for _, widget in ipairs(categoryPanel) do widget:SetShown(panel == "categories") end
+        for _, widget in ipairs({filterTitle, filterDesc, inset, canvas.clearButton}) do widget:SetShown(panel == "filters") end
+        generalButton:SetEnabled(panel ~= "general")
+        categoriesButton:SetEnabled(panel ~= "categories")
+        filtersButton:SetEnabled(panel ~= "filters")
     end
-    categoriesButton:SetScript("OnClick", function() selectPanel(true) end)
-    filtersButton:SetScript("OnClick", function() selectPanel(false) end)
-    selectPanel(true)
+    generalButton:SetScript("OnClick", function() selectPanel("general") end)
+    categoriesButton:SetScript("OnClick", function() selectPanel("categories") end)
+    filtersButton:SetScript("OnClick", function() selectPanel("filters") end)
+    selectPanel("general")
     canvas:SetScript("OnShow", function()
         refreshToggles()
         refreshFilters()
