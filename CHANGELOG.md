@@ -1,3 +1,6 @@
+## v0.4.139
+- Add reversible zero-value quest and quest item display filters; unknown prices remain visible.
+
 ## v0.4.138
 - Rename Scrolls category to Comprehend Scroll and use the actual comprehensible scroll item icon (Scroll: KWYJIBO), with a generic fallback.
 
