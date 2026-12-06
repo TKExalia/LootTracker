@@ -202,8 +202,12 @@ end
 
 local function knownName(id, rec)
     local cached = LL.DB.npcNames and LL.DB.npcNames[id]
-    if cached and rec.name and rec.name:match("^Object #%d+$") then return cached end
-    return rec.name or cached
+    local name = rec.name
+    local unknown = not name or name:match("^Object #%d+$") or name:match("^Unknown %(#%d+%)$")
+    if not unknown then return name end
+    if cached and not cached:match("^Object #%d+$") and not cached:match("^Unknown %(#%d+%)$") then return cached end
+    if LL.ResolveSourceName then return LL.ResolveSourceName(id) or name end
+    return name
 end
 local function sourceName(id, rec)
     local name = knownName(id, rec)
