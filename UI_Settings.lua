@@ -106,8 +106,8 @@ local function buildCanvas()
         end)
     canvas.unclaimedCheck:SetPoint("TOPLEFT", canvas.minimapCheck, "BOTTOMLEFT", 0, -4)
 
-    canvas.portraitCheck = W.CreateCheckbox(canvas, "Show mob portraits",
-        "A small 3D headshot of each mob next to its name.",
+    canvas.portraitCheck = W.CreateCheckbox(canvas, "Show portraits",
+        "Show portraits and source icons next to loot entry headings.",
         function(checked)
             settings().showPortraits = checked
             LL.Fire("SETTINGS_CHANGED")
