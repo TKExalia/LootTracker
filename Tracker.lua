@@ -675,7 +675,9 @@ function Tracker.OnLootReady(fromOpened)
             elseif type(id) == "number" and id > 0 then
                 -- Fractional keys are disjoint from all existing integer source IDs.
                 slot.npcID = -id - 0.5
-                local name = databaseObjectName(id) or LL.DB.npcNames[slot.npcID]
+                local resolved = databaseObjectName(id)
+                local name = resolved or LL.DB.npcNames[slot.npcID]
+                if resolved then LL.DB.npcNames[slot.npcID] = resolved end
                 if singleObject and opening and opening.completed and now - opening.completed <= 2
                     and (not opening.guid or opening.guid == slot.objectGuid) then
                     name = name and not name:match("^Object #%d+$") and name or opening.name
