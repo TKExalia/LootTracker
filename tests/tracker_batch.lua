@@ -59,3 +59,39 @@ state.pendingItems={{itemKey="cloth",qty=1,npcID=42,t=now}}
 local id,how=T._attribute("cloth",true,now,"own",nil,1)
 assert(id==-1000000000 and how=="roll zone" and #state.pendingItems==1)
 assert(T._attribute("cloth",false,now,"own",nil,1)==42)
+
+
+-- Reverse-order roll reconciliation: a physical receipt can precede
+-- its explicit award, and must not remain under a corpse.
+local transfers={}
+LL.Items.ParseLink=function() return 21228,0,"Test Item","|Hitem:21228|h[Test Item]|h" end
+LL.Items.Key=function() return "21228:0" end
+LL.Ledger.IsFiltered=function() return false end
+LL.Ledger.RecordItem=function(source,key,name,link,qty)
+    local refs={{container={},entry={count=qty}}}
+    transfers[#transfers+1]={source=source,refs=refs}
+    return refs
+end
+LL.Ledger.MoveReceipt=function(refs,from,to,key,qty,other,guid)
+    transfers[#transfers+1]={from=from,to=to,qty=qty,other=other}
+    return true
+end
+LOOT_ITEM_SELF="You receive loot: %s."
+LOOT_ROLL_YOU_WON="You won: %s."
+T.CompilePatterns()
+state.rollReceipts={}
+state.pendingItems={{itemKey="21228:0",qty=1,npcID=42,t=now}}
+T.OnChatLoot("You receive loot: |Hitem:21228|h[Test Item]|h.")
+assert(transfers[1].source==42)
+T.OnChatLoot("You won: |Hitem:21228|h[Test Item]|h.")
+assert(#transfers==2 and transfers[2].from==42 and transfers[2].to==-1000000000)
+assert(#state.pendingItems==0)
+-- Roll first: physical receipt should be suppressed without touching queues.
+transfers={}
+state.rollReceipts={}
+state.pendingItems={{itemKey="21228:0",qty=1,npcID=77,t=now}}
+T.OnChatLoot("You won: |Hitem:21228|h[Test Item]|h.")
+T.OnChatLoot("You receive loot: |Hitem:21228|h[Test Item]|h.")
+assert(#transfers==1 and transfers[1].source==-1000000000)
+assert(#state.pendingItems==1)
+print("group roll ordering regressions passed")
