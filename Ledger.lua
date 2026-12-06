@@ -460,17 +460,21 @@ function Ledger.MoveReceipt(receipt, fromID, toID, itemKey, qty, unclaimed)
         if valid[container] and entry and entry.count and entry.count >= qty then
             local source = fromID and container.mobs[fromID] or (not fromID and container.unattributed)
             if source and source[field] and source[field][itemKey] == entry then
-                -- Retain inventory GUID-bearing entries rather than moving
-                -- only part of a potentially mixed inventory stack.
-                if not entry.guids or not next(entry.guids) then
-                    local dest = mobIn(container, toID, nil)
-                    local target = dest[field] or {}
-                    dest[field] = target
-                    addItem(target, itemKey, entry.name, entry.link, qty)
-                    entry.count = entry.count - qty
-                    if entry.count == 0 then source[field][itemKey] = nil end
-                    changed = true
+                -- Keep existing bag GUID references on the source entry. The
+                -- roll award may already have received its own inventory GUID.
+                local dest = mobIn(container, toID, nil)
+                local target = dest[field] or {}
+                dest[field] = target
+                addItem(target, itemKey, entry.name, entry.link, qty)
+                local newEntry = target[itemKey]
+                if ref.guid and entry.guids and entry.guids[ref.guid] then
+                    entry.guids[ref.guid] = nil
+                    newEntry.guids = newEntry.guids or {}
+                    newEntry.guids[ref.guid] = true
                 end
+                entry.count = entry.count - qty
+                if entry.count == 0 then source[field][itemKey] = nil end
+                changed = true
             end
         end
     end
