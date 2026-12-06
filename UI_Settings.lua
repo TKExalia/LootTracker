@@ -104,7 +104,7 @@ local function buildCanvas()
             settings().showUnclaimed = checked
             LL.Fire("SETTINGS_CHANGED")
         end)
-    canvas.unclaimedCheck:SetPoint("TOPLEFT", canvas.minimapCheck, "TOPLEFT", 330, 0)
+    canvas.unclaimedCheck:SetPoint("TOPLEFT", canvas.minimapCheck, "TOPLEFT", 315, 0)
 
     canvas.portraitCheck = W.CreateCheckbox(canvas, "Show portraits",
         "Show portraits and source icons next to loot entry headings.",
@@ -158,7 +158,9 @@ local function buildCanvas()
             settings().mobLootTooltip = checked
             LL.Fire("SETTINGS_CHANGED")
         end)
-    canvas.mobTooltipCheck:SetPoint("TOPLEFT", canvas.skinRow, "BOTTOMLEFT", 0, -4)
+    canvas.mobTooltipCheck:SetPoint("TOPLEFT", canvas.skinRow, "BOTTOMLEFT", 0, -30)
+    local tooltipTitle = W.CreateLabel(canvas, "GameFontNormal", "World tooltips", "LEFT")
+    tooltipTitle:SetPoint("BOTTOMLEFT", canvas.mobTooltipCheck, "TOPLEFT", 4, 4)
     canvas.mobTooltipCharacterCheck = W.CreateCheckbox(canvas, "Mob tooltip: current character only",
         "Off: account-wide averages. On: current character lifetime averages.", function(checked)
             settings().mobTooltipCharacterOnly = checked
@@ -169,8 +171,8 @@ local function buildCanvas()
     canvas.historyWidgets = {}
     local function historyLimit(key, label, history, anchor)
         local caption = W.CreateLabel(canvas, "GameFontHighlightSmall", label .. " (0 = unlimited)", "LEFT")
-        caption:SetPoint("TOP", anchor, "BOTTOM", 0, -12)
-        caption:SetPoint("LEFT", canvas, "LEFT", 330, 0)
+        caption:SetPoint("TOP", anchor, "BOTTOM", 0, -20)
+        caption:SetPoint("LEFT", canvas, "LEFT", 335, 0)
         caption:SetPoint("RIGHT", canvas, "RIGHT", -16, 0)
         caption:SetWordWrap(true)
         local edit = CreateFrame("EditBox", nil, canvas, "InputBoxTemplate")
@@ -292,7 +294,7 @@ local function buildCanvas()
     local filtersButton = W.CreateButton(canvas, "Filtered items", 100, 22)
     filtersButton:SetPoint("LEFT", categoriesButton, "RIGHT", 4, 0)
     local generalPanel = {canvas.minimapCheck, canvas.unclaimedCheck, canvas.portraitCheck, canvas.skinRow,
-        canvas.characterCheck, canvas.dungeonRunsCheck, canvas.mobTooltipCheck, canvas.mobTooltipCharacterCheck, appearanceTitle, trackingTitle,
+        canvas.characterCheck, canvas.dungeonRunsCheck, canvas.mobTooltipCheck, canvas.mobTooltipCharacterCheck, appearanceTitle, trackingTitle, tooltipTitle,
         resetAll, resetNote}
     for _, widget in ipairs(canvas.historyWidgets or {}) do generalPanel[#generalPanel+1] = widget end
     local function selectPanel(panel)
