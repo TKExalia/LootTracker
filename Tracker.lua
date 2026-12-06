@@ -523,11 +523,20 @@ end
 
 -- Observe tooltip identity without guessing from item names or assigning stale names.
 -- Optional public QuestieDB API: resolve the exact loot-source object ID.
+local foreverDBAttempted
 local function databaseObjectName(id)
     local db = LibQuestieDB and LibQuestieDB.Object
-    if not db or type(db.name) ~= "function" then return end
-    local ok, name = pcall(db.name, id)
-    if ok and type(name) == "string" and name ~= "" then return name end
+    if db and type(db.name) == "function" then
+        local ok, name = pcall(db.name, id)
+        if ok and type(name) == "string" and name ~= "" then return name end
+    end
+    if not ForeverDB and not foreverDBAttempted and C_AddOns and C_AddOns.LoadAddOn then
+        foreverDBAttempted = true
+        pcall(C_AddOns.LoadAddOn, "ForeverDB")
+    end
+    local row = ForeverDB and ForeverDB.obj and ForeverDB.obj[id]
+    local name = type(row) == "table" and row[1] or row
+    if type(name) == "string" and name ~= "" then return name end
 end
 
 local function objectTooltip()
