@@ -870,6 +870,11 @@ function Tracker.OnChatLoot(text, playerName)
         for i, prior in ipairs(receipts) do
             if prior.key == itemKey and prior.winner == winner and prior.roll ~= not not isRoll and prior.qty == qty then
                 table.remove(receipts, i)
+                if isRoll and prior.recorded and prior.npcID ~= rollZone() then
+                    local zoneID = rollZone()
+                    local moved = Ledger.MoveReceipt(prior.recorded, prior.npcID, zoneID, itemKey, qty, kind == "other")
+                    trace("roll confirmed after physical receipt: %s source=%s reassigned=%s", name or itemKey, tostring(prior.npcID), tostring(moved))
+                end
                 trace("duplicate roll receipt ignored: %s (roll first=%s)", name or itemKey, tostring(prior.roll))
                 return
             end
@@ -942,10 +947,22 @@ function Tracker.OnChatLoot(text, playerName)
         end
         trace("tracked item GUID: %s", tostring(guid))
         if npcID == -1 then Ledger.SetName(-1, "Fishing") end
+        if kind ~= "pendingOwn" and not isRoll then
+            local prior = receipts[#receipts]
+            if prior and prior.key == itemKey and prior.winner == winner and not prior.roll then
+                prior.npcID, prior.recorded = npcID, receipt
+            end
+        end
         trace("you: %s x%d -> #%s (%s)", name or itemKey, qty, tostring(npcID), how)
         if receipt and not npcID then Tracker.CaptureOtherLoot(name or itemKey, qty) end
     else
-        Ledger.RecordUnclaimed(npcID, itemKey, name, link, qty)
+        local receipt = Ledger.RecordUnclaimed(npcID, itemKey, name, link, qty)
+        if not isRoll then
+            local prior = receipts[#receipts]
+            if prior and prior.key == itemKey and prior.winner == winner and not prior.roll then
+                prior.npcID, prior.recorded = npcID, receipt
+            end
+        end
         trace("%s: %s x%d -> #%s (%s)", tostring(player), name or itemKey, qty, tostring(npcID), how)
     end
 end
