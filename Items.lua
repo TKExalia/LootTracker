@@ -74,7 +74,7 @@ function Items.Info(v)
     local cacheKey = tostring(query)
     local cached = infoCache[cacheKey]
     if cached then return cached end
-    local name, link, quality, _, _, _, _, _, _, icon, sellPrice = C_Item.GetItemInfo(query)
+    local name, link, quality, _, _, _, _, _, _, icon, sellPrice, classID = C_Item.GetItemInfo(query)
     if not name then
         local id = type(query) == "number" and query or tonumber(string.match(tostring(query), "item:(%d+)"))
         if id and not loadRequested[id] and C_Item.RequestLoadItemDataByID then
@@ -83,7 +83,7 @@ function Items.Info(v)
         end
         return nil
     end
-    local info = { name = name, link = link, quality = quality, sellPrice = sellPrice or 0, icon = icon }
+    local info = { name = name, link = link, quality = quality, sellPrice = sellPrice or 0, icon = icon, classID = classID }
     infoCache[cacheKey] = info
     return info
 end
