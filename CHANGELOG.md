@@ -1,3 +1,6 @@
+## v0.4.145
+- Resolve historical unnamed NPCs and objects during report rendering through learned names or optional database lookups, without changing loot records.
+
 ## v0.4.144
 - Support optional load-on-demand ForeverDB object ID/name lookup alongside QuestieDB. Persist authoritative names over stale cache entries. No mandatory dependency.
 
