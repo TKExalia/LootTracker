@@ -367,3 +367,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 - Caveats: this assumes matching winner, item, quantity and <=3 second message delay; possible multiple identical awards and source-slot consumption are not conclusively resolved by client evidence. Delayed GUID attachments remain a separate limitation. Do not describe this as fully verified until a dungeon log confirms the real event order.
 - Settings v0.4.141 still needs an in-game screenshot at native game scale. Other pending gameplay verification from the v0.4.141 handoff remains deferred; do not re-open verified items.
 - Next: verify current settings tabs visually; obtain one natural group Need/Greed event and rolling log where attribution is wrong or corrected. Preserve the 500-line rolling buffer before reload. Continue source/data integrity review after actual client evidence.
+
+## Checkpoint v0.4.143
+- User log confirms object 3290 (Stolen Supply Sack) is correctly attributed by GUID but unnamed. Added optional QuestieDB Object.name(id) lookup, prioritized over cached names, with guarded fallback. No bundled database due to upstream licensing and update considerations. Live verification requires a compatible QuestieDB installation; existing historical entries may need re-looting. Settings and group roll verification remain pending.
