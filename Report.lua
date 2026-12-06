@@ -94,11 +94,11 @@ end
 Report.GroupOptions = {
     {"corpse", "Corpses"}, {"skin", "Skinning"},
     {"quest", "Quests"}, {"object", "Objects"},
-    {"container", "Containers"}, {"scroll", "Scrolls"}, {"roll", "Group Loot"},
+    {"container", "Containers"}, {"scroll", "Comprehend Scroll"}, {"roll", "Group Loot"},
 }
 Report.CategoryOptions = {
     {"corpse", "Corpses"}, {"roll", "Group Loot"}, {"skin", "Skinning"},
-    {"fishing", "Fishing"}, {"container", "Containers"}, {"scroll", "Scrolls"}, {"disenchant", "Disenchanting"},
+    {"fishing", "Fishing"}, {"container", "Containers"}, {"scroll", "Comprehend Scroll"}, {"disenchant", "Disenchanting"},
     {"quest", "Quests"}, {"object", "Objects"}, {"other", "Other Loot"},
 }
 local function category(id, rec)
