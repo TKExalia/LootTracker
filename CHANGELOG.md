@@ -1,3 +1,6 @@
+## v0.4.141
+- Reorganize settings into General, Categories and Filtered items tabs; group related controls and move reset to the bottom.
+
 ## v0.4.140
 - Rename Show mob portraits to Show portraits and clarify that it controls source icons too.
 
