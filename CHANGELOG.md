@@ -1,3 +1,6 @@
+## v0.4.140
+- Rename Show mob portraits to Show portraits and clarify that it controls source icons too.
+
 ## v0.4.139
 - Add reversible zero-value quest and quest item display filters; unknown prices remain visible.
 
