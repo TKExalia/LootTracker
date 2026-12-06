@@ -61,6 +61,8 @@ local function refreshToggles()
     canvas.characterCheck:SetChecked(settings().characterLifetime == true)
     canvas.mobTooltipCheck:SetChecked(settings().mobLootTooltip ~= false)
     canvas.mobTooltipCharacterCheck:SetChecked(settings().mobTooltipCharacterOnly == true)
+    canvas.hideZeroQuests:SetChecked(settings().hideZeroQuests == true)
+    canvas.hideQuestItems:SetChecked(settings().hideQuestItems == true)
     canvas.dungeonRunsCheck:SetChecked(settings().separateDungeonRuns ~= false)
     for key, check in pairs(canvas.visibilityChecks) do check:SetChecked(settings()["show_" .. key] ~= false) end
     for key, check in pairs(canvas.groupChecks) do check:SetChecked(settings()["group_" .. key] == true) end
@@ -229,8 +231,16 @@ local function buildCanvas()
             canvas.groupChecks[key] = combine
         end
     end
+    canvas.hideZeroQuests = W.CreateCheckbox(canvas, "Hide zero-value quests", "Hide quests with no gold or priced rewards; keep unknown prices visible.", function(checked)
+        settings().hideZeroQuests = checked; LL.Fire("SETTINGS_CHANGED")
+    end)
+    canvas.hideQuestItems = W.CreateCheckbox(canvas, "Hide quest items", "Hide items in the Quest item class without deleting history.", function(checked)
+        settings().hideQuestItems = checked; LL.Fire("SETTINGS_CHANGED")
+    end)
+    canvas.hideZeroQuests:SetPoint("TOPLEFT", showTitle, "BOTTOMLEFT", 265, -2)
+    canvas.hideQuestItems:SetPoint("TOPLEFT", canvas.hideZeroQuests, "BOTTOMLEFT", 0, -4)
     -- Separate the category and item-filter panels to preserve vertical space.
-    local categoryPanel = {}
+    local categoryPanel = {canvas.hideZeroQuests, canvas.hideQuestItems}
     for _, check in pairs(canvas.visibilityChecks) do categoryPanel[#categoryPanel+1] = check end
     for _, check in pairs(canvas.groupChecks) do categoryPanel[#categoryPanel+1] = check end
     categoryPanel[#categoryPanel+1] = groupTitle
