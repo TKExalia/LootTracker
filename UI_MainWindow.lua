@@ -688,7 +688,12 @@ local function doRefresh()
         window.historyPrev:SetEnabled(index < #available)
         window.historyNext:SetEnabled(index > 0)
         local live = show and (lastScope == "zone" and LL.Ledger.Zone() or LL.Session.Get())
-        window.historyLabel:SetText((index == 0 and ((live and live.customName) or (lastScope == "zone" and ((live and live.label) or "Zone / Dungeon") or "Current session")) or ((historyEntry.customName or historyEntry.label or "Session") .. " · " .. date("%b %d, %H:%M", historyEntry.startTime) .. " (" .. index .. "/" .. #available .. ")")))
+        local record = index == 0 and live or historyEntry
+        local name = (record and (record.customName or record.label)) or (lastScope == "zone" and "Zone / Dungeon" or "Current session")
+        if lastScope ~= "zone" and index > 0 then
+            name = name .. " · " .. date("%b %d, %H:%M", historyEntry.startTime) .. " (" .. index .. "/" .. #available .. ")"
+        end
+        window.historyLabel:SetText(name)
         layoutContent()
         window.searchRow:ClearAllPoints()
         window.searchRow:SetPoint("BOTTOMLEFT", window.inset, "TOPLEFT", 4, 3)
@@ -993,6 +998,21 @@ local function createWindow()
     window.historyLabel:ClearAllPoints()
     window.historyLabel:SetPoint("LEFT", window.historyPrev, "RIGHT", 4, 0)
     window.historyLabel:SetPoint("RIGHT", window.historyNext, "LEFT", -4, 0)
+    local historyText = window.historyLabel:GetFontString() or window.historyLabel.text
+    if historyText then
+        historyText:ClearAllPoints()
+        historyText:SetPoint("LEFT", window.historyLabel, "LEFT", 6, 0)
+        historyText:SetPoint("RIGHT", window.historyLabel, "RIGHT", -6, 0)
+        historyText:SetJustifyH("CENTER")
+        historyText:SetWordWrap(false)
+        if historyText.SetMaxLines then historyText:SetMaxLines(1) end
+    end
+    window.historyLabel:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(self:GetText() or "", 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    window.historyLabel:HookScript("OnLeave", function() GameTooltip:Hide() end)
     -- Search is transient and applies to the displayed scope only.
     local searchRow = CreateFrame("Frame", nil, window)
     searchRow:SetHeight(20)
