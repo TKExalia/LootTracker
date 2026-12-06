@@ -1,3 +1,6 @@
+## v0.4.138
+- Rename Scrolls category to Comprehend Scroll and use the actual comprehensible scroll item icon (Scroll: KWYJIBO), with a generic fallback.
+
 ## v0.4.137
 - Simplify world mob tooltips to lifetime Kill, Skin and Total values; hold Shift when opening the tooltip to reveal sample counts.
 - Default tooltip averages to account-wide data, with an independent current-character option.
