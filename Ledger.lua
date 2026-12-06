@@ -444,6 +444,40 @@ function Ledger.RecordItem(npcID, itemKey, name, link, qty, guid)
     return receipt
 end
 
+-- Reassign a confirmed physical receipt after a matching group-roll award.
+-- Exact scope references prevent moving unrelated loot after resets or expiry.
+function Ledger.MoveReceipt(receipt, fromID, toID, itemKey, qty, unclaimed)
+    if type(receipt) ~= "table" or not toID or fromID == toID then return false end
+    qty = tonumber(qty) or 1
+    local valid = { [LL.DB] = true, [LL.CharDB.session] = true, [characterLifetime()] = true }
+    local currentZone = zone()
+    if currentZone then valid[currentZone] = true end
+    for _, bucket in ipairs(recent()) do valid[bucket] = true end
+    local field = unclaimed and "unclaimed" or "items"
+    local changed = false
+    for _, ref in ipairs(receipt) do
+        local container, entry = ref.container, ref.entry
+        if valid[container] and entry and entry.count and entry.count >= qty then
+            local source = fromID and container.mobs[fromID] or (not fromID and container.unattributed)
+            if source and source[field] and source[field][itemKey] == entry then
+                -- Retain inventory GUID-bearing entries rather than moving
+                -- only part of a potentially mixed inventory stack.
+                if not entry.guids or not next(entry.guids) then
+                    local dest = mobIn(container, toID, nil)
+                    local target = dest[field] or {}
+                    dest[field] = target
+                    addItem(target, itemKey, entry.name, entry.link, qty)
+                    entry.count = entry.count - qty
+                    if entry.count == 0 then source[field][itemKey] = nil end
+                    changed = true
+                end
+            end
+        end
+    end
+    if changed then invalidateHour(); LL.Fire("LEDGER_CHANGED") end
+    return changed
+end
+
 -- A removed hour bucket, reset scope, or old zone is never written again.
 function Ledger.AttachGuid(npcID, key, guid, receipt)
     if not guid or type(receipt) ~= "table" then return false end
