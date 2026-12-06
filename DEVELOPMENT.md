@@ -370,3 +370,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.143
 - User log confirms object 3290 (Stolen Supply Sack) is correctly attributed by GUID but unnamed. Added optional QuestieDB Object.name(id) lookup, prioritized over cached names, with guarded fallback. No bundled database due to upstream licensing and update considerations. Live verification requires a compatible QuestieDB installation; existing historical entries may need re-looting. Settings and group roll verification remain pending.
+
+## Checkpoint v0.4.144
+- ForeverCore is UI-only; optional ForeverDB (foreverfraddons/forever-db) supports exact object ID lookup via ForeverDB.obj[id][1]. Load once on demand, guarded; QuestieDB takes precedence. No database bundled. User has ForeverCore, not known to have either database. Live test needs one supported database and a quest object; CI not yet verified. Previous settings/group loot tests remain pending.
