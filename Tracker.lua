@@ -870,10 +870,12 @@ function Tracker.OnChatLoot(text, playerName)
         for i, prior in ipairs(receipts) do
             if prior.key == itemKey and prior.winner == winner and prior.roll ~= not not isRoll and prior.qty == qty then
                 table.remove(receipts, i)
-                if isRoll and prior.recorded and prior.npcID ~= rollZone() then
+                if isRoll and prior.recorded then
                     local zoneID = rollZone()
-                    local moved = Ledger.MoveReceipt(prior.recorded, prior.npcID, zoneID, itemKey, qty, kind == "other")
-                    trace("roll confirmed after physical receipt: %s source=%s reassigned=%s", name or itemKey, tostring(prior.npcID), tostring(moved))
+                    if zoneID and prior.npcID ~= zoneID then
+                        local moved = Ledger.MoveReceipt(prior.recorded, prior.npcID, zoneID, itemKey, qty, kind == "other")
+                        trace("roll confirmed after physical receipt: %s source=%s reassigned=%s", name or itemKey, tostring(prior.npcID), tostring(moved))
+                    end
                 end
                 trace("duplicate roll receipt ignored: %s (roll first=%s)", name or itemKey, tostring(prior.roll))
                 return
