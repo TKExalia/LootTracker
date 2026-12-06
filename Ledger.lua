@@ -446,7 +446,7 @@ end
 
 -- Reassign a confirmed physical receipt after a matching group-roll award.
 -- Exact scope references prevent moving unrelated loot after resets or expiry.
-function Ledger.MoveReceipt(receipt, fromID, toID, itemKey, qty, unclaimed)
+function Ledger.MoveReceipt(receipt, fromID, toID, itemKey, qty, unclaimed, guid)
     if type(receipt) ~= "table" or not toID or fromID == toID then return false end
     qty = tonumber(qty) or 1
     local valid = { [LL.DB] = true, [LL.CharDB.session] = true, [characterLifetime()] = true }
@@ -467,10 +467,10 @@ function Ledger.MoveReceipt(receipt, fromID, toID, itemKey, qty, unclaimed)
                 dest[field] = target
                 addItem(target, itemKey, entry.name, entry.link, qty)
                 local newEntry = target[itemKey]
-                if ref.guid and entry.guids and entry.guids[ref.guid] then
-                    entry.guids[ref.guid] = nil
+                if guid and entry.guids and entry.guids[guid] then
+                    entry.guids[guid] = nil
                     newEntry.guids = newEntry.guids or {}
-                    newEntry.guids[ref.guid] = true
+                    newEntry.guids[guid] = true
                 end
                 entry.count = entry.count - qty
                 if entry.count == 0 then source[field][itemKey] = nil end
