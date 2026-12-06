@@ -1,3 +1,6 @@
+## v0.4.143
+- Resolve exact game object IDs through the optional QuestieDB public API before cached names or tooltip fallback. No required dependency; unknown IDs retain existing fallback behavior.
+
 ## v0.4.142
 - Reconcile physical loot receipts that arrive before their explicit Need/Greed roll award: transfer the matching item quantity from its original attribution to dungeon Group Loot without double-counting.
 - Preserve scope-specific data and the item's known inventory GUID when transferring; keep roll-first deduplication behavior and ordinary corpse receipts unchanged.
