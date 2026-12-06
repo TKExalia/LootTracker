@@ -350,3 +350,6 @@ Extended resume confirmation to unfinished dungeon fragments when automatic dung
 
 ## Checkpoint — v0.4.137
 User approved lifetime-only compact tooltip, sample counts on Shift and independent account-wide default. Implemented; verify modifier while opening tooltip and settings layout in game. Live modifier refresh not implemented. Earlier resume and attribution tests remain pending.
+
+## Checkpoint — v0.4.138
+Renamed scroll category to Comprehend Scroll; combined category uses item 211780 icon, individual sources retain their own item icons. Verify icon availability in game.
