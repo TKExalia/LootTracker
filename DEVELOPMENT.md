@@ -356,3 +356,6 @@ Renamed scroll category to Comprehend Scroll; combined category uses item 211780
 
 ## Checkpoint — v0.4.139
 Added quest display filters, using item class ID 12 for quest items. Verify settings layout, unknown prices and historical quest filtering in game. Raw ledger retained.
+
+## Handoff — v0.4.141
+Settings redesigned into three tabs, with General default, appearance/tracking/tooltips grouped, history limits on right, reset at bottom, and quest filters in Categories. User requested fresh context after this change. Pull/reload and verify layout at actual game scale (not tested in client). Recent changes awaiting verification: v0.4.137 lifetime-only mob tooltip, Shift sample counts on hover, independent account-wide default; v0.4.138 Comprehend Scroll category/icon; v0.4.139 reversible quest filters (class ID 12, unknown prices retained); v0.4.140 Show portraits label. Next accuracy priority: group loot sometimes attributed to corpses; investigate logs and attribution code. Earlier resume prompt and zero-slot LOOT_OPENED fix also await verification. Read DEVELOPMENT.md and CHANGELOG.md at start of next chat; commit to main, update version/checkpoint, work autonomously until user input required.
