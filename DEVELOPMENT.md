@@ -373,3 +373,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.144
 - ForeverCore is UI-only; optional ForeverDB (foreverfraddons/forever-db) supports exact object ID lookup via ForeverDB.obj[id][1]. Load once on demand, guarded; QuestieDB takes precedence. No database bundled. User has ForeverCore, not known to have either database. Live test needs one supported database and a quest object; CI not yet verified. Previous settings/group loot tests remain pending.
+
+## Checkpoint v0.4.145
+- Report resolves historical unknown NPC/object names via cached names or optional QuestieDB/ForeverDB exact IDs. No loot quantities changed. Live and automated verification pending; QuestieDB NPC API casing requires verification. pfQuest README identifies VMaNGOS upstream data, so MIT code licence alone is insufficient to establish redistribution rights for extracted data. No database bundled yet.
