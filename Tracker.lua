@@ -390,15 +390,16 @@ local function readSlot(slot, now, newCorpses)
     if type(primaryGuid) == "string" and primaryGuid:match("^Item%-") then
         local used = state.usedItems and state.usedItems[primaryGuid]
         if used and now - used.t < 90 then
-            s.npcID = used.disenchant and -2 or (used.id and -1000 - used.id)
+            s.npcID = used.disenchant and (used.id and (-used.id - 0.125) or -2) or (used.id and -1000 - used.id)
+            local sourceName = used.disenchant and (used.id and (used.name or ("Item #" .. used.id)) or "Disenchanting") or used.name or ("Container " .. used.id)
             if s.npcID then
                 s.containerGuid = primaryGuid
                 if not used.consumptionChecked then
                     used.consumptionChecked = true
-                    Ledger.RecordAction(s.npcID, used.disenchant and "Disenchanting" or used.name or ("Container " .. used.id))
+                    Ledger.RecordAction(s.npcID, sourceName)
                     trace("consumed GUID %s matched=%s", primaryGuid, tostring(Ledger.Consume(primaryGuid)))
                 end
-                LL.DB.npcNames[s.npcID] = used.disenchant and "Disenchanting" or used.name or ("Container " .. used.id)
+                LL.DB.npcNames[s.npcID] = sourceName
             end
         end
     end
