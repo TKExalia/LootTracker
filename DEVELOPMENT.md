@@ -448,3 +448,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.163
 - Permanent zone aggregates for positive NPC IDs, kills, claimed items, coin and observed samples. Independent of run history, no historical migration. Bestiary zone selector includes All Zones, Current Zone and recorded zones; scrollable selection menu. Added zone isolation/reset regression to session_merge.lua. Client and CI verification pending. Receipt attribution follows existing current-zone semantics; delayed receipts crossing zones remain a limitation.
+
+## Checkpoint v0.4.164
+- User clarified zone filter should select NPC IDs, not restrict their lifetime statistics. Account-wide npcZones membership union imports retained character zone history, live zone and permanent zone records; no loot migration. Report filters lifetime records by membership. Retain per-zone aggregates for future use. Added idempotence/history recovery regression. CI and client verification pending; unknown locations remain absent until observed.
