@@ -306,8 +306,10 @@ function Session.OnEnteringWorld(initialLogin, reloadingUI)
         return
     end
     local entry = Session.Restart(nil, true)
+    Session.pendingLoginArchive = entry
     local live = Session.Get()
     local function trim()
+        Session.pendingLoginArchive = nil
         local limit = LL.DB.settings.sessionHistoryLimit or MAX_HISTORY
         local history = Session.History()
         while limit > 0 and #history > limit do table.remove(history) end
