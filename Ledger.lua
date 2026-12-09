@@ -515,7 +515,11 @@ function Ledger.Consume(guid)
     local changed = false
     local containers = allScopes(true)
     local pending = LL.Session and LL.Session.pendingLoginArchive
-    if pending and pending.snapshot then containers[#containers+1] = pending.snapshot end
+    if pending and pending.snapshot then
+        for _, record in ipairs(LL.Session.History()) do
+            if record == pending then containers[#containers+1] = pending.snapshot; break end
+        end
+    end
     for _, container in ipairs(containers) do
         local function consume(rec)
             for _, entry in pairs(rec.items or {}) do
