@@ -1,3 +1,6 @@
+## v0.4.167
+- World NPC kill tooltip and Bestiary share gross claimed loot valuation, independent of consumed items and display filters. Character scope remains independently selectable.
+
 ## v0.4.166
 - Remember Bestiary minimum kills, zone filter, monster type, character scope and sort order across reloads and logins.
 
