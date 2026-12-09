@@ -350,3 +350,52 @@ function Report.Build(scope, archived, grouped, search)
 
     return result
 end
+
+-- Independent bestiary view: never applies category grouping or session filters.
+function Report.Bestiary(scope, search, sort, minimum)
+    local out, state = {}, {metadata={}, anyUnpriced=false}
+    local query = (search or ""):lower()
+    for id, rec in pairs(Ledger.Mobs(scope)) do
+        local kills = rec.kills or 0
+        if id > 0 and kills >= math.max(1, minimum or 1) then
+            local name = sourceName(id, rec)
+            local match = name:lower():find(query, 1, true)
+            local entries, value = {}, rec.coin or 0
+            local incomplete = false
+            for key, item in pairs(rec.items or {}) do
+                if (item.name or key):lower():find(query, 1, true) then match = true end
+                local e = itemEntry(key, item, false, state)
+                -- Gross observed drops, not remaining inventory after consumption.
+                e.value = (e.unitPrice or 0) * e.count
+                if not e.unitPrice then incomplete = true end
+                value = value + e.value
+                e.rate = (rec.dropSamples or 0) > 0 and ((rec.dropHits or EMPTY)[key] or 0) / rec.dropSamples or nil
+                local hits = (rec.quantityHits or EMPTY)[key] or 0
+                e.average = hits > 0 and ((rec.dropQuantity or EMPTY)[key] or 0) / hits or nil
+                e.minimum, e.maximum = (rec.quantityMin or EMPTY)[key], (rec.quantityMax or EMPTY)[key]
+                e.perKill = e.value / kills
+                entries[#entries+1] = e
+            end
+            if (rec.coin or 0) > 0 or (rec.coinHits or 0) > 0 then
+                entries[#entries+1] = {kind="coin", name="Coins", value=rec.coin or 0, count=rec.coin or 0,
+                    rate=(rec.coinSamples or 0)>0 and (rec.coinHits or 0)/rec.coinSamples or nil,
+                    average=(rec.coinHits or 0)>0 and (rec.coinObserved or 0)/rec.coinHits or nil,
+                    minimum=rec.coinMin, maximum=rec.coinMax, perKill=(rec.coin or 0)/kills,
+                    icon=Report.CoinIcon(rec.coin or 0)}
+            end
+            if match then
+                sortEntries(entries)
+                out[#out+1]={id=id,name=name,kills=kills,coin=(rec.coin or 0)/kills,value=value/kills,entries=entries,incomplete=incomplete}
+            end
+        end
+    end
+    table.sort(out,function(a,b)
+        if sort ~= "name" then
+            local key = sort == "kills" and "kills" or sort == "coin" and "coin" or "value"
+            if a[key] ~= b[key] then return a[key] > b[key] end
+        end
+        if a.name ~= b.name then return a.name < b.name end
+        return a.id < b.id
+    end)
+    return out
+end
