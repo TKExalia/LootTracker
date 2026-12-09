@@ -445,3 +445,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.162
 - Save tracker and Bestiary visibility per character on PLAYER_LOGOUT; restore on first PLAYER_ENTERING_WORLD only when reloadingUI is true. Existing tracker compact setting respected. Fresh login unchanged. Client reload flag and visibility verification pending.
+
+## Checkpoint v0.4.163
+- Permanent zone aggregates for positive NPC IDs, kills, claimed items, coin and observed samples. Independent of run history, no historical migration. Bestiary zone selector includes All Zones, Current Zone and recorded zones; scrollable selection menu. Added zone isolation/reset regression to session_merge.lua. Client and CI verification pending. Receipt attribution follows existing current-zone semantics; delayed receipts crossing zones remain a limitation.
