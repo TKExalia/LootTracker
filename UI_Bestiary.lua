@@ -2,6 +2,7 @@ local _, LL = ...
 local W, UI = LL.Widgets, LL.UI
 local window, selected, data
 local scope, sort, minimum, classification = "characterLifetime", "value", 1, "all"
+local zoneFilter = "all"
 local classes = {all="All types",normal="Normal",elite="Elite",rare="Rare",rareelite="Rare Elite",worldboss="Boss",trivial="Trivial",minus="Minor",unknown="Unknown"}
 local function money(n) return n and LL.FormatMoney(math.floor(n + 0.5)) or "-" end
 local function label(parent, text, x, y, width)
@@ -85,8 +86,13 @@ local function details(m)
     window.rightScroll:SetVerticalScroll(0)
 end
 local function refresh()
-    if not window or not window:IsShown() then return end
-    data = LL.Report.Bestiary(scope,window.search:GetText(),sort,minimum,classification)
+    if not window or not window.left or not window:IsShown() then return end
+    local key
+    if zoneFilter == "current" then key = LL.Ledger.CurrentZoneKey() or ""
+    elseif zoneFilter ~= "all" then key = zoneFilter end
+    local record = key and LL.Ledger.BestiaryZones(scope)[key]
+    window.zoneStatus:SetText(key and ((record and record.label or "Selected zone").." - recorded since zone tracking began") or "All zones - lifetime statistics")
+    data = LL.Report.Bestiary(scope,window.search:GetText(),sort,minimum,classification,key)
     local chosen
     for i,m in ipairs(data) do
         local b = row(window.left,window.mobs,i,26)
@@ -124,10 +130,11 @@ local function create()
     window.search:SetAutoFocus(false)
     window.search:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
     window.search:SetScript("OnTextChanged",refresh)
-    local function dropdown(x,width,options,get,set)
+    local function dropdown(x,width,options,get,set,offset)
         local button
         button=W.CreateButton(window,get().." v",width,22,function()
             if window.menu then window.menu:Hide() end
+            local choices=type(options)=="function" and options() or options
             local menu=window.menu
             if not menu then
                 menu=CreateFrame("Frame",nil,window,"BackdropTemplate")
@@ -135,15 +142,22 @@ local function create()
                 menu:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"})
                 menu:SetBackdropColor(0.08,0.08,0.08,1)
                 menu.rows={}
+                menu.scroll=CreateFrame("ScrollFrame",nil,menu,"UIPanelScrollFrameTemplate")
+                menu.scroll:SetPoint("TOPLEFT",2,-2)
+                menu.scroll:SetPoint("BOTTOMRIGHT",-24,2)
+                menu.child=CreateFrame("Frame",nil,menu.scroll)
+                menu.scroll:SetScrollChild(menu.child)
                 window.menu=menu
             end
             menu:ClearAllPoints()
             menu:SetPoint("TOPLEFT",button,"BOTTOMLEFT")
-            menu:SetSize(width,#options*24+4)
-            for i,opt in ipairs(options) do
+            menu:SetSize(width+24,math.min(#choices,12)*24+4)
+            menu.child:SetSize(width-4,#choices*24)
+            menu.scroll:SetVerticalScroll(0)
+            for i,opt in ipairs(choices) do
                 local choice=menu.rows[i]
                 if not choice then
-                    choice=W.CreateButton(menu,"",width-4,22)
+                    choice=W.CreateButton(menu.child,"",width-4,22)
                     menu.rows[i]=choice
                 end
                 choice:ClearAllPoints()
@@ -155,10 +169,10 @@ local function create()
                 end)
                 choice:Show()
             end
-            for i=#options+1,#menu.rows do menu.rows[i]:Hide() end
+            for i=#choices+1,#menu.rows do menu.rows[i]:Hide() end
             menu:Show()
         end)
-        button:SetPoint("TOPLEFT",x,-top)
+        button:SetPoint("TOPLEFT",x,-(top+(offset or 0)))
         return button
     end
     local sorts={value="Value/kill",kills="Kills",name="Name"}
@@ -180,19 +194,36 @@ local function create()
     local reload=W.CreateButton(window,"Refresh",76,22,refresh)
     reload:SetPoint("TOPLEFT",780,-top)
     label(window,"Search NPC or item",16,-(top+25),230)
+    local function zoneOptions()
+        local list={}
+        for key,record in pairs(LL.Ledger.BestiaryZones(scope)) do
+            list[#list+1]={key,record.label or key}
+        end
+        table.sort(list,function(a,b) if a[2]==b[2] then return a[1]<b[1] end return a[2]<b[2] end)
+        table.insert(list,1,{"current","Current Zone"})
+        table.insert(list,1,{"all","All Zones"})
+        return list
+    end
+    dropdown(16,230,zoneOptions,function()
+        if zoneFilter=="all" then return "All Zones" end
+        if zoneFilter=="current" then return "Current Zone" end
+        local record=LL.Ledger.BestiaryZones(scope)[zoneFilter]
+        return record and record.label or zoneFilter
+    end,function(v) zoneFilter=v end,45)
+    window.zoneStatus=label(window,"",258,-(top+49),650)
     local function header(x,width,key,title)
         local h=W.CreateButton(window,title,width,20,function()
             sort=key; window.sortButton:SetText(sorts[sort].." v"); refresh()
         end)
-        h:SetPoint("TOPLEFT",x,-(top+47))
+        h:SetPoint("TOPLEFT",x,-(top+75))
     end
     header(12,150,"name","Monster")
     header(164,50,"kills","Kills")
     header(216,130,"value","Value/kill")
-    window.heading=label(window,"",382,-(top+35),520)
-    window.summary=label(window,"",382,-(top+53),520)
+    window.heading=label(window,"",382,-(top+77),520)
+    window.summary=label(window,"",382,-(top+95),520)
     window.preview=W.CreatePortrait(window,150)
-    window.preview:SetPoint("TOPLEFT",382,-(top+73))
+    window.preview:SetPoint("TOPLEFT",382,-(top+115))
     window.preview:EnableMouseWheel(true)
     window.preview:SetScript("OnMouseWheel",function(self,delta)
         self.zoom=math.max(0,math.min(1,(self.zoom or 0)+delta*0.1))
@@ -225,12 +256,17 @@ local function create()
         if button==self.dragButton then stopDrag(self) end
     end)
     preview:HookScript("OnHide",stopDrag)
-    label(window,"Drag to rotate  |  Scroll to zoom",544,-(top+78),340)
-    window.left,window.leftScroll=panel(window,8,376,top+70)
-    window.right,window.rightScroll=panel(window,380,532,top+232)
+    label(window,"Drag to rotate  |  Scroll to zoom",544,-(top+120),340)
+    window.left,window.leftScroll=panel(window,8,376,top+98)
+    window.right,window.rightScroll=panel(window,380,532,top+274)
     label(window,"* Missing prices; rankings use observed loot and current prices.",12,-600,880)
     window:SetScript("OnShow",refresh)
     window:HookScript("OnHide",function() if window.menu then window.menu:Hide() end end)
+end
+for _,event in ipairs({"ZONE_CHANGED_NEW_AREA","PLAYER_ENTERING_WORLD"}) do
+    LL.RegisterEvent(event,function()
+        if zoneFilter=="current" then refresh() end
+    end)
 end
 function UI.OpenBestiary()
     if not window then create(); window:Show(); refresh()
