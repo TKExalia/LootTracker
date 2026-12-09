@@ -1,3 +1,6 @@
+## v0.4.153
+- Optional hover fading for full and compact loot windows, with adjustable inactive opacity and full opacity during dragging/resizing.
+
 ## v0.4.152
 - Preserve inventory GUIDs when continuing a login session; reconcile consumption during the prompt only on acceptance.
 
