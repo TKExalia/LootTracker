@@ -239,7 +239,7 @@ local function allScopes(includeLifetime)
     return out
 end
 
-local function merge(dst, src)
+local function merge(dst, src, preserveGuids)
     for _, field in ipairs({"kills", "coin", "actions", "dropSamples"}) do
         if src[field] then dst[field] = (dst[field] or 0) + src[field] end
     end
@@ -278,19 +278,23 @@ local function merge(dst, src)
             e.name, e.link = item.name or e.name, item.link or e.link
             e.count = e.count + item.count
             e.consumed = (e.consumed or 0) + (item.consumed or 0)
+            if preserveGuids and field == "items" and item.guids then
+                e.guids = e.guids or {}
+                for guid in pairs(item.guids) do e.guids[guid] = true end
+            end
             dst[field][key] = e
         end
     end
 end
 
 -- Build a detached aggregate without modifying any tracking scope.
-function Ledger.MergeSnapshots(snapshots, destination)
+function Ledger.MergeSnapshots(snapshots, destination, preserveGuids)
     local out = destination or empty()
     for _, snapshot in ipairs(snapshots) do
-        merge(out.unattributed, snapshot.unattributed)
+        merge(out.unattributed, snapshot.unattributed, preserveGuids)
         for id, rec in pairs(snapshot.mobs) do
             out.mobs[id] = out.mobs[id] or {}
-            merge(out.mobs[id], rec)
+            merge(out.mobs[id], rec, preserveGuids)
         end
     end
     return out
