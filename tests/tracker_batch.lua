@@ -128,9 +128,6 @@ assert(state.pendingCoin[1].npcID==-5 and state.pendingCoin[1].copper==199)
 -- The slot fixture uses one item ID for all three stacks.
 for i,p in ipairs(state.pendingItems) do assert(p.npcID==-5 and p.qty==counts[i+1]) end
 T.OnLootClosed()
-T.OnLootReady()
-assert(actions==1)
-T.OnLootClosed()
 print("player corpse attribution regression passed")
 
 -- Replay the physical receipts after the four slot-clear events.
@@ -165,4 +162,8 @@ end
 assert(#recordedCoins==1 and recordedCoins[1].source==-5 and recordedCoins[1].copper==199)
 assert(#state.pendingItems==0 and #state.pendingCoin==0)
 assert(actions==1)
+-- Reopening the same corpse must not count another action.
+T.OnLootReady()
+assert(actions==1)
+T.OnLootClosed()
 print("player corpse receipt attribution regression passed")
