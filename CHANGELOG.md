@@ -1,3 +1,6 @@
+## v0.4.147
+- Expand the automated AV player-corpse regression to replay item and money chat receipts, asserting their recorded source and amounts rather than only loot-slot queues. No gameplay logic changed.
+
 ## v0.4.146
 - Track single-source player corpse loot as Player Corpses, separate from NPC kills, with per-corpse average and category visibility.
 - Simplify zone history selector and constrain its label (previous unversioned change).
