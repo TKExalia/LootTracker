@@ -409,3 +409,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.150
 - v0.4.149 release CI 48208819086 passed. Code review found grouped disenchant icon branch unreachable; corrected to use disenchant spell texture with fallback. Visual verification deferred; no gameplay test requested. CI for this change pending.
+
+## Checkpoint v0.4.151
+- Implemented initial-login session rotation using PLAYER_ENTERING_WORLD initialLogin/reloadingUI flags. Default-on setting newSessionOnLogin. Accept merges previous archive into current and removes that temporary archive; decline keeps it. Empty sessions restart without history. History trimming deferred until prompt response. Added automated login/reload/merge/decline/empty/disabled coverage. CI and live client event flag verification pending.
