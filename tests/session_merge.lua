@@ -142,3 +142,17 @@ L.ResetScope("alltime",true)
 assert(not next(L.BestiaryZones("characterLifetime")))
 assert(L.BestiaryZones("accountLifetime")[keyA].mobs[987].kills==1)
 print("permanent zone aggregate regression passed")
+
+-- Zone membership is a set, not a migration of loot totals.
+local locations=L.BestiaryLocations()
+assert(locations[keyA].mobs[987] and locations[keyB].mobs[987])
+assert(L.BestiaryLocations()[keyA].mobs[987]==true)
+assert(LL.DB.mobs[987].kills==2 and LL.DB.mobs[987].coin==120)
+LL.CharDB.zoneHistory={{key="historical",label="Historical zone",snapshot={mobs={[987]={kills=9},[988]={kills=0},[-1]={kills=2}}}}}
+assert(L.BestiaryLocations().historical.mobs[987])
+assert(not L.BestiaryLocations().historical.mobs[988])
+assert(not L.BestiaryLocations().historical.mobs[-1])
+LL.CharDB.zoneHistory={}
+assert(L.BestiaryLocations().historical.mobs[987])
+assert(LL.DB.mobs[987].kills==2)
+print("bestiary location union regression passed")
