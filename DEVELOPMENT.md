@@ -427,3 +427,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.156
 - User reported tabs do not trigger hover fade. Explicitly check tab button bounds, including Blizzard tabs outside the parent frame. Client verification pending.
+
+## Checkpoint v0.4.157
+- Bestiary initial implementation uses gross observed item quantities at current prices, excluding unclaimed loot, independent of category filters. Character/account scopes, search, sort and minimum kills, detail rows and item tooltips. Open via book icon or /lt bestiary. Client layout and automated verification pending. Deferred AV taint investigation: enable /console taintLog 2, reload, reproduce and capture Logs/taint.log. Group-roll unequal quantity incident remains unresolved.
