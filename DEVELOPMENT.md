@@ -412,3 +412,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.151
 - Implemented initial-login session rotation using PLAYER_ENTERING_WORLD initialLogin/reloadingUI flags. Default-on setting newSessionOnLogin. Accept merges previous archive into current and removes that temporary archive; decline keeps it. Empty sessions restart without history. History trimming deferred until prompt response. Added automated login/reload/merge/decline/empty/disabled coverage. CI and live client event flag verification pending.
+
+## Checkpoint v0.4.152
+- v0.4.151 CI 48259867005 passed. Login continuation now preserves GUIDs and reconciles consumption during the prompt only on acceptance, preserving declined archives. Added regression coverage. CI pending; actual login/reload flags and prompt still require client verification.
