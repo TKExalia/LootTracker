@@ -1,3 +1,6 @@
+## v0.4.162
+- Restore independently open tracker and Bestiary windows after UI reload, preserving compact tracker mode.
+
 ## v0.4.161
 - Use shared full coin-icon money formatting throughout Bestiary; widen ranking value column.
 
