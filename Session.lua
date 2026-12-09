@@ -307,9 +307,11 @@ function Session.OnEnteringWorld(initialLogin, reloadingUI)
     end
     local entry = Session.Restart(nil, true)
     Session.pendingLoginArchive = entry
+    Session.pendingLoginConsumed = {}
     local live = Session.Get()
     local function trim()
         Session.pendingLoginArchive = nil
+        Session.pendingLoginConsumed = nil
         local limit = LL.DB.settings.sessionHistoryLimit or MAX_HISTORY
         local history = Session.History()
         while limit > 0 and #history > limit do table.remove(history) end
@@ -317,6 +319,9 @@ function Session.OnEnteringWorld(initialLogin, reloadingUI)
     end
     local function accept()
         if Session.Get() == live and Session.MergeActive({[entry]=true}, true) then
+            local consumed = Session.pendingLoginConsumed
+            Session.pendingLoginArchive = nil
+            for guid in pairs(consumed) do LL.Ledger.Consume(guid) end
             live.startTime = entry.startTime
             live.customName = entry.customName
             for i, record in ipairs(Session.History()) do
