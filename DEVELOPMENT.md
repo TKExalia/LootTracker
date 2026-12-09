@@ -454,3 +454,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.165
 - User reported stale Bestiary models when rapidly selecting NPCs. Preview-only 150ms debounce with serial guard, fallback during pending load, ClearModel before SetCreature. Stats update immediately. Client verification required; underlying asynchronous client model behavior not confirmed.
+
+## Checkpoint v0.4.166
+- Persist Bestiary filters in account SavedVariables on dropdown selection, minimum kills edit and sort header click; restore before window creation. Current Zone stored as dynamic selector, not resolved map. Search text and selected NPC remain transient. Client verification pending.
