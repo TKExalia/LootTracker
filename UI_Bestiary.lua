@@ -56,7 +56,7 @@ local function details(m)
         if model.SetPortraitZoom then pcall(model.SetPortraitZoom,model,window.preview.zoom or 0) end
     end
     window.heading:SetText(m and (m.name.."  |  "..(classes[m.classification] or "Unknown").."  |  "..m.kills.." kills") or "No matching monsters")
-    window.summary:SetText(m and ("Coins/kill: "..money(m.coin).."   Value/kill: "..money(m.value)..(m.incomplete and " *" or "")) or "")
+    window.summary:SetText(m and ("Value/kill: "..money(m.value)..(m.incomplete and " *" or "")) or "")
     local entries = m and m.entries or {}
     for i,e in ipairs(entries) do
         local b = row(window.right, window.items, i, 42)
@@ -161,8 +161,8 @@ local function create()
         button:SetPoint("TOPLEFT",x,-top)
         return button
     end
-    local sorts={value="Value/kill",coin="Coins/kill",kills="Kills",name="Name"}
-    window.sortButton=dropdown(258,110,{{"value","Value/kill"},{"coin","Coins/kill"},{"kills","Kills"},{"name","Name"}},function() return sorts[sort] end,function(v) sort=v end)
+    local sorts={value="Value/kill",kills="Kills",name="Name"}
+    window.sortButton=dropdown(258,110,{{"value","Value/kill"},{"kills","Kills"},{"name","Name"}},function() return sorts[sort] end,function(v) sort=v end)
     dropdown(374,125,{{"characterLifetime","Character"},{"accountLifetime","All Characters"}},function() return scope=="characterLifetime" and "Character" or "All Characters" end,function(v) scope=v end)
     local options={}
     for _,key in ipairs({"all","normal","elite","rare","rareelite","worldboss","trivial","minus","unknown"}) do options[#options+1]={key,classes[key]} end
