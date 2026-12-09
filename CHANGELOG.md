@@ -1,3 +1,6 @@
+## v0.4.158
+- Bestiary: numeric minimum kills, explicit selection menus, aligned sortable rankings, creature model preview with rotation and zoom, learned classification filter.
+
 ## v0.4.157
 - Add Bestiary window with lifetime NPC rankings, reverse item search, character scope, minimum kills and clickable observed loot details.
 
