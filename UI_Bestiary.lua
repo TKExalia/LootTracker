@@ -237,3 +237,22 @@ function UI.OpenBestiary()
     elseif window:IsShown() then window:Hide()
     else window:Show() end
 end
+
+-- Save the independent window states before SavedVariables are written.
+-- Restore only on UI reload, not on a fresh character login.
+LL.RegisterEvent("PLAYER_LOGOUT",function()
+    if not LL.CharDB then return end
+    LL.CharDB.reloadWindows = {
+        tracker = UI.IsShown() and true or false,
+        bestiary = window and window:IsShown() and true or false,
+    }
+end)
+local restored = false
+LL.RegisterEvent("PLAYER_ENTERING_WORLD",function(_, initialLogin, reloadingUI)
+    if restored or not LL.CharDB then return end
+    restored = true
+    local saved = LL.CharDB.reloadWindows
+    if LL.Plain(reloadingUI) ~= true or type(saved) ~= "table" then return end
+    if saved.tracker then UI.Show() end
+    if saved.bestiary and not (window and window:IsShown()) then UI.OpenBestiary() end
+end)
