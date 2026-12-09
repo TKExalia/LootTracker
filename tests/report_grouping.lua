@@ -27,7 +27,7 @@ assert(#grouped.sections==7)
 assert(grouped.totals.total==original.totals.total)
 assert(grouped.totals.itemValue==original.totals.itemValue)
 for _,sec in ipairs(grouped.sections) do
- if sec.group then
+ if sec.group and sec.group~="disenchant" then
   assert(sec.coin==12 and sec.itemValue==60 and sec.value==72)
   local own,other,coin
   for _,e in ipairs(sec.entries) do
@@ -163,3 +163,16 @@ assert(avg==12 and label=="comprehension" and n==6)
 settings.show_scroll=false
 assert(R.Build("zone",archived,true).totals.total==scrollReport.totals.total-72)
 assert(snapshot.mobs[-212780].items.x.count==4)
+
+-- Legacy and item-specific disenchant records combine without changing totals.
+settings.show_scroll=true
+record(-12345.125)
+snapshot.mobs[-12345.125].name="Test Gloves"
+settings.group_disenchant=false
+local separateDE=R.Build("alltime",nil,true)
+settings.group_disenchant=true
+local combinedDE=R.Build("alltime",nil,true)
+assert(#combinedDE.sections==#separateDE.sections-1)
+assert(combinedDE.totals.total==separateDE.totals.total)
+local avg,label,n=R.SourceAverage({group="disenchant"},snapshot)
+assert(avg==12 and label=="disenchant" and n==6)
