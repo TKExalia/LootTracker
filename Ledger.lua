@@ -263,6 +263,42 @@ function Ledger.BestiaryZones(scope)
     return db.zoneLifetime or {}
 end
 
+-- Location knowledge is account-wide and contains IDs only, never loot totals.
+local function learnLocations(z, snapshot)
+    if not z or not z.key or not snapshot then return end
+    LL.DB.npcZones = LL.DB.npcZones or {}
+    local record = LL.DB.npcZones[z.key]
+    for id, mob in pairs(snapshot.mobs or {}) do
+        if type(id) == "number" and id > 0 and (mob.kills or 0) > 0 then
+            if not record then
+                record = {label=z.label, mobs={}}
+                LL.DB.npcZones[z.key] = record
+            end
+            record.mobs[id] = true
+        end
+    end
+end
+
+function Ledger.BestiaryLocations()
+    -- Idempotent union: overlapping archives and permanent records cannot
+    -- duplicate statistics. Import on each character as it becomes available.
+    for key, record in pairs(LL.DB.zoneLifetime or {}) do
+        learnLocations({key=key,label=record.label},record)
+    end
+    for key, record in pairs(LL.CharDB.zoneLifetime or {}) do
+        learnLocations({key=key,label=record.label},record)
+    end
+    for _, record in ipairs(LL.CharDB.zoneHistory or {}) do
+        learnLocations(record,record.snapshot)
+    end
+    learnLocations(LL.CharDB.zoneLoot,LL.CharDB.zoneLoot)
+    return LL.DB.npcZones or {}
+end
+
+LL.RegisterEvent("PLAYER_LOGIN",function()
+    if LL.DB and LL.CharDB then Ledger.BestiaryLocations() end
+end)
+
 function Ledger.CurrentZoneKey()
     local z = zone()
     return z and z.key
