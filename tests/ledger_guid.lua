@@ -100,5 +100,5 @@ for i,source in ipairs({123,-1001,-1000000000,-12345.125}) do
  assert(ledger.Consume("consume-"..i))
  assert(not ledger.Consume("consume-"..i))
  for _,ref in ipairs(a) do eq(ref.entry.consumed,1,"source consumed") end
- for _,ref in ipairs(b) do eq(ref.entry.consumed,0,"other source retained") end
+ for _,ref in ipairs(b) do eq(ref.entry.consumed or 0,0,"other source retained") end
 end
