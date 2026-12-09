@@ -106,6 +106,7 @@ local function printHelp()
     LL.Print("  /lt restart - archive this session and start a new one")
     LL.Print("  /lt reset - wipe everything (asks first)")
     LL.Print("  /lt resetwindow - restore default window size and position")
+    LL.Print("  /lt bestiary - browse observed monster drops")
     LL.Print("  /lt history - open the session history")
     LL.Print("  /lt settings - open the settings panel")
     LL.Print("  /lt filter - list filtered items")
@@ -137,6 +138,8 @@ SlashCmdList["FOREVERLEDGER"] = function(msg)
         LL.Print("Window size and position restored.")
     elseif cmd == "reset" then
         W.Confirm("RESET_ALL", "Wipe every mob, the session and the history for this character?", function() LL.Ledger.ResetAll() end)
+    elseif cmd == "bestiary" then
+        UI.OpenBestiary()
     elseif cmd == "history" then
         UI.OpenHistory()
     elseif cmd == "settings" or cmd == "options" or cmd == "config" then
