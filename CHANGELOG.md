@@ -1,3 +1,7 @@
+## v0.4.146
+- Track single-source player corpse loot as Player Corpses, separate from NPC kills, with per-corpse average and category visibility.
+- Simplify zone history selector and constrain its label (previous unversioned change).
+
 ## v0.4.145
 - Resolve historical unnamed NPCs and objects during report rendering through learned names or optional database lookups, without changing loot records.
 
