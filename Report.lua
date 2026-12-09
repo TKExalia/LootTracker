@@ -249,7 +249,11 @@ function Report.Build(scope, archived, grouped, search)
         local sampledSource = npcID > 0 or (npcID < -1000 and npcID > -1000000000 and npcID % 1 == 0)
         if sampledSource then
             for _, entry in ipairs(entries) do
-                if entry.kind == "item" then
+                if entry.kind == "coin" and npcID > 0 then
+                    entry.npcID = npcID
+                    entry.coinSamples, entry.coinHits, entry.coinObserved = rec.coinSamples, rec.coinHits, rec.coinObserved
+                    entry.coinMin, entry.coinMax = rec.coinMin, rec.coinMax
+                elseif entry.kind == "item" then
                     entry.npcID = npcID
                     entry.dropSamples = rec.dropSamples
                     entry.dropHits = (rec.dropHits or EMPTY)[entry.itemKey] or 0
