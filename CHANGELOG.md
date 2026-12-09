@@ -1,3 +1,6 @@
+## v0.4.150
+- Fix combined Disenchanting portrait falling back to a coin icon.
+
 ## v0.4.149
 - Fix delayed GUID matching for direct container and scroll receipts while retaining original-use and loot-window boundaries.
 - Add exact consumption and disenchant grouping regressions.
