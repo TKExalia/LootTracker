@@ -352,10 +352,15 @@ function Report.Build(scope, archived, grouped, search)
 end
 
 -- Independent bestiary view: never applies category grouping or session filters.
-function Report.Bestiary(scope, search, sort, minimum, classification)
+function Report.Bestiary(scope, search, sort, minimum, classification, zoneKey)
     local out, state = {}, {metadata={}, anyUnpriced=false}
     local query = (search or ""):lower()
-    for id, rec in pairs(Ledger.Mobs(scope)) do
+    local mobs = Ledger.Mobs(scope)
+    if zoneKey then
+        local record = Ledger.BestiaryZones(scope)[zoneKey]
+        mobs = record and record.mobs or EMPTY
+    end
+    for id, rec in pairs(mobs) do
         local kills = rec.kills or 0
         local class = (LL.DB.npcClassifications or EMPTY)[id] or "unknown"
         if id > 0 and kills >= math.max(1, minimum or 1) and (not classification or classification == "all" or classification == class) then
