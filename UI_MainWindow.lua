@@ -274,6 +274,21 @@ local function showEntryTooltip(button)
     if entry.kind == "coin" then
         GameTooltip:SetText("Coin", 1, 1, 1)
         GameTooltip:AddLine(LL.FormatMoney(entry.value), 1, 1, 1)
+        if entry.npcID then
+            local scope = lastScope or "session"
+            local function addCoinStats(label, stats)
+                local samples, hits = stats.coinSamples or 0, stats.coinHits or 0
+                local rate = samples > 0 and string.format("%.2f%% (%d/%d)", hits * 100 / samples, hits, samples) or "No samples"
+                local avg = hits > 0 and LL.FormatMoney(math.floor((stats.coinObserved or 0) / hits + 0.5)) or "-"
+                local range = stats.coinMin and stats.coinMax and (LL.FormatMoney(stats.coinMin) .. " - " .. LL.FormatMoney(stats.coinMax)) or "-"
+                GameTooltip:AddDoubleLine(label, rate .. "  ·  " .. avg .. " (" .. range .. ")", 1, 1, 1, 1, 1, 1)
+            end
+            GameTooltip:AddDoubleLine("Drop Stats", "Rate  ·  Avg Coin (Observed Range)", 1, 0.82, 0, 1, 0.82, 0)
+            addCoinStats(dropScopeLabel(scope), entry)
+            if scope ~= "alltime" then
+                addCoinStats(dropScopeLabel("alltime"), LL.Ledger.Mobs("alltime")[entry.npcID] or {})
+            end
+        end
     else
         local shown = false
         if entry.link then shown = pcall(GameTooltip.SetHyperlink, GameTooltip, entry.link) end
