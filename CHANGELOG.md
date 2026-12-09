@@ -1,3 +1,6 @@
+## v0.4.163
+- Permanent per-zone creature statistics for character and account; Bestiary zone selector with current zone and recorded locations. Zone statistics start with this version.
+
 ## v0.4.162
 - Restore independently open tracker and Bestiary windows after UI reload, preserving compact tracker mode.
 
