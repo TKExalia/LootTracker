@@ -415,3 +415,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.152
 - v0.4.151 CI 48259867005 passed. Login continuation now preserves GUIDs and reconciles consumption during the prompt only on acceptance, preserving declined archives. Added regression coverage. CI pending; actual login/reload flags and prompt still require client verification.
+
+## Checkpoint v0.4.153
+- Added optional hover fading to main window and compact strip across skins. Appearance settings: disabled by default, 50% inactive opacity, adjustable 10–100%. Client visual verification pending, including settings layout, child hover and dragging/resizing. CI pending.
