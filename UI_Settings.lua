@@ -63,6 +63,7 @@ local function refreshToggles()
     canvas.mobTooltipCharacterCheck:SetChecked(settings().mobTooltipCharacterOnly == true)
     canvas.hideZeroQuests:SetChecked(settings().hideZeroQuests == true)
     canvas.hideQuestItems:SetChecked(settings().hideQuestItems == true)
+    canvas.loginSessionCheck:SetChecked(settings().newSessionOnLogin ~= false)
     canvas.dungeonRunsCheck:SetChecked(settings().separateDungeonRuns ~= false)
     for key, check in pairs(canvas.visibilityChecks) do check:SetChecked(settings()["show_" .. key] ~= false) end
     for key, check in pairs(canvas.groupChecks) do check:SetChecked(settings()["group_" .. key] == true) end
@@ -153,6 +154,10 @@ local function buildCanvas()
             settings().separateDungeonRuns = checked
         end)
     canvas.dungeonRunsCheck:SetPoint("TOPLEFT", canvas.characterCheck, "BOTTOMLEFT", 0, -4)
+    canvas.loginSessionCheck = W.CreateCheckbox(canvas, "Start new session on login",
+        "Archive the previous session on login and offer to continue it. Reloading the UI does not start a new session.",
+        function(checked) settings().newSessionOnLogin = checked end)
+    canvas.loginSessionCheck:SetPoint("TOPLEFT", canvas.dungeonRunsCheck, "BOTTOMLEFT", 0, -4)
     canvas.mobTooltipCheck = W.CreateCheckbox(canvas, "Show mob loot averages in world tooltips",
         "Show lifetime loot value per recorded kill or skin.", function(checked)
             settings().mobLootTooltip = checked
@@ -211,7 +216,7 @@ local function buildCanvas()
         refresh()
         return apply, caption
     end
-    local sessionLimit = historyLimit("sessionHistoryLimit", "Session limit", LL.Session.History, canvas.dungeonRunsCheck)
+    local sessionLimit = historyLimit("sessionHistoryLimit", "Session limit", LL.Session.History, canvas.loginSessionCheck)
     historyLimit("zoneHistoryLimit", "Zone history limit", LL.Ledger.ZoneHistory, sessionLimit)
     local groupTitle = W.CreateLabel(canvas, "GameFontNormal", "Categories (display only)", "LEFT")
     groupTitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -66)
@@ -294,7 +299,7 @@ local function buildCanvas()
     local filtersButton = W.CreateButton(canvas, "Filtered items", 100, 22)
     filtersButton:SetPoint("LEFT", categoriesButton, "RIGHT", 4, 0)
     local generalPanel = {canvas.minimapCheck, canvas.unclaimedCheck, canvas.portraitCheck, canvas.skinRow,
-        canvas.characterCheck, canvas.dungeonRunsCheck, canvas.mobTooltipCheck, canvas.mobTooltipCharacterCheck, appearanceTitle, trackingTitle, tooltipTitle,
+        canvas.characterCheck, canvas.dungeonRunsCheck, canvas.loginSessionCheck, canvas.mobTooltipCheck, canvas.mobTooltipCharacterCheck, appearanceTitle, trackingTitle, tooltipTitle,
         resetAll, resetNote}
     for _, widget in ipairs(canvas.historyWidgets or {}) do generalPanel[#generalPanel+1] = widget end
     local function selectPanel(panel)
