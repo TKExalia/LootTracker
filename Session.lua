@@ -204,7 +204,7 @@ function Session.MergeActive(selected)
     return true
 end
 
-function Session.Restart(label)
+function Session.Restart(label, deferLimit)
     Session.Suspend()
     local entry = Session.BuildHistoryEntry(label)
     local s = Session.Get()
@@ -213,11 +213,12 @@ function Session.Restart(label)
     entry.sourceIDs = sources(s)
     table.insert(LL.CharDB.history, 1, entry)
     local limit = (LL.DB.settings and LL.DB.settings.sessionHistoryLimit) or MAX_HISTORY
-    while limit > 0 and #LL.CharDB.history > limit do
+    while not deferLimit and limit > 0 and #LL.CharDB.history > limit do
         table.remove(LL.CharDB.history)
     end
     Session.Start()
     LL.Fire("HISTORY_CHANGED")
+    return entry
 end
 
 function Session.ResetSession()
@@ -290,6 +291,43 @@ function Session.Heartbeat()
     s.activeSeconds = (s.activeSeconds or 0) + math.max(0, now - s.lastResumeTime)
     s.lastResumeTime = now
 end
+
+-- Only explicit initial-login events rotate sessions; reloads and zoning do not.
+local enteredWorld = false
+function Session.OnEnteringWorld(initialLogin, reloadingUI)
+    if enteredWorld then return end
+    enteredWorld = true
+    if LL.Plain(initialLogin) ~= true or LL.Plain(reloadingUI) == true or LL.DB.settings.newSessionOnLogin == false then return end
+    local old = Session.Get()
+    if not old then return end
+    local other = old.unattributed or {}
+    if not next(old.mobs or {}) and not next(other.items or {}) and not next(other.unclaimed or {}) and (other.coin or 0) == 0 then
+        Session.Start()
+        return
+    end
+    local entry = Session.Restart(nil, true)
+    local live = Session.Get()
+    local function trim()
+        local limit = LL.DB.settings.sessionHistoryLimit or MAX_HISTORY
+        local history = Session.History()
+        while limit > 0 and #history > limit do table.remove(history) end
+        LL.Fire("HISTORY_CHANGED")
+    end
+    local function accept()
+        if Session.Get() == live and Session.MergeActive({[entry]=true}) then
+            live.startTime = entry.startTime
+            live.customName = entry.customName
+            for i, record in ipairs(Session.History()) do
+                if record == entry then Session.DeleteHistory(i); break end
+            end
+        end
+        trim()
+    end
+    if LL.Widgets and LL.Widgets.Confirm then
+        LL.Widgets.Confirm("LOGIN_SESSION", "Continue your previous loot session?", accept, trim)
+    else trim() end
+end
+LL.RegisterEvent("PLAYER_ENTERING_WORLD", Session.OnEnteringWorld)
 
 LL.RegisterEvent("PLAYER_LOGIN", function()
     Session.Resume()
