@@ -87,6 +87,13 @@ function Guid.LearnUnit(unit)
     local npcID = Guid.NpcID(guid)
     if not npcID then return end
     if LL.Plain(UnitIsPlayer(unit)) then return end
+    if UnitClassification then
+        local ok, class = pcall(function() return LL.Plain(UnitClassification(unit)) end)
+        if ok and type(class) == "string" and ({normal=true,elite=true,rare=true,rareelite=true,worldboss=true,trivial=true,minus=true})[class] then
+            LL.DB.npcClassifications = LL.DB.npcClassifications or {}
+            LL.DB.npcClassifications[npcID] = class
+        end
+    end
     local name = LL.Plain(UnitName(unit))
     if type(name) ~= "string" or name == "" then return end
     if LL.DB.npcNames[npcID] == name then return end
