@@ -38,6 +38,21 @@ assert(notices==1)
 now=now+61
 T.CaptureOtherLoot("Later",1)
 assert(notices==2)
+-- Direct container baselines differ from the last loot-window baseline.
+attached={}
+local directBefore={old={key="21228:0",count=1}}
+local use={before=directBefore}
+state.usedItem=use
+state.guidPending={{key="21228:0",npcID=-1001,before=directBefore,receipt=a,expires=now+2,directUse=use,windowBaseline=state.bagBefore}}
+bag={"old","direct"}
+T.ResolvePendingGuids("direct container")
+assert(attached.direct==a and #state.guidPending==0)
+state.guidPending={{key="21228:0",npcID=-1001,before=directBefore,receipt=a,expires=now+2,directUse=use,windowBaseline=state.bagBefore}}
+state.usedItem={}
+bag={"old","later"}
+T.ResolvePendingGuids("different use")
+assert(not attached.later and #state.guidPending==0)
+state.usedItem=nil
 print("tracker batch and incident regressions passed")
 
 state.pendingItems={{itemKey="cloth",qty=4,npcID=10416,t=now}}
