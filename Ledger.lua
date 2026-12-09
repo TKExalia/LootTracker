@@ -240,9 +240,11 @@ local function allScopes(includeLifetime)
 end
 
 local function merge(dst, src, preserveGuids)
-    for _, field in ipairs({"kills", "coin", "actions", "dropSamples"}) do
+    for _, field in ipairs({"kills", "coin", "actions", "dropSamples", "coinSamples", "coinHits", "coinObserved"}) do
         if src[field] then dst[field] = (dst[field] or 0) + src[field] end
     end
+    if src.coinMin then dst.coinMin = math.min(dst.coinMin or src.coinMin, src.coinMin) end
+    if src.coinMax then dst.coinMax = math.max(dst.coinMax or src.coinMax, src.coinMax) end
     if src.dropHits then
         dst.dropHits = dst.dropHits or {}
         for key, count in pairs(src.dropHits) do
@@ -387,10 +389,19 @@ local function recordObservedItems(rec, observedItems)
     end
 end
 
-function Ledger.RecordKill(npcID, name, observedItems)
+function Ledger.RecordKill(npcID, name, observedItems, observedCoin)
     for _, container in ipairs({ scopes() }) do
         local rec = mobIn(container, npcID, name)
         rec.kills = rec.kills + 1
+        if observedCoin ~= nil then
+            rec.coinSamples = (rec.coinSamples or 0) + 1
+            if observedCoin > 0 then
+                rec.coinHits = (rec.coinHits or 0) + 1
+                rec.coinObserved = (rec.coinObserved or 0) + observedCoin
+                rec.coinMin = math.min(rec.coinMin or observedCoin, observedCoin)
+                rec.coinMax = math.max(rec.coinMax or observedCoin, observedCoin)
+            end
+        end
         recordObservedItems(rec, observedItems)
     end
     LL.Fire("LEDGER_CHANGED")
