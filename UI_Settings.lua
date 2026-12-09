@@ -55,6 +55,8 @@ local function refreshToggles()
     canvas.minimapCheck:SetChecked(settings().minimapButton == true)
     canvas.unclaimedCheck:SetChecked(settings().showUnclaimed ~= false)
     canvas.portraitCheck:SetChecked(settings().showPortraits ~= false)
+    canvas.fadeCheck:SetChecked(settings().fadeWhenInactive == true)
+    canvas.opacitySlider:SetValue(math.floor((tonumber(settings().inactiveOpacity) or 0.5)*100+0.5))
     for skin, button in pairs(canvas.skinButtons) do
         button:SetEnabled(settings().skin ~= skin)
     end
@@ -136,6 +138,25 @@ local function buildCanvas()
         previous = button
     end
 
+    canvas.fadeCheck = W.CreateCheckbox(canvas, "Fade when not hovered",
+        "Fade the loot window and compact strip when the cursor is outside.", function(checked)
+            settings().fadeWhenInactive = checked
+            LL.Fire("SETTINGS_CHANGED")
+        end)
+    canvas.fadeCheck:SetPoint("TOPLEFT", canvas.skinRow, "BOTTOMLEFT", -4, -4)
+    canvas.opacityLabel = W.CreateLabel(canvas, "GameFontHighlightSmall", "Inactive opacity: 50%", "LEFT")
+    canvas.opacityLabel:SetPoint("TOPLEFT", canvas.fadeCheck, "BOTTOMLEFT", 4, -4)
+    canvas.opacitySlider = CreateFrame("Slider", nil, canvas, "OptionsSliderTemplate")
+    canvas.opacitySlider:SetPoint("TOPLEFT", canvas.opacityLabel, "BOTTOMLEFT", 0, -4)
+    canvas.opacitySlider:SetSize(220, 18)
+    canvas.opacitySlider:SetMinMaxValues(10, 100)
+    canvas.opacitySlider:SetValueStep(5)
+    if canvas.opacitySlider.SetObeyStepOnDrag then canvas.opacitySlider:SetObeyStepOnDrag(true) end
+    canvas.opacitySlider:SetScript("OnValueChanged", function(_, value)
+        value = math.floor(value + 0.5)
+        settings().inactiveOpacity = value / 100
+        canvas.opacityLabel:SetText("Inactive opacity: " .. value .. "%")
+    end)
     local appearanceTitle = W.CreateLabel(canvas, "GameFontNormal", "Appearance", "LEFT")
     appearanceTitle:SetPoint("BOTTOMLEFT", canvas.minimapCheck, "TOPLEFT", 4, 4)
     local trackingTitle = W.CreateLabel(canvas, "GameFontNormal", "Tracking", "LEFT")
@@ -163,7 +184,7 @@ local function buildCanvas()
             settings().mobLootTooltip = checked
             LL.Fire("SETTINGS_CHANGED")
         end)
-    canvas.mobTooltipCheck:SetPoint("TOPLEFT", canvas.skinRow, "BOTTOMLEFT", 0, -30)
+    canvas.mobTooltipCheck:SetPoint("TOPLEFT", canvas.opacitySlider, "BOTTOMLEFT", -4, -30)
     local tooltipTitle = W.CreateLabel(canvas, "GameFontNormal", "World tooltips", "LEFT")
     tooltipTitle:SetPoint("BOTTOMLEFT", canvas.mobTooltipCheck, "TOPLEFT", 4, 4)
     canvas.mobTooltipCharacterCheck = W.CreateCheckbox(canvas, "Mob tooltip: current character only",
@@ -298,7 +319,7 @@ local function buildCanvas()
     categoriesButton:SetPoint("LEFT", generalButton, "RIGHT", 4, 0)
     local filtersButton = W.CreateButton(canvas, "Filtered items", 100, 22)
     filtersButton:SetPoint("LEFT", categoriesButton, "RIGHT", 4, 0)
-    local generalPanel = {canvas.minimapCheck, canvas.unclaimedCheck, canvas.portraitCheck, canvas.skinRow,
+    local generalPanel = {canvas.minimapCheck, canvas.unclaimedCheck, canvas.portraitCheck, canvas.skinRow, canvas.fadeCheck, canvas.opacityLabel, canvas.opacitySlider,
         canvas.characterCheck, canvas.dungeonRunsCheck, canvas.loginSessionCheck, canvas.mobTooltipCheck, canvas.mobTooltipCharacterCheck, appearanceTitle, trackingTitle, tooltipTitle,
         resetAll, resetNote}
     for _, widget in ipairs(canvas.historyWidgets or {}) do generalPanel[#generalPanel+1] = widget end
