@@ -1,3 +1,6 @@
+## v0.4.159
+- Replace Bestiary Rotate button with left/right mouse drag; retain wheel zoom.
+
 ## v0.4.158
 - Bestiary: numeric minimum kills, explicit selection menus, aligned sortable rankings, creature model preview with rotation and zoom, learned classification filter.
 
