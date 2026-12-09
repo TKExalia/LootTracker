@@ -48,10 +48,11 @@ local function trim(child, rows, count, height)
 end
 local function details(m)
     selected = m and m.id
-    if window.preview.npcID ~= selected then window.preview.zoom=0 end
+    if window.preview.npcID ~= selected then window.preview.zoom=0; window.preview.angle=0 end
     window.preview:SetCreatureID(selected)
     if window.preview.model and selected then
         local model = window.preview.model
+        if model.SetFacing then pcall(model.SetFacing,model,window.preview.angle or 0) end
         if model.SetPortraitZoom then pcall(model.SetPortraitZoom,model,window.preview.zoom or 0) end
     end
     window.heading:SetText(m and (m.name.."  |  "..(classes[m.classification] or "Unknown").."  |  "..m.kills.." kills") or "No matching monsters")
@@ -197,12 +198,34 @@ local function create()
         self.zoom=math.max(0,math.min(1,(self.zoom or 0)+delta*0.1))
         if self.model and self.model.SetPortraitZoom then pcall(self.model.SetPortraitZoom,self.model,self.zoom) end
     end)
-    local angle=0
-    local rotate=W.CreateButton(window,"Rotate",80,22,function()
-        angle=angle+math.pi/4
-        if window.preview.model and window.preview.model.SetFacing then pcall(window.preview.model.SetFacing,window.preview.model,angle) end
+    local preview=window.preview
+    preview:EnableMouse(true)
+    local function stopDrag(self)
+        self.dragButton=nil
+        self.dragX=nil
+        self:SetScript("OnUpdate",nil)
+    end
+    preview:SetScript("OnMouseDown",function(self,button)
+        if button~="LeftButton" and button~="RightButton" then return end
+        if not self.model or not self.model.SetFacing then return end
+        self.dragButton=button
+        self.dragX=GetCursorPosition()
+        self:SetScript("OnUpdate",function(p)
+            if not IsMouseButtonDown(p.dragButton) then stopDrag(p); return end
+            local x=GetCursorPosition()
+            local dx=(x-p.dragX)/p:GetEffectiveScale()
+            p.dragX=x
+            if dx~=0 then
+                p.angle=((p.angle or 0)+dx*0.012)%(2*math.pi)
+                pcall(p.model.SetFacing,p.model,p.angle)
+            end
+        end)
     end)
-    rotate:SetPoint("TOPLEFT",544,-(top+78))
+    preview:SetScript("OnMouseUp",function(self,button)
+        if button==self.dragButton then stopDrag(self) end
+    end)
+    preview:HookScript("OnHide",stopDrag)
+    label(window,"Drag to rotate  |  Scroll to zoom",544,-(top+78),340)
     window.left,window.leftScroll=panel(window,8,376,top+70)
     window.right,window.rightScroll=panel(window,380,532,top+232)
     label(window,"* Missing prices; rankings use observed loot and current prices.",12,-600,880)
