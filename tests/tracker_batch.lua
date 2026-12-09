@@ -95,3 +95,39 @@ T.OnChatLoot("You receive loot: |Hitem:21228|h[Test Item]|h.")
 assert(#transfers==1 and transfers[1].source==-1000000000)
 assert(#state.pendingItems==1)
 print("group roll ordering regressions passed")
+
+-- AV Remove Insignia incident: one corpse, three stacks and money.
+local corpse="Corpse-0-7592-30-8583127-0-2A29AAD0EF"
+local counts={199,40,14,8}
+local actions=0
+LL.Guid.Parse=function(g) return g:match("^([^-]+)") end
+LL.Guid.NpcID=function() return nil end
+LL.Ledger.RecordAction=function(id,name)
+    assert(id==-5 and name=="Player Corpses")
+    actions=actions+1
+end
+LL.Ledger.SetName=function(id,name) assert(id==-5 and name=="Player Corpses") end
+LL.Ledger.RecordKill=function() error("player corpse counted as NPC kill") end
+GetNumLootItems=function() return 4 end
+GetLootSlotType=function(slot) return slot==1 and 2 or 1 end
+GetLootSlotInfo=function(slot) return nil,"Test loot",counts[slot],nil,1 end
+GetLootSlotLink=function(slot) return "test" end
+GetLootSourceInfo=function(slot) return corpse,counts[slot] end
+state.pendingItems={}
+state.pendingCoin={}
+state.guidPending={}
+state.snapshot=nil
+T.OnLootReady()
+assert(actions==1)
+for i=1,4 do
+    assert(state.snapshot.slots[i].npcID==-5)
+    T.OnSlotCleared(i)
+end
+assert(#state.pendingItems==3 and #state.pendingCoin==1)
+assert(state.pendingCoin[1].npcID==-5 and state.pendingCoin[1].copper==199)
+for i,p in ipairs(state.pendingItems) do assert(p.npcID==-5 and p.qty==counts[i+1]) end
+T.OnLootClosed()
+T.OnLootReady()
+assert(actions==1)
+T.OnLootClosed()
+print("player corpse attribution regression passed")
