@@ -116,3 +116,29 @@ assert(coins.coinSamples==3 and coins.coinHits==2 and coins.coinObserved==400)
 assert(coins.coinMin==100 and coins.coinMax==300 and coins.coin==50)
 assert(LL.DB.mobs[456].coinSamples==3)
 print("coin distribution regression passed")
+
+-- Permanent zone aggregates survive run resets and history deletion.
+local zoneName="Zone A"
+GetRealZoneText=function() return zoneName end
+L.RecordKill(987,"Zone mob",{x=2},100)
+L.RecordItem(987,"x","Item",nil,2,"zone-guid")
+L.RecordCoin(987,100)
+local keyA=L.CurrentZoneKey()
+local a=L.BestiaryZones("characterLifetime")[keyA].mobs[987]
+assert(a.kills==1 and a.coin==100 and a.items.x.count==2)
+assert(a.dropHits.x==1 and a.dropQuantity.x==2 and not a.items.x.guids)
+L.ResetScope("zone")
+zoneName="Zone B"
+L.RecordKill(987,"Zone mob",{},0)
+L.RecordCoin(987,20)
+local keyB=L.CurrentZoneKey()
+assert(keyA~=keyB)
+assert(L.BestiaryZones("characterLifetime")[keyB].mobs[987].coin==20)
+assert(L.BestiaryZones("accountLifetime")[keyA].mobs[987].kills==1)
+LL.CharDB.zoneHistory={}
+assert(a.kills==1 and a.coin==100)
+assert(LL.DB.mobs[987].kills==2 and LL.DB.mobs[987].coin==120)
+L.ResetScope("alltime",true)
+assert(not next(L.BestiaryZones("characterLifetime")))
+assert(L.BestiaryZones("accountLifetime")[keyA].mobs[987].kills==1)
+print("permanent zone aggregate regression passed")
