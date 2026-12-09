@@ -403,3 +403,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 - User confirmed disenchant source detection works in-game; original-item consumption not separately confirmed. Added cross-source exact GUID consumption tests; corrected unset consumed count expectation. CI previously failed on grouping fixture and then consumption fixture; latest results pending.
 - Fixed delayed direct-container GUID resolution: direct-use snapshots were incorrectly rejected because they differed from the loot-window baseline. Pending direct-use matches now require the same use context and unchanged window baseline; batch matching requires identical baselines. Retains two-second timeout and conservative ambiguity handling. Added regression for direct match and changed-use rejection. Commit 2ccd8671 includes tests. Verify CI before claiming success; no live verification yet.
+
+## Checkpoint v0.4.149
+- CI run 48205411679 passed all tests for direct-container GUID fix, disenchant grouping and exact cross-source consumption. Runtime version bumped to 0.4.149. Live direct-container delayed GUID verification remains pending.
