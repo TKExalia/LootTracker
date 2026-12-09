@@ -442,3 +442,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.161
 - Bestiary uses LL.FormatMoney with rounded copper amounts for rankings, summary, per-item contribution and coin quantity statistics. Widened ranking value column; client layout verification pending.
+
+## Checkpoint v0.4.162
+- Save tracker and Bestiary visibility per character on PLAYER_LOGOUT; restore on first PLAYER_ENTERING_WORLD only when reloadingUI is true. Existing tracker compact setting respected. Fresh login unchanged. Client reload flag and visibility verification pending.
