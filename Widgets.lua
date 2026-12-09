@@ -129,8 +129,9 @@ local function makeMovable(frame)
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    frame:SetScript("OnDragStart", function(self) self.ltMoving = true; self:StartMoving() end)
     frame:SetScript("OnDragStop", function(self)
+        self.ltMoving = nil
         self:StopMovingOrSizing()
         if self.OnPositionChanged then self:OnPositionChanged() end
     end)
@@ -250,8 +251,9 @@ function Widgets.AddResizeGrip(frame, minWidth, minHeight, onResized)
         grip:GetNormalTexture():SetVertexColor(0.5, 0.5, 0.55)
         grip:GetNormalTexture():SetAlpha(0.6)
     end
-    grip:SetScript("OnMouseDown", function() frame:StartSizing("BOTTOMRIGHT") end)
+    grip:SetScript("OnMouseDown", function() frame.ltSizing = true; frame:StartSizing("BOTTOMRIGHT") end)
     grip:SetScript("OnMouseUp", function()
+        frame.ltSizing = nil
         frame:StopMovingOrSizing()
         if onResized then onResized() end
     end)
