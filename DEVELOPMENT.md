@@ -457,3 +457,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.166
 - Persist Bestiary filters in account SavedVariables on dropdown selection, minimum kills edit and sort header click; restore before window creation. Current Zone stored as dynamic selector, not resolved map. Search text and selected NPC remain transient. Client verification pending.
+
+## Checkpoint v0.4.167
+- Shared Report.MonsterAverage for world tooltip and Bestiary; gross claimed items plus coin per kill, missing price indicator preserved. Tracker SourceAverage and skinning unchanged. Compare same NPC and same scope in client; verification pending.
