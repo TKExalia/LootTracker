@@ -49,12 +49,24 @@ local function trim(child, rows, count, height)
 end
 local function details(m)
     selected = m and m.id
-    if window.preview.npcID ~= selected then window.preview.zoom=0; window.preview.angle=0 end
-    window.preview:SetCreatureID(selected)
-    if window.preview.model and selected then
-        local model = window.preview.model
-        if model.SetFacing then pcall(model.SetFacing,model,window.preview.angle or 0) end
-        if model.SetPortraitZoom then pcall(model.SetPortraitZoom,model,window.preview.zoom or 0) end
+    local p = window.preview
+    if p.requestedNPC ~= selected or (selected and p.npcID ~= selected) then
+        p.requestedNPC = selected
+        p.requestSerial = (p.requestSerial or 0) + 1
+        local serial, id = p.requestSerial, selected
+        p.zoom, p.angle = 0, 0
+        p:ShowFallback()
+        if id then
+            C_Timer.After(0.15,function()
+                if p.requestSerial ~= serial or not p:IsVisible() then return end
+                if p.model and p.model.ClearModel then pcall(p.model.ClearModel,p.model) end
+                p:SetCreatureID(id)
+                if p.model then
+                    if p.model.SetFacing then pcall(p.model.SetFacing,p.model,p.angle or 0) end
+                    if p.model.SetPortraitZoom then pcall(p.model.SetPortraitZoom,p.model,p.zoom or 0) end
+                end
+            end)
+        end
     end
     window.heading:SetText(m and (m.name.."  |  "..(classes[m.classification] or "Unknown").."  |  "..m.kills.." kills") or "No matching monsters")
     window.summary:SetText(m and ("Value/kill: "..money(m.value)..(m.incomplete and " *" or "")) or "")
