@@ -454,6 +454,13 @@ local function matchNewGuid(key, qty, before, after)
     return found
 end
 
+local function pendingBaselineCurrent(p)
+    if p.directUse then
+        return p.directUse == state.usedItem and p.windowBaseline == state.bagBefore
+    end
+    return p.before == state.bagBefore
+end
+
 function Tracker.ResolvePendingGuids(reason)
     local pending = state.guidPending
     if not pending or #pending == 0 then return end
@@ -464,7 +471,7 @@ function Tracker.ResolvePendingGuids(reason)
     if after then
         local groups = {}
         for _, p in ipairs(pending) do
-            if p.before == state.bagBefore and now <= p.expires then
+            if pendingBaselineCurrent(p) and now <= p.expires then
                 local g = groups[p.key] or {}
                 groups[p.key] = g
                 g[#g + 1] = p
@@ -474,7 +481,7 @@ function Tracker.ResolvePendingGuids(reason)
             local first = group[1]
             local safe = #group > 1
             for _, p in ipairs(group) do
-                if p.npcID ~= first.npcID then safe = false end
+                if p.npcID ~= first.npcID or p.before ~= first.before then safe = false end
                 if #p.receipt ~= #first.receipt then safe = false
                 else
                     for i, ref in ipairs(p.receipt) do
@@ -507,7 +514,7 @@ function Tracker.ResolvePendingGuids(reason)
     -- multiple pending receipts share its item key and bag baseline.
     local ambiguous = {}
     for _, p in ipairs(pending) do
-        if not p.resolved and p.before == state.bagBefore and now <= p.expires then
+        if not p.resolved and pendingBaselineCurrent(p) and now <= p.expires then
             ambiguous[p.key] = (ambiguous[p.key] or 0) + 1
         end
     end
@@ -515,7 +522,7 @@ function Tracker.ResolvePendingGuids(reason)
         local p = pending[i]
         if p.resolved then
             table.remove(pending, i)
-        elseif p.before ~= state.bagBefore or now > p.expires then
+        elseif not pendingBaselineCurrent(p) or now > p.expires then
             trace("GUID expired %s", p.key); table.remove(pending, i)
         elseif after and (ambiguous[p.key] or 0) <= 1 then
             local guid = matchNewGuid(p.key, 1, p.before, after)
@@ -987,6 +994,10 @@ function Tracker.OnChatLoot(text, playerName)
         if receipt and not guid and before and qty == 1 then
             state.guidPending = state.guidPending or {}
             local pending = {key=itemKey, npcID=npcID, before=before, receipt=receipt, expires=now+2}
+            if how == "direct container" then
+                pending.directUse = state.usedItem
+                pending.windowBaseline = state.bagBefore
+            end
             table.insert(state.guidPending, pending)
             if C_Timer and C_Timer.After then
                 for _, delay in ipairs({0.2, 0.5, 1, 2}) do
