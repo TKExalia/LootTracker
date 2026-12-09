@@ -356,14 +356,15 @@ function Report.Bestiary(scope, search, sort, minimum, classification, zoneKey)
     local out, state = {}, {metadata={}, anyUnpriced=false}
     local query = (search or ""):lower()
     local mobs = Ledger.Mobs(scope)
+    local locations
     if zoneKey then
-        local record = Ledger.BestiaryZones(scope)[zoneKey]
-        mobs = record and record.mobs or EMPTY
+        local record = Ledger.BestiaryLocations()[zoneKey]
+        locations = record and record.mobs or EMPTY
     end
     for id, rec in pairs(mobs) do
         local kills = rec.kills or 0
         local class = (LL.DB.npcClassifications or EMPTY)[id] or "unknown"
-        if id > 0 and kills >= math.max(1, minimum or 1) and (not classification or classification == "all" or classification == class) then
+        if id > 0 and (not locations or locations[id]) and kills >= math.max(1, minimum or 1) and (not classification or classification == "all" or classification == class) then
             local name = sourceName(id, rec)
             local match = name:lower():find(query, 1, true)
             local entries, value = {}, rec.coin or 0
