@@ -430,3 +430,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.157
 - Bestiary initial implementation uses gross observed item quantities at current prices, excluding unclaimed loot, independent of category filters. Character/account scopes, search, sort and minimum kills, detail rows and item tooltips. Open via book icon or /lt bestiary. Client layout and automated verification pending. Deferred AV taint investigation: enable /console taintLog 2, reload, reproduce and capture Logs/taint.log. Group-roll unequal quantity incident remains unresolved.
+
+## Checkpoint v0.4.158
+- Replaced Bestiary cycling controls with explicit selection menus and numeric minimum kills. Aligned rankings and clickable headings; added large creature model using existing portrait widget with zoom and rotation. Classification learned from guarded UnitClassification on live unit tokens; historical unknowns remain unknown until observed. Client visual/model/classification verification and CI pending.
