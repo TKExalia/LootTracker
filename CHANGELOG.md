@@ -1,3 +1,6 @@
+## v0.4.161
+- Use shared full coin-icon money formatting throughout Bestiary; widen ranking value column.
+
 ## v0.4.160
 - Remove raw coins per kill from Bestiary ranking options and summary; retain coin loot details.
 
