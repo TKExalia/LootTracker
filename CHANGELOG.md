@@ -1,3 +1,6 @@
+## v0.4.160
+- Remove raw coins per kill from Bestiary ranking options and summary; retain coin loot details.
+
 ## v0.4.159
 - Replace Bestiary Rotate button with left/right mouse drag; retain wheel zoom.
 
