@@ -1,3 +1,6 @@
+## v0.4.166
+- Remember Bestiary minimum kills, zone filter, monster type, character scope and sort order across reloads and logins.
+
 ## v0.4.165
 - Debounce Bestiary creature preview selection, invalidate stale requests and clear the previous model before loading the latest creature.
 
