@@ -1,7 +1,8 @@
 local _, LL = ...
 local W, UI = LL.Widgets, LL.UI
 local window, selected, data
-local scope, sort, minimum = "characterLifetime", "value", 1
+local scope, sort, minimum, classification = "characterLifetime", "value", 1, "all"
+local classes = {all="All types",normal="Normal",elite="Elite",rare="Rare",rareelite="Rare Elite",worldboss="Boss",trivial="Trivial",minus="Minor",unknown="Unknown"}
 local function money(n) return n and LL.FormatMoneyShort(n) or "-" end
 local function label(parent, text, x, y, width)
     local l = W.CreateLabel(parent, "GameFontHighlightSmall", text, "LEFT")
@@ -47,7 +48,12 @@ local function trim(child, rows, count, height)
 end
 local function details(m)
     selected = m and m.id
-    window.heading:SetText(m and (m.name.."  |  "..m.kills.." kills") or "No matching monsters")
+    window.preview:SetCreatureID(selected)
+    if window.preview.model and selected then
+        local model = window.preview.model
+        if model.SetPortraitZoom then pcall(model.SetPortraitZoom,model,0) end
+    end
+    window.heading:SetText(m and (m.name.."  |  "..(classes[m.classification] or "Unknown").."  |  "..m.kills.." kills") or "No matching monsters")
     window.summary:SetText(m and ("Coins/kill: "..money(m.coin).."   Value/kill: "..money(m.value)..(m.incomplete and " *" or "")) or "")
     local entries = m and m.entries or {}
     for i,e in ipairs(entries) do
@@ -78,16 +84,20 @@ local function details(m)
 end
 local function refresh()
     if not window or not window:IsShown() then return end
-    data = LL.Report.Bestiary(scope,window.search:GetText(),sort,minimum)
+    data = LL.Report.Bestiary(scope,window.search:GetText(),sort,minimum,classification)
     local chosen
     for i,m in ipairs(data) do
-        local b = row(window.left,window.mobs,i,36)
+        local b = row(window.left,window.mobs,i,26)
         if not b.name then
-            b.name = label(b,"",6,-3,224)
-            b.stats = label(b,"",6,-19,224)
+            b.name = label(b,"",4,-6,180)
+            b.kills = label(b,"",186,-6,55)
+            b.stats = label(b,"",245,-6,95)
+            b.kills:SetJustifyH("RIGHT")
+            b.stats:SetJustifyH("RIGHT")
         end
         b.name:SetText(m.name)
-        b.stats:SetText(m.kills.." kills   "..money(m.value).."/kill"..(m.incomplete and " *" or ""))
+        b.kills:SetText(m.kills)
+        b.stats:SetText((sort=="coin" and money(m.coin) or money(m.value))..(m.incomplete and sort~="coin" and " *" or ""))
         if m.id==selected then chosen=m end
         b:SetScript("OnClick",function()
             details(m)
@@ -96,12 +106,12 @@ local function refresh()
         b.bg:SetShown(false)
     end
     chosen=chosen or data[1]
-    trim(window.left,window.mobs,#data,36)
+    trim(window.left,window.mobs,#data,26)
     for i,m in ipairs(data) do window.mobs[i].bg:SetShown(chosen==m) end
     details(chosen)
 end
 local function create()
-    window=W.CreateWindow("ForeverLedgerBestiaryFrame","Bestiary",790,500)
+    window=W.CreateWindow("ForeverLedgerBestiaryFrame","Bestiary",920,620)
     W.SetPortrait(window,"Interface\\Icons\\INV_Misc_Book_09")
     tinsert(UISpecialFrames,"ForeverLedgerBestiaryFrame")
     local top=W.ContentTop()+6
@@ -112,35 +122,89 @@ local function create()
     window.search:SetAutoFocus(false)
     window.search:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
     window.search:SetScript("OnTextChanged",refresh)
-    local sortButton
-    sortButton=W.CreateButton(window,"Value/kill",110,22,function()
-        sort=({value="coin",coin="kills",kills="name",name="value"})[sort]
-        sortButton:SetText(({value="Value/kill",coin="Coins/kill",kills="Kills",name="Name"})[sort])
-        refresh()
-    end)
-    sortButton:SetPoint("TOPLEFT",258,-top)
-    local scopeButton
-    scopeButton=W.CreateButton(window,"Character",110,22,function()
-        scope=scope=="characterLifetime" and "accountLifetime" or "characterLifetime"
-        scopeButton:SetText(scope=="characterLifetime" and "Character" or "All Characters")
-        refresh()
-    end)
-    scopeButton:SetPoint("LEFT",sortButton,"RIGHT",6,0)
-    local minButton
-    minButton=W.CreateButton(window,"Min kills: 1",110,22,function()
-        minimum=({[1]=10,[10]=50,[50]=100,[100]=1})[minimum]
-        minButton:SetText("Min kills: "..minimum)
-        refresh()
-    end)
-    minButton:SetPoint("LEFT",scopeButton,"RIGHT",6,0)
+    local function dropdown(x,width,options,get,set)
+        local button
+        button=W.CreateButton(window,get().." v",width,22,function()
+            if window.menu then window.menu:Hide() end
+            local menu=window.menu
+            if not menu then
+                menu=CreateFrame("Frame",nil,window,"BackdropTemplate")
+                menu:SetFrameStrata("DIALOG")
+                menu:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"})
+                menu:SetBackdropColor(0.08,0.08,0.08,1)
+                menu.rows={}
+                window.menu=menu
+            end
+            menu:ClearAllPoints()
+            menu:SetPoint("TOPLEFT",button,"BOTTOMLEFT")
+            menu:SetSize(width,#options*24+4)
+            for i,opt in ipairs(options) do
+                local choice=menu.rows[i]
+                if not choice then
+                    choice=W.CreateButton(menu,"",width-4,22)
+                    menu.rows[i]=choice
+                end
+                choice:ClearAllPoints()
+                choice:SetPoint("TOPLEFT",2,-2-(i-1)*24)
+                choice:SetWidth(width-4)
+                choice:SetText(opt[2])
+                choice:SetScript("OnClick",function()
+                    set(opt[1]); button:SetText(get().." v"); menu:Hide(); refresh()
+                end)
+                choice:Show()
+            end
+            for i=#options+1,#menu.rows do menu.rows[i]:Hide() end
+            menu:Show()
+        end)
+        button:SetPoint("TOPLEFT",x,-top)
+        return button
+    end
+    local sorts={value="Value/kill",coin="Coins/kill",kills="Kills",name="Name"}
+    window.sortButton=dropdown(258,110,{{"value","Value/kill"},{"coin","Coins/kill"},{"kills","Kills"},{"name","Name"}},function() return sorts[sort] end,function(v) sort=v end)
+    dropdown(374,125,{{"characterLifetime","Character"},{"accountLifetime","All Characters"}},function() return scope=="characterLifetime" and "Character" or "All Characters" end,function(v) scope=v end)
+    local options={}
+    for _,key in ipairs({"all","normal","elite","rare","rareelite","worldboss","trivial","minus","unknown"}) do options[#options+1]={key,classes[key]} end
+    dropdown(505,115,options,function() return classes[classification] end,function(v) classification=v end)
+    label(window,"Min kills",632,-(top+5),60)
+    local minBox=CreateFrame("EditBox",nil,window,"InputBoxTemplate")
+    minBox:SetSize(65,22)
+    minBox:SetPoint("TOPLEFT",696,-top)
+    minBox:SetAutoFocus(false)
+    minBox:SetNumeric(true)
+    minBox:SetText(tostring(minimum))
+    minBox:SetScript("OnTextChanged",function(self) minimum=tonumber(self:GetText()) or 1; refresh() end)
+    minBox:SetScript("OnEnterPressed",function(self) self:ClearFocus() end)
+    minBox:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
     local reload=W.CreateButton(window,"Refresh",76,22,refresh)
-    reload:SetPoint("LEFT",minButton,"RIGHT",6,0)
+    reload:SetPoint("TOPLEFT",780,-top)
     label(window,"Search NPC or item",16,-(top+25),230)
-    window.heading=label(window,"",280,-(top+30),490)
-    window.summary=label(window,"",280,-(top+48),490)
-    window.left,window.leftScroll=panel(window,8,264,top+45)
-    window.right,window.rightScroll=panel(window,276,506,top+70)
-    label(window,"* Missing prices; rankings use observed loot and current prices.",12,-480,760)
+    local function header(x,width,key,title)
+        local h=W.CreateButton(window,title,width,20,function()
+            sort=key; window.sortButton:SetText(sorts[sort].." v"); refresh()
+        end)
+        h:SetPoint("TOPLEFT",x,-(top+47))
+    end
+    header(12,180,"name","Monster")
+    header(194,65,"kills","Kills")
+    header(261,100,"value","Value/kill")
+    window.heading=label(window,"",382,-(top+35),520)
+    window.summary=label(window,"",382,-(top+53),520)
+    window.preview=W.CreatePortrait(window,150)
+    window.preview:SetPoint("TOPLEFT",382,-(top+73))
+    window.preview:EnableMouseWheel(true)
+    window.preview:SetScript("OnMouseWheel",function(self,delta)
+        self.zoom=math.max(0,math.min(1,(self.zoom or 0)+delta*0.1))
+        if self.model and self.model.SetPortraitZoom then pcall(self.model.SetPortraitZoom,self.model,self.zoom) end
+    end)
+    local angle=0
+    local rotate=W.CreateButton(window,"Rotate",80,22,function()
+        angle=angle+math.pi/4
+        if window.preview.model and window.preview.model.SetFacing then pcall(window.preview.model.SetFacing,window.preview.model,angle) end
+    end)
+    rotate:SetPoint("TOPLEFT",544,-(top+78))
+    window.left,window.leftScroll=panel(window,8,376,top+70)
+    window.right,window.rightScroll=panel(window,380,532,top+232)
+    label(window,"* Missing prices; rankings use observed loot and current prices.",12,-600,880)
     window:SetScript("OnShow",refresh)
 end
 function UI.OpenBestiary()
