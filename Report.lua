@@ -352,6 +352,19 @@ function Report.Build(scope, archived, grouped, search)
 end
 
 -- Independent bestiary view: never applies category grouping or session filters.
+-- Gross claimed loot per kill, independent of inventory consumption and display filters.
+function Report.MonsterAverage(rec, prices)
+    if not rec or (rec.kills or 0) <= 0 then return nil end
+    local value, incomplete = rec.coin or 0, false
+    for key, item in pairs(rec.items or {}) do
+        local price
+        if prices then price = prices[key] else price = Pricing.GetBestPrice(key,item.link) end
+        if not price then incomplete = true end
+        value = value + (price or 0) * (item.count or 0)
+    end
+    return value / rec.kills, "kill", rec.kills, incomplete
+end
+
 function Report.Bestiary(scope, search, sort, minimum, classification, zoneKey)
     local out, state = {}, {metadata={}, anyUnpriced=false}
     local query = (search or ""):lower()
@@ -367,15 +380,13 @@ function Report.Bestiary(scope, search, sort, minimum, classification, zoneKey)
         if id > 0 and (not locations or locations[id]) and kills >= math.max(1, minimum or 1) and (not classification or classification == "all" or classification == class) then
             local name = sourceName(id, rec)
             local match = name:lower():find(query, 1, true)
-            local entries, value = {}, rec.coin or 0
-            local incomplete = false
+            local entries, prices = {}, {}
             for key, item in pairs(rec.items or {}) do
                 if (item.name or key):lower():find(query, 1, true) then match = true end
                 local e = itemEntry(key, item, false, state)
                 -- Gross observed drops, not remaining inventory after consumption.
                 e.value = (e.unitPrice or 0) * e.count
-                if not e.unitPrice then incomplete = true end
-                value = value + e.value
+                prices[key] = e.unitPrice
                 e.rate = (rec.dropSamples or 0) > 0 and ((rec.dropHits or EMPTY)[key] or 0) / rec.dropSamples or nil
                 local hits = (rec.quantityHits or EMPTY)[key] or 0
                 e.average = hits > 0 and ((rec.dropQuantity or EMPTY)[key] or 0) / hits or nil
@@ -392,7 +403,8 @@ function Report.Bestiary(scope, search, sort, minimum, classification, zoneKey)
             end
             if match then
                 sortEntries(entries)
-                out[#out+1]={id=id,name=name,classification=class,kills=kills,coin=(rec.coin or 0)/kills,value=value/kills,entries=entries,incomplete=incomplete}
+                local value, _, _, incomplete = Report.MonsterAverage(rec, prices)
+                out[#out+1]={id=id,name=name,classification=class,kills=kills,coin=(rec.coin or 0)/kills,value=value,entries=entries,incomplete=incomplete}
             end
         end
     end
