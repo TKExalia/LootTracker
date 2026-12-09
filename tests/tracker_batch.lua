@@ -131,3 +131,38 @@ T.OnLootReady()
 assert(actions==1)
 T.OnLootClosed()
 print("player corpse attribution regression passed")
+
+-- Replay the physical receipts after the four slot-clear events.
+-- This verifies the actual ledger writes, not just pending queue contents.
+local recordedItems, recordedCoins={},{}
+LL.Ledger.RecordItem=function(source,key,name,link,qty)
+    recordedItems[#recordedItems+1]={source=source,key=key,qty=qty}
+    return {{container={},entry={count=qty}}}
+end
+LL.Ledger.RecordCoin=function(source,copper)
+    recordedCoins[#recordedCoins+1]={source=source,copper=copper}
+end
+LL.Items.ParseLink=function(link)
+    local id=tonumber(type(link)=="string" and link:match("item:(%d+)"))
+    if id then return id,0,"Test Item",link end
+end
+LL.Items.Key=function(id,suffix) return tostring(id)..":"..tostring(suffix) end
+LOOT_ITEM_SELF_MULTIPLE="You receive loot: %s x%d."
+YOU_LOOT_MONEY="You loot %s"
+SILVER_AMOUNT="%d Silver"
+COPPER_AMOUNT="%d Copper"
+T.CompilePatterns()
+for i,qty in ipairs({40,14,8}) do
+    local id=22000+i
+    T.OnChatLoot("You receive loot: |Hitem:"..id.."|h[Test Item]|h x"..qty..".")
+end
+T.OnChatMoney("You loot 1 Silver 99 Copper")
+assert(#recordedItems==3)
+for i,entry in ipairs(recordedItems) do
+    assert(entry.source==-5 and entry.qty==counts[i+1])
+    assert(entry.key==tostring(22000+i)..":0")
+end
+assert(#recordedCoins==1 and recordedCoins[1].source==-5 and recordedCoins[1].copper==199)
+assert(#state.pendingItems==0 and #state.pendingCoin==0)
+assert(actions==1)
+print("player corpse receipt attribution regression passed")
