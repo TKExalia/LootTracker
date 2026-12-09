@@ -869,6 +869,7 @@ local function createWindow()
         return b
     end
     window.collapseButton = tool("Interface\\Buttons\\UI-Panel-CollapseButton-Up", "Collapse to a compact strip", function() UI.SetCompact(true) end)
+    window.bestiaryButton = tool("Interface\\Icons\\INV_Misc_Book_09", "Bestiary", function() UI.OpenBestiary() end)
     window.settingsButton = tool("Interface\\Icons\\INV_Misc_Gear_01", "Settings", function() UI.OpenSettings() end)
     window.historyButton = tool("Interface\\Icons\\INV_Misc_Note_01", "Session history", function() UI.OpenHistory() end)
     window.debugButton = tool("Interface\\Icons\\INV_Misc_Book_09", "Debug Log", function() LL.Tracker.ShowDebug() end)
@@ -888,7 +889,7 @@ local function createWindow()
         end
         UI.Refresh()
     end)
-    for _, b in ipairs({ window.sectionsButton, window.collapseButton, window.settingsButton, window.historyButton, window.debugButton, window.sortButton }) do
+    for _, b in ipairs({ window.sectionsButton, window.collapseButton, window.bestiaryButton, window.settingsButton, window.historyButton, window.debugButton, window.sortButton }) do
         b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     end
     window.collapseButton.icon:SetTexCoord(0, 1, 0, 1)
