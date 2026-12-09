@@ -384,3 +384,10 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 - Player corpse regression added in tests/tracker_batch.lua (04c583fdafc404923658fbd2e3fe65ef15454f2f): four AV loot slots, 199 copper, stacks 40/14/8, single action, reopen dedup, no NPC kill. CI result not yet checked; next task verify CI and fix failures, extend receipt-level coverage if needed.
 - User cannot test AV now; defer until natural gameplay. Continue autonomously on non-gameplay work. Group roll live verification, zone selector truncation and settings visual verification remain pending.
 - Self-contained NPC/object database remains desired; optional ForeverDB install conflict unresolved. Do not bundle third-party data without confirming redistribution rights. Review exact source and tests before further changes.
+
+
+## Checkpoint — v0.4.147 (2026-12-09)
+- Verified GitHub Actions run 48199998982 for the v0.4.146 automated AV player-corpse test: completed successfully. Checkpoint run 48200085284 also passed. This is automated verification only, not client gameplay verification.
+- Expanded tests/tracker_batch.lua to exercise physical item chat receipts (40, 14 and 8) and the money receipt (1 silver 99 copper = 199 copper), verifying recorded source -5, queue consumption, one action, and no NPC kill. The original slot/reopen regression remains intact. Commit e236fdf13; corresponding CI run 48200214341. Check CI result before claiming the expanded regression passed.
+- AV Remove Insignia gameplay validation remains deferred at user's request. Mixed-source Corpse slots remain unverified. Keep verified automated and gameplay statuses distinct.
+- Next: if expanded CI fails, repair it; otherwise continue correctness review of receipt ambiguity and player corpse boundaries, avoiding unrelated verified features. Group roll ordering still awaits natural client evidence. Visual checks (zone selector truncation, settings) await convenient in-game opportunity; optional ForeverDB install conflict and database redistribution rights remain unresolved. Do not require unavailable AV testing.
