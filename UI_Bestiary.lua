@@ -3,7 +3,7 @@ local W, UI = LL.Widgets, LL.UI
 local window, selected, data
 local scope, sort, minimum, classification = "characterLifetime", "value", 1, "all"
 local classes = {all="All types",normal="Normal",elite="Elite",rare="Rare",rareelite="Rare Elite",worldboss="Boss",trivial="Trivial",minus="Minor",unknown="Unknown"}
-local function money(n) return n and LL.FormatMoneyShort(n) or "-" end
+local function money(n) return n and LL.FormatMoney(math.floor(n + 0.5)) or "-" end
 local function label(parent, text, x, y, width)
     local l = W.CreateLabel(parent, "GameFontHighlightSmall", text, "LEFT")
     l:SetPoint("TOPLEFT", x, y)
@@ -65,7 +65,7 @@ local function details(m)
             b.icon:SetSize(28,28)
             b.icon:SetPoint("LEFT",4,0)
             b.name = label(b,"",38,-3,240)
-            b.stats = label(b,"",38,-22,430)
+            b.stats = label(b,"",38,-22,460)
             b.value = label(b,"",280,-3,150)
         end
         b.bg:SetShown(i%2==0)
@@ -91,9 +91,9 @@ local function refresh()
     for i,m in ipairs(data) do
         local b = row(window.left,window.mobs,i,26)
         if not b.name then
-            b.name = label(b,"",4,-6,180)
-            b.kills = label(b,"",186,-6,55)
-            b.stats = label(b,"",245,-6,95)
+            b.name = label(b,"",4,-6,150)
+            b.kills = label(b,"",156,-6,50)
+            b.stats = label(b,"",210,-6,130)
             b.kills:SetJustifyH("RIGHT")
             b.stats:SetJustifyH("RIGHT")
         end
@@ -186,9 +186,9 @@ local function create()
         end)
         h:SetPoint("TOPLEFT",x,-(top+47))
     end
-    header(12,180,"name","Monster")
-    header(194,65,"kills","Kills")
-    header(261,100,"value","Value/kill")
+    header(12,150,"name","Monster")
+    header(164,50,"kills","Kills")
+    header(216,130,"value","Value/kill")
     window.heading=label(window,"",382,-(top+35),520)
     window.summary=label(window,"",382,-(top+53),520)
     window.preview=W.CreatePortrait(window,150)
