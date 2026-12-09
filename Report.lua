@@ -103,7 +103,7 @@ end
 Report.GroupOptions = {
     {"corpse", "Corpses"}, {"skin", "Skinning"},
     {"quest", "Quests"}, {"object", "Objects"},
-    {"container", "Containers"}, {"scroll", "Comprehend Scroll"}, {"roll", "Group Loot"},
+    {"container", "Containers"}, {"scroll", "Comprehend Scroll"}, {"roll", "Group Loot"}, {"disenchant", "Disenchanting"},
 }
 Report.CategoryOptions = {
     {"corpse", "Corpses"}, {"playercorpse", "Player Corpses"}, {"roll", "Group Loot"}, {"skin", "Skinning"},
@@ -113,7 +113,7 @@ Report.CategoryOptions = {
 local function category(id, rec)
     if not id then return "other" end
     if id == -1 then return "fishing" end
-    if id == -2 then return "disenchant" end
+    if id == -2 or (id < 0 and (-id) % 1 == 0.125) then return "disenchant" end
     if id == -5 then return "playercorpse" end
     if id > 0 then return "corpse" end
     if id <= -1000000000 then return "roll" end
@@ -178,7 +178,7 @@ function Report.SourceAverage(section, snapshot)
     if section.isOther or group == "roll" or (id and id <= -1000000000) then return nil end
     local cat = group or (id and category(id, snapshot.mobs[id]))
     local label = ({corpse="kill", playercorpse="corpse", skin="skin", quest="quest", object="object", container="opening", scroll="comprehension"})[cat]
-    if id == -1 then label = "catch" elseif id == -2 then label = "disenchant" end
+    if id == -1 then label = "catch" elseif cat == "disenchant" then label = "disenchant" end
     if not label then return nil end
     local count, value, incomplete = 0, 0, false
     local records = group and snapshot.mobs or (id and {[id]=snapshot.mobs[id]} or {})
