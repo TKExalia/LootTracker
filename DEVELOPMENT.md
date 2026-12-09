@@ -433,3 +433,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.158
 - Replaced Bestiary cycling controls with explicit selection menus and numeric minimum kills. Aligned rankings and clickable headings; added large creature model using existing portrait widget with zoom and rotation. Classification learned from guarded UnitClassification on live unit tokens; historical unknowns remain unknown until observed. Client visual/model/classification verification and CI pending.
+
+## Checkpoint v0.4.159
+- Bestiary model rotates by holding either mouse button and dragging horizontally. Stop on release or hide; reset facing on creature change. Wheel zoom unchanged. Client verification pending.
