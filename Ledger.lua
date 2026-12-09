@@ -232,6 +232,42 @@ local function scopes()
     return LL.DB, LL.CharDB.session, zone() or empty(), bucket, characterLifetime()
 end
 
+-- Permanent zone aggregates, independent of editable run history.
+local function zoneLifetime(db, z)
+    if not z or not z.key then return nil end
+    db.zoneLifetime = db.zoneLifetime or {}
+    local record = db.zoneLifetime[z.key]
+    if not record then
+        record = empty()
+        record.label = z.label
+        record.permanentZone = true
+        db.zoneLifetime[z.key] = record
+    end
+    return record
+end
+
+local function creatureScopes(npcID)
+    local out = { scopes() }
+    if type(npcID) == "number" and npcID > 0 then
+        local z = out[3]
+        local account = zoneLifetime(LL.DB,z)
+        local character = zoneLifetime(LL.CharDB,z)
+        if account then out[#out+1] = account end
+        if character then out[#out+1] = character end
+    end
+    return out
+end
+
+function Ledger.BestiaryZones(scope)
+    local db = scope == "characterLifetime" and LL.CharDB or LL.DB
+    return db.zoneLifetime or {}
+end
+
+function Ledger.CurrentZoneKey()
+    local z = zone()
+    return z and z.key
+end
+
 local function allScopes(includeLifetime)
     local out = { LL.DB, LL.CharDB.session, zone() or empty() }
     for _, bucket in ipairs(recent()) do out[#out + 1] = bucket end
@@ -390,7 +426,7 @@ local function recordObservedItems(rec, observedItems)
 end
 
 function Ledger.RecordKill(npcID, name, observedItems, observedCoin)
-    for _, container in ipairs({ scopes() }) do
+    for _, container in ipairs(creatureScopes(npcID)) do
         local rec = mobIn(container, npcID, name)
         rec.kills = rec.kills + 1
         if observedCoin ~= nil then
@@ -445,12 +481,12 @@ end
 function Ledger.RecordItem(npcID, itemKey, name, link, qty, guid)
     if Ledger.IsFiltered(itemKey) then return false end
     local receipt = {}
-    for _, container in ipairs({ scopes() }) do
+    for _, container in ipairs(creatureScopes(npcID)) do
         local rec = npcID and mobIn(container, npcID, nil) or container.unattributed
         addItem(rec.items, itemKey, name, link, qty)
         local entry = rec.items[itemKey]
         receipt[#receipt + 1] = { container = container, entry = entry }
-        if guid and qty == 1 then
+        if guid and qty == 1 and not container.permanentZone then
             entry.guids = entry.guids or {}
             entry.guids[guid] = true
         end
@@ -465,6 +501,9 @@ function Ledger.MoveReceipt(receipt, fromID, toID, itemKey, qty, unclaimed, guid
     if type(receipt) ~= "table" or not toID or fromID == toID then return false end
     qty = tonumber(qty) or 1
     local valid = { [LL.DB] = true, [LL.CharDB.session] = true, [characterLifetime()] = true }
+    for _, db in ipairs({LL.DB, LL.CharDB}) do
+        for _, record in pairs(db.zoneLifetime or {}) do valid[record] = true end
+    end
     local currentZone = zone()
     if currentZone then valid[currentZone] = true end
     for _, bucket in ipairs(recent()) do valid[bucket] = true end
@@ -568,7 +607,7 @@ end
 function Ledger.RecordCoin(npcID, copper)
     copper = math.floor(tonumber(copper) or 0)
     if copper <= 0 then return false end
-    for _, container in ipairs({ scopes() }) do
+    for _, container in ipairs(creatureScopes(npcID)) do
         if npcID then
             local rec = mobIn(container, npcID, nil)
             rec.coin = rec.coin + copper
@@ -632,6 +671,9 @@ end
 
 function Ledger.ResetMob(npcID)
     invalidateHour()
+    for _, db in ipairs({LL.DB, LL.CharDB}) do
+        for _, record in pairs(db.zoneLifetime or {}) do record.mobs[npcID] = nil end
+    end
     for _, container in ipairs(allScopes(true)) do
         container.mobs[npcID] = nil
     end
@@ -667,8 +709,10 @@ function Ledger.ResetScope(scope, characterOnly)
     elseif scope == "alltime" then
         if characterOnly then
             LL.CharDB.lifetime = empty()
+            LL.CharDB.zoneLifetime = {}
         else
             LL.DB.mobs = {}
+            LL.DB.zoneLifetime = {}
             LL.DB.unattributed = empty().unattributed
         end
     else
@@ -679,6 +723,8 @@ end
 
 function Ledger.ResetAll()
     invalidateHour()
+    LL.DB.zoneLifetime = {}
+    LL.CharDB.zoneLifetime = {}
     LL.CharDB.lifetime = empty()
     LL.CharDB.recentLoot = {}
     LL.CharDB.recentStart = LL.Now()
