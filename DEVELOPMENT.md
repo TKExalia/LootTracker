@@ -376,3 +376,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.145
 - Report resolves historical unknown NPC/object names via cached names or optional QuestieDB/ForeverDB exact IDs. No loot quantities changed. Live and automated verification pending; QuestieDB NPC API casing requires verification. pfQuest README identifies VMaNGOS upstream data, so MIT code licence alone is insufficient to establish redistribution rights for extracted data. No database bundled yet.
+
+## Checkpoint v0.4.146
+- AV incident 13:34:24 Remove Insignia 22027, Corpse GUID, 199 copper and three item stacks. Exact single-source Corpse GUID now maps to reserved -5, action dedup uses recentCorpses; no NPC kill sample. Report category and average added. Mixed-source slots not addressed. CI and live test pending; verify money and items, count once, category settings. Zone selector simplification included, visual test pending. Database installation conflict unresolved.
