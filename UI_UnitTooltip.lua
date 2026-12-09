@@ -1,4 +1,4 @@
--- World unit tooltips: use the same valuation as the report header.
+-- World unit tooltips: use the same gross kill valuation as the Bestiary.
 local _, LL = ...
 local function knowsSkinning()
     if not GetProfessions or not GetProfessionInfo then return false end
@@ -27,7 +27,7 @@ local function append(tooltip, data)
     if not id then return end
     local scope = LL.DB.settings.mobTooltipCharacterOnly and "characterLifetime" or "accountLifetime"
     local snapshot = LL.Ledger.Snapshot(scope)
-    local kill, _, n, partial = LL.Report.SourceAverage({npcID=id}, snapshot)
+    local kill, _, n, partial = LL.Report.MonsterAverage(snapshot.mobs[id])
     local skin, sn, sp
     if knowsSkinning() then
         skin, _, sn, sp = LL.Report.SourceAverage({npcID=-id-0.25}, snapshot)
