@@ -1,3 +1,6 @@
+## v0.4.165
+- Debounce Bestiary creature preview selection, invalidate stale requests and clear the previous model before loading the latest creature.
+
 ## v0.4.164
 - Bestiary zone filter uses lifetime NPC statistics and account-wide known locations, recovered from retained zone history and permanent records without duplicating loot.
 
