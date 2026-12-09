@@ -379,3 +379,8 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.146
 - AV incident 13:34:24 Remove Insignia 22027, Corpse GUID, 199 copper and three item stacks. Exact single-source Corpse GUID now maps to reserved -5, action dedup uses recentCorpses; no NPC kill sample. Report category and average added. Mixed-source slots not addressed. CI and live test pending; verify money and items, count once, category settings. Zone selector simplification included, visual test pending. Database installation conflict unresolved.
+
+## Context handoff — v0.4.146
+- Player corpse regression added in tests/tracker_batch.lua (04c583fdafc404923658fbd2e3fe65ef15454f2f): four AV loot slots, 199 copper, stacks 40/14/8, single action, reopen dedup, no NPC kill. CI result not yet checked; next task verify CI and fix failures, extend receipt-level coverage if needed.
+- User cannot test AV now; defer until natural gameplay. Continue autonomously on non-gameplay work. Group roll live verification, zone selector truncation and settings visual verification remain pending.
+- Self-contained NPC/object database remains desired; optional ForeverDB install conflict unresolved. Do not bundle third-party data without confirming redistribution rights. Review exact source and tests before further changes.
