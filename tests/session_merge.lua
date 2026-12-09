@@ -49,3 +49,31 @@ assert(#S.History()==1 and LL.DB.mobs[123].items.x.count==all)
 LL.DB.settings.sessionHistoryLimit=0
 S.Restart("Unlimited")
 assert(#S.History()==2 and LL.DB.mobs[123].items.x.count==all)
+
+-- Simulate a fresh addon load for each login/reload scenario.
+local function loadSession()
+ assert(loadfile("Session.lua"))("LootTracker", LL)
+ return LL.Session
+end
+local yes,no
+LL.Widgets={Confirm=function(id, text, accept, cancel) yes,no=accept,cancel end}
+S=loadSession(); S.Start(); LL.CharDB.history={}
+L.RecordItem(123,"login","Item",nil,2)
+local prior=S.Get(); prior.customName="Farm"; prior.activeSeconds=30
+S.OnEnteringWorld(false,true)
+assert(S.Get()==prior and not yes)
+S=loadSession(); S.OnEnteringWorld(true,false)
+assert(S.Get()~=prior and #S.History()==1 and yes)
+L.RecordItem(123,"login","Item",nil,1)
+yes()
+assert(#S.History()==0 and S.Get().mobs[123].items.login.count==3)
+assert(S.Get().customName=="Farm" and S.Get().activeSeconds==30)
+S=loadSession(); S.OnEnteringWorld(true,false); no()
+assert(#S.History()==1 and not next(S.Get().mobs))
+S=loadSession(); S.OnEnteringWorld(true,false)
+assert(#S.History()==1)
+LL.DB.settings.newSessionOnLogin=false
+L.RecordItem(123,"login","Item",nil,1)
+prior=S.Get(); S=loadSession(); S.OnEnteringWorld(true,false)
+assert(S.Get()==prior)
+print("login session rotation regressions passed")
