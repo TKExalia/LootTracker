@@ -171,6 +171,8 @@ print("player corpse receipt attribution regression passed")
 -- Disenchant source identity is derived from the exact loot-source item GUID.
 local deGuid="Item-test-disenchant"
 local deID=-12345-0.125
+state.usedItem=nil
+state.rollReceipts={}
 state.usedItems={[deGuid]={id=12345,name="Test Gloves",guid=deGuid,t=now,disenchant=true}}
 state.pendingItems={}
 state.pendingCoin={}
