@@ -1,3 +1,6 @@
+## v0.4.157
+- Add Bestiary window with lifetime NPC rankings, reverse item search, character scope, minimum kills and clickable observed loot details.
+
 ## v0.4.156
 - Restore full opacity when hovering over tabs outside the window bounds.
 
