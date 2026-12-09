@@ -1,3 +1,6 @@
+## v0.4.151
+- Start a fresh session on initial login by default, with a prompt to continue the previous session. Preserve reloads, avoid empty archives, and add a General tracking setting.
+
 ## v0.4.150
 - Fix combined Disenchanting portrait falling back to a coin icon.
 
