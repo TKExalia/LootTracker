@@ -685,7 +685,7 @@ end
 -- ---------------------------------------------------------------------
 
 -- Confirmation popup with a stable id.
-function Widgets.Confirm(id, text, onAccept)
+function Widgets.Confirm(id, text, onAccept, onCancel)
     local which = "FOREVERLEDGER_" .. id
     if not StaticPopupDialogs[which] then
         StaticPopupDialogs[which] = {
@@ -699,9 +699,12 @@ function Widgets.Confirm(id, text, onAccept)
             OnAccept = function(self, data)
                 if data and data.onAccept then data.onAccept() end
             end,
+            OnCancel = function(self, data)
+                if data and data.onCancel then data.onCancel() end
+            end,
         }
     end
-    StaticPopup_Show(which, text, nil, { onAccept = onAccept })
+    StaticPopup_Show(which, text, nil, { onAccept = onAccept, onCancel = onCancel })
 end
 
 -- Right-click menu; falls back to running the first action if the
