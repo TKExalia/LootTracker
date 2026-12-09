@@ -91,3 +91,14 @@ ledger.Filter("filter-test", "Test")
 eq(ledger.Totals("hour").itemCount, before-5, "filtered item count")
 ledger.Unfilter("filter-test")
 eq(ledger.Totals("hour").itemCount, before, "unfiltered item count restored")
+
+-- Consuming a GUID must affect only the matching source across all live scopes.
+for i,source in ipairs({123,-1001,-1000000000,-12345.125}) do
+ local key="consume-test:"..i
+ local a=ledger.RecordItem(source,key,key,nil,1,"consume-"..i)
+ local b=ledger.RecordItem(456,key,key,nil,1,"keep-"..i)
+ assert(ledger.Consume("consume-"..i))
+ assert(not ledger.Consume("consume-"..i))
+ for _,ref in ipairs(a) do eq(ref.entry.consumed,1,"source consumed") end
+ for _,ref in ipairs(b) do eq(ref.entry.consumed,0,"other source retained") end
+end
