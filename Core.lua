@@ -117,6 +117,7 @@ LL.DEFAULTS = {
     filters = {},
     settings = {
         viewMode = "session",
+        newSessionOnLogin = true,
         sortMode = "recent",
         compact = false,
         showUnclaimed = true,
