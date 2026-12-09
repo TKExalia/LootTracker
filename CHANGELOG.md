@@ -1,3 +1,6 @@
+## v0.4.164
+- Bestiary zone filter uses lifetime NPC statistics and account-wide known locations, recovered from retained zone history and permanent records without duplicating loot.
+
 ## v0.4.163
 - Permanent per-zone creature statistics for character and account; Bestiary zone selector with current zone and recorded locations. Zone statistics start with this version.
 
