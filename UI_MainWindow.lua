@@ -790,8 +790,31 @@ local function setViewMode(mode)
     UI.Refresh()
 end
 
+local function attachHoverFade(frame)
+    frame:HookScript("OnUpdate", function(self, elapsed)
+        local cfg = settings()
+        if not cfg.fadeWhenInactive then
+            if self:GetAlpha() ~= 1 then self:SetAlpha(1) end
+            return
+        end
+        local opacity = math.max(0.1, math.min(1, tonumber(cfg.inactiveOpacity) or 0.5))
+        local hovered = self:IsMouseOver() or self.ltMoving or self.ltSizing
+        local target = hovered and 1 or opacity
+        local alpha = self:GetAlpha()
+        local step = math.min(1, elapsed * 8)
+        local nextAlpha = alpha + (target - alpha) * step
+        if math.abs(target - nextAlpha) < 0.005 then nextAlpha = target end
+        if nextAlpha ~= alpha then self:SetAlpha(nextAlpha) end
+    end)
+    frame:HookScript("OnHide", function(self)
+        self.ltMoving, self.ltSizing = nil, nil
+        self:SetAlpha(1)
+    end)
+end
+
 local function createWindow()
     window = W.CreateWindow("ForeverLedgerFrame", "LootTracker v" .. tostring(LL.VERSION), DEFAULT_WIDTH, DEFAULT_HEIGHT)
+    attachHoverFade(window)
     W.SetPortrait(window, W.LOGO)
     -- Escape closes the full window; the compact strip is not registered
     -- and stays put.
@@ -1079,8 +1102,10 @@ local function createStrip()
     strip:SetClampedToScreen(true)
     strip:EnableMouse(true)
     strip:RegisterForDrag("LeftButton")
-    strip:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    attachHoverFade(strip)
+    strip:SetScript("OnDragStart", function(self) self.ltMoving = true; self:StartMoving() end)
     strip:SetScript("OnDragStop", function(self)
+        self.ltMoving = nil
         self:StopMovingOrSizing()
         savePosition(self, "strip")
     end)
