@@ -48,10 +48,11 @@ local function trim(child, rows, count, height)
 end
 local function details(m)
     selected = m and m.id
+    if window.preview.npcID ~= selected then window.preview.zoom=0 end
     window.preview:SetCreatureID(selected)
     if window.preview.model and selected then
         local model = window.preview.model
-        if model.SetPortraitZoom then pcall(model.SetPortraitZoom,model,0) end
+        if model.SetPortraitZoom then pcall(model.SetPortraitZoom,model,window.preview.zoom or 0) end
     end
     window.heading:SetText(m and (m.name.."  |  "..(classes[m.classification] or "Unknown").."  |  "..m.kills.." kills") or "No matching monsters")
     window.summary:SetText(m and ("Coins/kill: "..money(m.coin).."   Value/kill: "..money(m.value)..(m.incomplete and " *" or "")) or "")
@@ -97,7 +98,7 @@ local function refresh()
         end
         b.name:SetText(m.name)
         b.kills:SetText(m.kills)
-        b.stats:SetText((sort=="coin" and money(m.coin) or money(m.value))..(m.incomplete and sort~="coin" and " *" or ""))
+        b.stats:SetText(money(m.value)..(m.incomplete and " *" or ""))
         if m.id==selected then chosen=m end
         b:SetScript("OnClick",function()
             details(m)
@@ -206,6 +207,7 @@ local function create()
     window.right,window.rightScroll=panel(window,380,532,top+232)
     label(window,"* Missing prices; rankings use observed loot and current prices.",12,-600,880)
     window:SetScript("OnShow",refresh)
+    window:HookScript("OnHide",function() if window.menu then window.menu:Hide() end end)
 end
 function UI.OpenBestiary()
     if not window then create(); window:Show(); refresh()
