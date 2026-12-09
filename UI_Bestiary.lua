@@ -4,6 +4,19 @@ local window, selected, data
 local scope, sort, minimum, classification = "characterLifetime", "value", 1, "all"
 local zoneFilter = "all"
 local classes = {all="All types",normal="Normal",elite="Elite",rare="Rare",rareelite="Rare Elite",worldboss="Boss",trivial="Trivial",minus="Minor",unknown="Unknown"}
+local function saveFilters()
+    LL.DB.bestiaryFilters = {scope=scope, sort=sort, minimum=minimum,
+        classification=classification, zone=zoneFilter}
+end
+local function loadFilters()
+    local f = LL.DB.bestiaryFilters
+    if type(f) ~= "table" then return end
+    if f.scope == "characterLifetime" or f.scope == "accountLifetime" then scope=f.scope end
+    if f.sort == "value" or f.sort == "kills" or f.sort == "name" then sort=f.sort end
+    minimum=math.max(1,math.floor(tonumber(f.minimum) or 1))
+    if classes[f.classification] then classification=f.classification end
+    if type(f.zone) == "string" and f.zone ~= "" then zoneFilter=f.zone end
+end
 local function money(n) return n and LL.FormatMoney(math.floor(n + 0.5)) or "-" end
 local function label(parent, text, x, y, width)
     local l = W.CreateLabel(parent, "GameFontHighlightSmall", text, "LEFT")
@@ -131,6 +144,7 @@ local function refresh()
     details(chosen)
 end
 local function create()
+    loadFilters()
     window=W.CreateWindow("ForeverLedgerBestiaryFrame","Bestiary",920,620)
     W.SetPortrait(window,"Interface\\Icons\\INV_Misc_Book_09")
     tinsert(UISpecialFrames,"ForeverLedgerBestiaryFrame")
@@ -177,7 +191,7 @@ local function create()
                 choice:SetWidth(width-4)
                 choice:SetText(opt[2])
                 choice:SetScript("OnClick",function()
-                    set(opt[1]); button:SetText(get().." v"); menu:Hide(); refresh()
+                    set(opt[1]); saveFilters(); button:SetText(get().." v"); menu:Hide(); refresh()
                 end)
                 choice:Show()
             end
@@ -200,7 +214,7 @@ local function create()
     minBox:SetAutoFocus(false)
     minBox:SetNumeric(true)
     minBox:SetText(tostring(minimum))
-    minBox:SetScript("OnTextChanged",function(self) minimum=tonumber(self:GetText()) or 1; refresh() end)
+    minBox:SetScript("OnTextChanged",function(self) minimum=math.max(1,tonumber(self:GetText()) or 1); saveFilters(); refresh() end)
     minBox:SetScript("OnEnterPressed",function(self) self:ClearFocus() end)
     minBox:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
     local reload=W.CreateButton(window,"Refresh",76,22,refresh)
@@ -225,7 +239,7 @@ local function create()
     window.zoneStatus=label(window,"",258,-(top+49),650)
     local function header(x,width,key,title)
         local h=W.CreateButton(window,title,width,20,function()
-            sort=key; window.sortButton:SetText(sorts[sort].." v"); refresh()
+            sort=key; saveFilters(); window.sortButton:SetText(sorts[sort].." v"); refresh()
         end)
         h:SetPoint("TOPLEFT",x,-(top+75))
     end
