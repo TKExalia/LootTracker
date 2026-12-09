@@ -612,6 +612,21 @@ end
 
 -- 3D headshot of a creature by npcID, with an icon fallback.
 local portraitSerial = 0
+local portraitModels = setmetatable({}, { __mode = "k" })
+
+function Widgets.UpdatePortraitOpacity(root, alpha)
+    for model, holder in pairs(portraitModels) do
+        local parent = holder
+        while parent and parent ~= root do parent = parent:GetParent() end
+        if parent == root then
+            if model.SetModelAlpha then
+                model:SetModelAlpha(alpha)
+            else
+                model:SetAlpha(alpha)
+            end
+        end
+    end
+end
 function Widgets.CreatePortrait(parent, size)
     local holder = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     holder:SetSize(size, size)
@@ -644,6 +659,9 @@ function Widgets.CreatePortrait(parent, size)
         if model.SetCamDistanceScale then model:SetCamDistanceScale(1) end
         model:EnableMouse(false)
         holder.model = model
+        portraitModels[model] = holder
+        local alpha = holder:GetEffectiveAlpha()
+        if model.SetModelAlpha then model:SetModelAlpha(alpha) else model:SetAlpha(alpha) end
         model:HookScript("OnShow", function() diagnostic("model show") end)
         model:HookScript("OnHide", function() diagnostic("model hide") end)
         model:Hide()
