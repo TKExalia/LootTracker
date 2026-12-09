@@ -101,3 +101,18 @@ assert(L.Consume("decline-gear")); no()
 local archived=S.History()[1].snapshot.mobs[123].items.decline
 assert((archived.consumed or 0)==0 and archived.guids["decline-gear"])
 assert(not S.pendingLoginConsumed)
+
+-- Coin samples exclude legacy kills and preserve zero-drop observations on merge.
+S.Start()
+L.RecordKill(456,"Coin mob",{})
+L.RecordKill(456,"Coin mob",{},0)
+L.RecordKill(456,"Coin mob",{},100)
+L.RecordCoin(456,50)
+local coinArchive=S.Restart("Coin samples")
+L.RecordKill(456,"Coin mob",{},300)
+assert(S.MergeActive({[coinArchive]=true}))
+local coins=S.Get().mobs[456]
+assert(coins.coinSamples==3 and coins.coinHits==2 and coins.coinObserved==400)
+assert(coins.coinMin==100 and coins.coinMax==300 and coins.coin==50)
+assert(LL.DB.mobs[456].coinSamples==3)
+print("coin distribution regression passed")
