@@ -125,6 +125,7 @@ for i=1,4 do
 end
 assert(#state.pendingItems==3 and #state.pendingCoin==1)
 assert(state.pendingCoin[1].npcID==-5 and state.pendingCoin[1].copper==199)
+-- The slot fixture uses one item ID for all three stacks.
 for i,p in ipairs(state.pendingItems) do assert(p.npcID==-5 and p.qty==counts[i+1]) end
 T.OnLootClosed()
 T.OnLootReady()
@@ -153,14 +154,13 @@ SILVER_AMOUNT="%d Silver"
 COPPER_AMOUNT="%d Copper"
 T.CompilePatterns()
 for i,qty in ipairs({40,14,8}) do
-    local id=22000+i
-    T.OnChatLoot("You receive loot: |Hitem:"..id.."|h[Test Item]|h x"..qty..".")
+    T.OnChatLoot("You receive loot: |Hitem:21228|h[Test Item]|h x"..qty..".")
 end
 T.OnChatMoney("You loot 1 Silver 99 Copper")
 assert(#recordedItems==3)
 for i,entry in ipairs(recordedItems) do
     assert(entry.source==-5 and entry.qty==counts[i+1])
-    assert(entry.key==tostring(22000+i)..":0")
+    assert(entry.key=="21228:0")
 end
 assert(#recordedCoins==1 and recordedCoins[1].source==-5 and recordedCoins[1].copper==199)
 assert(#state.pendingItems==0 and #state.pendingCoin==0)
