@@ -90,8 +90,8 @@ local function refresh()
     local key
     if zoneFilter == "current" then key = LL.Ledger.CurrentZoneKey() or ""
     elseif zoneFilter ~= "all" then key = zoneFilter end
-    local record = key and LL.Ledger.BestiaryZones(scope)[key]
-    window.zoneStatus:SetText(key and ((record and record.label or "Selected zone").." - recorded since zone tracking began") or "All zones - lifetime statistics")
+    local record = key and LL.Ledger.BestiaryLocations()[key]
+    window.zoneStatus:SetText(key and ((record and record.label or "Selected zone").." - lifetime monster statistics") or "All zones - lifetime statistics")
     data = LL.Report.Bestiary(scope,window.search:GetText(),sort,minimum,classification,key)
     local chosen
     for i,m in ipairs(data) do
@@ -196,7 +196,7 @@ local function create()
     label(window,"Search NPC or item",16,-(top+25),230)
     local function zoneOptions()
         local list={}
-        for key,record in pairs(LL.Ledger.BestiaryZones(scope)) do
+        for key,record in pairs(LL.Ledger.BestiaryLocations()) do
             list[#list+1]={key,record.label or key}
         end
         table.sort(list,function(a,b) if a[2]==b[2] then return a[1]<b[1] end return a[2]<b[2] end)
@@ -207,7 +207,7 @@ local function create()
     dropdown(16,230,zoneOptions,function()
         if zoneFilter=="all" then return "All Zones" end
         if zoneFilter=="current" then return "Current Zone" end
-        local record=LL.Ledger.BestiaryZones(scope)[zoneFilter]
+        local record=LL.Ledger.BestiaryLocations()[zoneFilter]
         return record and record.label or zoneFilter
     end,function(v) zoneFilter=v end,45)
     window.zoneStatus=label(window,"",258,-(top+49),650)
