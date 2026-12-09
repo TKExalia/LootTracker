@@ -181,7 +181,7 @@ function Session.CanMergeActive(record)
     return true
 end
 
-function Session.MergeActive(selected)
+function Session.MergeActive(selected, preserveGuids)
     local live = Session.Get()
     local ids, snapshots, seconds = {}, {}, 0
     for id in pairs(sources(live)) do ids[id] = true end
@@ -195,7 +195,7 @@ function Session.MergeActive(selected)
         end
     end
     if #snapshots == 0 then return nil, "Select at least one session." end
-    LL.Ledger.MergeSnapshots(snapshots, live)
+    LL.Ledger.MergeSnapshots(snapshots, live, preserveGuids)
     live.sourceIDs = ids
     live.activeSeconds = (live.activeSeconds or 0) + seconds
     LL.Fire("SESSION_CHANGED")
@@ -314,7 +314,7 @@ function Session.OnEnteringWorld(initialLogin, reloadingUI)
         LL.Fire("HISTORY_CHANGED")
     end
     local function accept()
-        if Session.Get() == live and Session.MergeActive({[entry]=true}) then
+        if Session.Get() == live and Session.MergeActive({[entry]=true}, true) then
             live.startTime = entry.startTime
             live.customName = entry.customName
             for i, record in ipairs(Session.History()) do
