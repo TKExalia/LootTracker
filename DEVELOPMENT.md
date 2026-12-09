@@ -451,3 +451,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.164
 - User clarified zone filter should select NPC IDs, not restrict their lifetime statistics. Account-wide npcZones membership union imports retained character zone history, live zone and permanent zone records; no loot migration. Report filters lifetime records by membership. Retain per-zone aggregates for future use. Added idempotence/history recovery regression. CI and client verification pending; unknown locations remain absent until observed.
+
+## Checkpoint v0.4.165
+- User reported stale Bestiary models when rapidly selecting NPCs. Preview-only 150ms debounce with serial guard, fallback during pending load, ClearModel before SetCreature. Stats update immediately. Client verification required; underlying asynchronous client model behavior not confirmed.
