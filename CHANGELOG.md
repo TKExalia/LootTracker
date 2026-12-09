@@ -1,3 +1,7 @@
+## v0.4.149
+- Fix delayed GUID matching for direct container and scroll receipts while retaining original-use and loot-window boundaries.
+- Add exact consumption and disenchant grouping regressions.
+
 ## v0.4.148
 - Attribute disenchant results to the exact known input item ID and name; add optional combined Disenchanting grouping. Preserve legacy generic records and consumed-item accounting.
 
