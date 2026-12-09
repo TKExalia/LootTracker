@@ -178,7 +178,7 @@ local function initHeader(frame, data)
                 texture = LL.Items.Icon(-id-1000) or "Interface\\Icons\\INV_Scroll_03"
             elseif id == -1 then
                 texture = "Interface\\Icons\\Trade_Fishing"
-            elseif id == -2 then
+            elseif id == -2 or (id and id < 0 and (-id) % 1 == 0.125) or sec.group == "disenchant" then
                 texture = "Interface\\Icons\\Spell_Holy_RemoveCurse"
                 if C_Spell and C_Spell.GetSpellTexture then
                     texture = LL.Plain(C_Spell.GetSpellTexture(13262)) or texture
