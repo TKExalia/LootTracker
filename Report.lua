@@ -352,12 +352,13 @@ function Report.Build(scope, archived, grouped, search)
 end
 
 -- Independent bestiary view: never applies category grouping or session filters.
-function Report.Bestiary(scope, search, sort, minimum)
+function Report.Bestiary(scope, search, sort, minimum, classification)
     local out, state = {}, {metadata={}, anyUnpriced=false}
     local query = (search or ""):lower()
     for id, rec in pairs(Ledger.Mobs(scope)) do
         local kills = rec.kills or 0
-        if id > 0 and kills >= math.max(1, minimum or 1) then
+        local class = (LL.DB.npcClassifications or EMPTY)[id] or "unknown"
+        if id > 0 and kills >= math.max(1, minimum or 1) and (not classification or classification == "all" or classification == class) then
             local name = sourceName(id, rec)
             local match = name:lower():find(query, 1, true)
             local entries, value = {}, rec.coin or 0
@@ -385,7 +386,7 @@ function Report.Bestiary(scope, search, sort, minimum)
             end
             if match then
                 sortEntries(entries)
-                out[#out+1]={id=id,name=name,kills=kills,coin=(rec.coin or 0)/kills,value=value/kills,entries=entries,incomplete=incomplete}
+                out[#out+1]={id=id,name=name,classification=class,kills=kills,coin=(rec.coin or 0)/kills,value=value/kills,entries=entries,incomplete=incomplete}
             end
         end
     end
