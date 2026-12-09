@@ -421,3 +421,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.154
 - User reported animated NPC portraits remain opaque during window fade. Apply explicit model alpha (frame alpha fallback), including newly created models. Client verification pending.
+
+## Checkpoint v0.4.155
+- Added independent coin distribution sampling on unambiguous single-corpse windows, including identifiable empty corpses. Historical income unchanged; legacy kills excluded from sample denominator. Grouped sources and ambiguous windows do not show per-NPC statistics. Added merge regression. CI and client verification pending.
