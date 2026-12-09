@@ -417,7 +417,7 @@ function Ledger.CounterText(sec)
     if id and id < 0 and (-id) % 1 == 0.75 then return n and (n .. " completed") or "Quest rewards" end
     if id == -4 then return n and (n .. " skinned") or "Skinning actions not yet counted" end
     if id == -3 then return n and (n .. " opened") or "Openings not yet counted" end
-    if id == -2 then return n and (n .. " disenchanted") or "Disenchants not yet counted" end
+    if id == -2 or (id and id < 0 and (-id) % 1 == 0.125) or sec.group == "disenchant" then return n and (n .. " disenchanted") or "Disenchants not yet counted" end
     if id and id < 0 and id % 1 ~= 0 then return n and (n .. " gathered") or "Gatherings not yet counted" end
     if id and id <= -1000000000 then return "Group loot" end
     if id and id < -1000 then return n and (n .. " opened") or "Openings not yet counted" end
