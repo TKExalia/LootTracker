@@ -167,3 +167,29 @@ T.OnLootReady()
 assert(actions==1)
 T.OnLootClosed()
 print("player corpse receipt attribution regression passed")
+
+-- Disenchant source identity is derived from the exact loot-source item GUID.
+local deGuid="Item-test-disenchant"
+local deID=-12345-0.125
+state.usedItems={[deGuid]={id=12345,name="Test Gloves",guid=deGuid,t=now,disenchant=true}}
+state.pendingItems={}
+state.pendingCoin={}
+state.snapshot=nil
+LL.Guid.Parse=function(g) return g:match("^([^-]+)") end
+LL.Ledger.RecordAction=function(id,name) assert(id==deID and name=="Test Gloves"); actions=actions+1 end
+LL.Ledger.Consume=function(guid) assert(guid==deGuid); return true end
+GetNumLootItems=function() return 1 end
+GetLootSlotType=function() return 1 end
+GetLootSlotInfo=function() return nil,"Dust",2,nil,1 end
+GetLootSlotLink=function() return "|Hitem:21228|h[Test Item]|h" end
+GetLootSourceInfo=function() return deGuid,2 end
+local beforeActions=actions
+T.OnLootReady()
+assert(state.snapshot.slots[1].npcID==deID)
+assert(LL.DB.npcNames[deID]=="Test Gloves")
+T.OnSlotCleared(1)
+T.OnLootClosed()
+T.OnChatLoot("You receive loot: |Hitem:21228|h[Test Item]|h x2.")
+assert(recordedItems[#recordedItems].source==deID and recordedItems[#recordedItems].qty==2)
+assert(actions==beforeActions+1)
+print("disenchant input attribution regression passed")
