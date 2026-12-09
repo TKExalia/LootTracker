@@ -93,3 +93,11 @@ assert(L.Consume("login-gear-b") and gear.consumed==2)
 assert(not L.Consume("login-gear-b"))
 assert(not S.pendingLoginArchive)
 print("login consumption regression passed")
+
+S=loadSession(); S.Start(); LL.CharDB.history={}
+L.RecordItem(123,"decline","Gear",nil,1,"decline-gear")
+S=loadSession(); S.OnEnteringWorld(true,false)
+assert(L.Consume("decline-gear")); no()
+local archived=S.History()[1].snapshot.mobs[123].items.decline
+assert((archived.consumed or 0)==0 and archived.guids["decline-gear"])
+assert(not S.pendingLoginConsumed)
