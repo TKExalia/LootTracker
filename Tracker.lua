@@ -372,6 +372,16 @@ local function readSlot(slot, now, newCorpses)
     local primaryQty = LL.Plain(sources[2])
     local sourceKind, sourceID = Guid.Parse(primaryGuid)
     if sourceKind == "GameObject" then s.objectID = sourceID; s.objectGuid = primaryGuid end
+    -- Player corpses have a Corpse GUID, not a creature ID.
+    if type(primaryGuid) == "string" and primaryGuid:match("^Corpse%-") and #sources == 2 then
+        s.npcID = -5
+        if not state.recentCorpses[primaryGuid] then
+            state.recentCorpses[primaryGuid] = now
+            Ledger.RecordAction(-5, "Player Corpses")
+            Ledger.SetName(-5, "Player Corpses")
+            trace("player corpse looted: %s", primaryGuid)
+        end
+    end
     local npcID = Guid.NpcID(primaryGuid)
     if npcID then
         s.guid = primaryGuid
