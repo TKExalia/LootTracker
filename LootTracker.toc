@@ -2,7 +2,7 @@
 ## Title: LootTracker
 ## Notes: Tracks every corpse you loot, values the drops, and reports your gold per hour with a persistent per-mob loot history.
 ## Author: Daylight
-## Version: 0.4.149
+## Version: 0.4.150
 ## IconTexture: Interface\Icons\INV_Misc_Coin_02
 ## OptionalDeps: Auctionator, Auctioneer, QuestieDB, ForeverDB
 ## SavedVariables: ForeverLedgerDB
