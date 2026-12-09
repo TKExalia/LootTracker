@@ -814,6 +814,12 @@ local function attachHoverFade(frame)
         end
         local opacity = math.max(0.1, math.min(1, tonumber(cfg.inactiveOpacity) or 0.5))
         local hovered = self:IsMouseOver() or self.ltMoving or self.ltSizing
+        -- Blizzard-style tabs extend beyond the window's own mouse bounds.
+        if not hovered and self.tabs then
+            for _, tab in ipairs(self.tabs.tabs or {}) do
+                if tab:IsShown() and tab:IsMouseOver() then hovered = true; break end
+            end
+        end
         local target = hovered and 1 or opacity
         local alpha = self:GetAlpha()
         local step = math.min(1, elapsed * 8)
