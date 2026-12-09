@@ -1,3 +1,6 @@
+## v0.4.154
+- Explicitly fade animated NPC portraits with the loot window.
+
 ## v0.4.153
 - Optional hover fading for full and compact loot windows, with adjustable inactive opacity and full opacity during dragging/resizing.
 
