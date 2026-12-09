@@ -794,7 +794,7 @@ local function attachHoverFade(frame)
     frame:HookScript("OnUpdate", function(self, elapsed)
         local cfg = settings()
         if not cfg.fadeWhenInactive then
-            if self:GetAlpha() ~= 1 then self:SetAlpha(1) end
+            if self:GetAlpha() ~= 1 then self:SetAlpha(1); W.UpdatePortraitOpacity(self, 1) end
             return
         end
         local opacity = math.max(0.1, math.min(1, tonumber(cfg.inactiveOpacity) or 0.5))
@@ -804,11 +804,15 @@ local function attachHoverFade(frame)
         local step = math.min(1, elapsed * 8)
         local nextAlpha = alpha + (target - alpha) * step
         if math.abs(target - nextAlpha) < 0.005 then nextAlpha = target end
-        if nextAlpha ~= alpha then self:SetAlpha(nextAlpha) end
+        if nextAlpha ~= alpha then
+            self:SetAlpha(nextAlpha)
+            W.UpdatePortraitOpacity(self, nextAlpha)
+        end
     end)
     frame:HookScript("OnHide", function(self)
         self.ltMoving, self.ltSizing = nil, nil
         self:SetAlpha(1)
+        W.UpdatePortraitOpacity(self, 1)
     end)
 end
 
