@@ -77,3 +77,19 @@ L.RecordItem(123,"login","Item",nil,1)
 prior=S.Get(); S=loadSession(); S.OnEnteringWorld(true,false)
 assert(S.Get()==prior)
 print("login session rotation regressions passed")
+
+-- Continuing a login session retains inventory identity, including consumption before accepting.
+LL.DB.settings.newSessionOnLogin=true
+S=loadSession(); S.Start(); LL.CharDB.history={}
+L.RecordItem(123,"gear","Gear",nil,1,"login-gear-a")
+L.RecordItem(123,"gear","Gear",nil,1,"login-gear-b")
+S=loadSession(); S.OnEnteringWorld(true,false)
+assert(L.Consume("login-gear-a"))
+yes()
+local gear=S.Get().mobs[123].items.gear
+assert(gear.count==2 and gear.consumed==1 and gear.guids["login-gear-b"])
+assert(not gear.guids["login-gear-a"])
+assert(L.Consume("login-gear-b") and gear.consumed==2)
+assert(not L.Consume("login-gear-b"))
+assert(not S.pendingLoginArchive)
+print("login consumption regression passed")
