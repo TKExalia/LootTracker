@@ -1,3 +1,6 @@
+## v0.4.152
+- Preserve inventory GUIDs when continuing a login session; reconcile consumption during the prompt only on acceptance.
+
 ## v0.4.151
 - Start a fresh session on initial login by default, with a prompt to continue the previous session. Preserve reloads, avoid empty archives, and add a General tracking setting.
 
