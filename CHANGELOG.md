@@ -1,3 +1,6 @@
+## v0.4.148
+- Attribute disenchant results to the exact known input item ID and name; add optional combined Disenchanting grouping. Preserve legacy generic records and consumed-item accounting.
+
 ## v0.4.147
 - Expand the automated AV player-corpse regression to replay item and money chat receipts, asserting their recorded source and amounts rather than only loot-slot queues. No gameplay logic changed.
 
