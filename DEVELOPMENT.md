@@ -418,3 +418,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.153
 - Added optional hover fading to main window and compact strip across skins. Appearance settings: disabled by default, 50% inactive opacity, adjustable 10–100%. Client visual verification pending, including settings layout, child hover and dragging/resizing. CI pending.
+
+## Checkpoint v0.4.154
+- User reported animated NPC portraits remain opaque during window fade. Apply explicit model alpha (frame alpha fallback), including newly created models. Client verification pending.
