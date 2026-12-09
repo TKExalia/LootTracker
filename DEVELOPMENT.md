@@ -406,3 +406,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.149
 - CI run 48205411679 passed all tests for direct-container GUID fix, disenchant grouping and exact cross-source consumption. Runtime version bumped to 0.4.149. Live direct-container delayed GUID verification remains pending.
+
+## Checkpoint v0.4.150
+- v0.4.149 release CI 48208819086 passed. Code review found grouped disenchant icon branch unreachable; corrected to use disenchant spell texture with fallback. Visual verification deferred; no gameplay test requested. CI for this change pending.
