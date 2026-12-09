@@ -1,3 +1,6 @@
+## v0.4.156
+- Restore full opacity when hovering over tabs outside the window bounds.
+
 ## v0.4.155
 - NPC coin icon tooltip shows observed coin drop rate, average and range for current scope and all time.
 
