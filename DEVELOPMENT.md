@@ -436,3 +436,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.159
 - Bestiary model rotates by holding either mouse button and dragging horizontally. Stop on release or hide; reset facing on creature change. Wheel zoom unchanged. Client verification pending.
+
+## Checkpoint v0.4.160
+- User requested removal of coins/kill metric from Bestiary ranking and summary. Coin loot detail and underlying data retained. Client verification pending.
