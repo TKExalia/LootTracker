@@ -1,3 +1,6 @@
+## v0.4.168
+- Show known zone beneath each Bestiary monster, with additional location count and full location list on hover.
+
 ## v0.4.167
 - World NPC kill tooltip and Bestiary share gross claimed loot valuation, independent of consumed items and display filters. Character scope remains independently selectable.
 
