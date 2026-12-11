@@ -460,3 +460,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.167
 - Shared Report.MonsterAverage for world tooltip and Bestiary; gross claimed items plus coin per kill, missing price indicator preserved. Tracker SourceAverage and skinning unchanged. Compare same NPC and same scope in client; verification pending.
+
+## Checkpoint v0.4.168
+- Bestiary list rows 38px, second muted line for known zone, selected zone preferred when filtering; additional location count and hover list. Unknown locations explicitly labelled. Client layout verification pending.
