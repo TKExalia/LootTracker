@@ -115,20 +115,43 @@ local function refresh()
     local key
     if zoneFilter == "current" then key = LL.Ledger.CurrentZoneKey() or ""
     elseif zoneFilter ~= "all" then key = zoneFilter end
-    local record = key and LL.Ledger.BestiaryLocations()[key]
+    local locations = LL.Ledger.BestiaryLocations()
+    local record = key and locations[key]
+    local byNPC = {}
+    for zoneKey, zone in pairs(locations) do
+        for id in pairs(zone.mobs) do
+            local list = byNPC[id] or {}
+            byNPC[id] = list
+            list[#list+1] = zone.label or zoneKey
+        end
+    end
+    for _, list in pairs(byNPC) do table.sort(list) end
     window.zoneStatus:SetText(key and ((record and record.label or "Selected zone").." - lifetime monster statistics") or "All zones - lifetime statistics")
     data = LL.Report.Bestiary(scope,window.search:GetText(),sort,minimum,classification,key)
     local chosen
     for i,m in ipairs(data) do
-        local b = row(window.left,window.mobs,i,26)
+        local b = row(window.left,window.mobs,i,38)
         if not b.name then
-            b.name = label(b,"",4,-6,150)
+            b.name = label(b,"",4,-4,150)
+            b.zone = label(b,"",4,-21,330)
+            b.zone:SetTextColor(0.65,0.65,0.65)
             b.kills = label(b,"",156,-6,50)
             b.stats = label(b,"",210,-6,130)
             b.kills:SetJustifyH("RIGHT")
             b.stats:SetJustifyH("RIGHT")
         end
         b.name:SetText(m.name)
+        local zones = byNPC[m.id] or {}
+        local zoneName = record and record.label or zones[1] or "Unknown zone"
+        b.zone:SetText(zoneName .. (#zones > 1 and (" +"..(#zones-1)) or ""))
+        b:SetScript("OnEnter",function(self)
+            GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+            GameTooltip:SetText(m.name)
+            if #zones == 0 then GameTooltip:AddLine("No recorded location",0.7,0.7,0.7) end
+            for _, name in ipairs(zones) do GameTooltip:AddLine(name,1,1,1) end
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave",function() GameTooltip:Hide() end)
         b.kills:SetText(m.kills)
         b.stats:SetText(money(m.value)..(m.incomplete and " *" or ""))
         if m.id==selected then chosen=m end
@@ -139,7 +162,7 @@ local function refresh()
         b.bg:SetShown(false)
     end
     chosen=chosen or data[1]
-    trim(window.left,window.mobs,#data,26)
+    trim(window.left,window.mobs,#data,38)
     for i,m in ipairs(data) do window.mobs[i].bg:SetShown(chosen==m) end
     details(chosen)
 end
