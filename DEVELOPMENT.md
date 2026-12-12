@@ -466,3 +466,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.169
 - Bestiary custom combo-box appearance retains scrollable choices; compact 26px item rows and aligned columns, coin average/range on hover. Portrait opacity now applied to frame and model and reapplied on assignment/model load; client may multiply alpha or ignore either API, verify visually. Client and CI verification pending.
+
+## Automated test follow-up v0.4.169
+- CI run 48963558980 failed at ledger_guid.lua:23 because positive NPC receipts now include two permanent zone scopes. Updated assertions to require seven references and no GUID/consumption in permanent records. Added shared valuation and zone membership regression in session_merge.lua. Await fresh CI result.
