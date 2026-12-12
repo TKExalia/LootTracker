@@ -463,3 +463,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Checkpoint v0.4.168
 - Bestiary list rows 38px, second muted line for known zone, selected zone preferred when filtering; additional location count and hover list. Unknown locations explicitly labelled. Client layout verification pending.
+
+## Checkpoint v0.4.169
+- Bestiary custom combo-box appearance retains scrollable choices; compact 26px item rows and aligned columns, coin average/range on hover. Portrait opacity now applied to frame and model and reapplied on assignment/model load; client may multiply alpha or ignore either API, verify visually. Client and CI verification pending.
