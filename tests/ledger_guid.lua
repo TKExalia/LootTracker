@@ -20,12 +20,15 @@ local function eq(actual, expected, label)
 end
 local function fresh(key)
     local receipt = ledger.RecordItem(123, key, key, nil, 1)
-    assert(type(receipt) == "table" and #receipt == 5, "receipt references five scopes")
+    assert(type(receipt) == "table" and #receipt == 7, "receipt references five live scopes and two permanent zone scopes")
     return receipt
 end
 local first = fresh("item:1")
 ledger.AttachGuid(123, "item:1", "GUID-A", first)
-for _, ref in ipairs(first) do eq(ref.entry.guids["GUID-A"], true, "all receipt scopes") end
+for _, ref in ipairs(first) do
+    if ref.container.permanentZone then eq(ref.entry.guids,nil,"permanent records have no GUIDs")
+    else eq(ref.entry.guids["GUID-A"],true,"live receipt scopes") end
+end
 
 local old = fresh("item:2")
 local oldZone = old[3].entry
@@ -99,6 +102,6 @@ for i,source in ipairs({123,-1001,-1000000000,-12345.125}) do
  local b=ledger.RecordItem(456,key,key,nil,1,"keep-"..i)
  assert(ledger.Consume("consume-"..i))
  assert(not ledger.Consume("consume-"..i))
- for _,ref in ipairs(a) do eq(ref.entry.consumed,1,"source consumed") end
+ for _,ref in ipairs(a) do eq(ref.entry.consumed or 0,ref.container.permanentZone and 0 or 1,"source consumed only in live scopes") end
  for _,ref in ipairs(b) do eq(ref.entry.consumed or 0,0,"other source retained") end
 end
