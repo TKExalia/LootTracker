@@ -85,29 +85,39 @@ local function details(m)
     window.summary:SetText(m and ("Value/kill: "..money(m.value)..(m.incomplete and " *" or "")) or "")
     local entries = m and m.entries or {}
     for i,e in ipairs(entries) do
-        local b = row(window.right, window.items, i, 42)
+        local b = row(window.right, window.items, i, 26)
         if not b.name then
             b.icon = b:CreateTexture(nil,"ARTWORK")
-            b.icon:SetSize(28,28)
+            b.icon:SetSize(20,20)
             b.icon:SetPoint("LEFT",4,0)
-            b.name = label(b,"",38,-3,240)
-            b.stats = label(b,"",38,-22,460)
-            b.value = label(b,"",280,-3,150)
+            b.name = label(b,"",29,-6,190)
+            b.rate = label(b,"",222,-6,58)
+            b.avg = label(b,"",284,-6,43)
+            b.range = label(b,"",331,-6,55)
+            b.value = label(b,"",390,-6,106)
+            for _, field in ipairs({b.rate,b.avg,b.range,b.value}) do field:SetJustifyH("RIGHT") end
         end
         b.bg:SetShown(i%2==0)
         b.icon:SetTexture(e.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
         b.name:SetText(e.name .. (e.kind=="item" and (" x"..e.count) or ""))
-        b.value:SetText(money(e.perKill).."/kill")
+        b.value:SetText(money(e.perKill))
         local rate = e.rate and string.format("%.2f%%",e.rate*100) or "-"
         local avg = e.average and (e.kind=="coin" and money(e.average) or string.format("%.2f",e.average)) or "-"
         local range = e.minimum and e.maximum and (e.kind=="coin" and (money(e.minimum).." - "..money(e.maximum)) or (e.minimum.." - "..e.maximum)) or "-"
-        b.stats:SetText("Rate: "..rate.."   Avg: "..avg.."   Range: "..range)
+        b.rate:SetText(rate)
+        b.avg:SetText(e.kind=="coin" and "-" or avg)
+        b.range:SetText(e.kind=="coin" and "-" or range)
+        b:SetScript("OnEnter",nil)
         b:SetScript("OnEnter",function(self)
-            if e.link then GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetHyperlink(e.link); GameTooltip:Show() end
+            GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+            if e.link then GameTooltip:SetHyperlink(e.link) else GameTooltip:SetText(e.name) end
+            GameTooltip:AddLine(e.name .. (e.kind=="item" and (" x"..e.count) or ""),1,1,1)
+            GameTooltip:AddLine("Rate: "..rate.."   Avg: "..avg.."   Range: "..range,1,1,1)
+            GameTooltip:Show()
         end)
         b:SetScript("OnLeave",function() GameTooltip:Hide() end)
     end
-    trim(window.right,window.items,#entries,42)
+    trim(window.right,window.items,#entries,26)
     window.rightScroll:SetVerticalScroll(0)
 end
 local function refresh()
@@ -181,8 +191,22 @@ local function create()
     window.search:SetScript("OnTextChanged",refresh)
     local function dropdown(x,width,options,get,set,offset)
         local button
-        button=W.CreateButton(window,get().." v",width,22,function()
-            if window.menu then window.menu:Hide() end
+        button=CreateFrame("Button",nil,window,"BackdropTemplate")
+        button:SetSize(width,22)
+        button:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
+        button:SetBackdropColor(0.08,0.08,0.08,0.9)
+        button:SetBackdropBorderColor(0.45,0.45,0.45,1)
+        local selectedText=label(button,get(),6,-5,width-30)
+        function button:SetText(value) selectedText:SetText(value) end
+        local arrow=button:CreateTexture(nil,"ARTWORK")
+        arrow:SetSize(20,20)
+        arrow:SetPoint("RIGHT",-1,0)
+        arrow:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
+        button:SetScript("OnClick",function()
+            if window.menu and window.menu:IsShown() then
+                window.menu:Hide()
+                if window.menu.owner==button then return end
+            end
             local choices=type(options)=="function" and options() or options
             local menu=window.menu
             if not menu then
@@ -198,6 +222,7 @@ local function create()
                 menu.scroll:SetScrollChild(menu.child)
                 window.menu=menu
             end
+            menu.owner=button
             menu:ClearAllPoints()
             menu:SetPoint("TOPLEFT",button,"BOTTOMLEFT")
             menu:SetSize(width+24,math.min(#choices,12)*24+4)
@@ -214,7 +239,7 @@ local function create()
                 choice:SetWidth(width-4)
                 choice:SetText(opt[2])
                 choice:SetScript("OnClick",function()
-                    set(opt[1]); saveFilters(); button:SetText(get().." v"); menu:Hide(); refresh()
+                    set(opt[1]); saveFilters(); button:SetText(get()); menu:Hide(); refresh()
                 end)
                 choice:Show()
             end
@@ -262,7 +287,7 @@ local function create()
     window.zoneStatus=label(window,"",258,-(top+49),650)
     local function header(x,width,key,title)
         local h=W.CreateButton(window,title,width,20,function()
-            sort=key; saveFilters(); window.sortButton:SetText(sorts[sort].." v"); refresh()
+            sort=key; saveFilters(); window.sortButton:SetText(sorts[sort]); refresh()
         end)
         h:SetPoint("TOPLEFT",x,-(top+75))
     end
@@ -307,7 +332,11 @@ local function create()
     preview:HookScript("OnHide",stopDrag)
     label(window,"Drag to rotate  |  Scroll to zoom",544,-(top+120),340)
     window.left,window.leftScroll=panel(window,8,376,top+98)
-    window.right,window.rightScroll=panel(window,380,532,top+274)
+    for _, h in ipairs({{"Item",413,190},{"Rate",606,58},{"Avg",668,43},{"Range",715,55},{"Value/kill",774,106}}) do
+        local field=label(window,h[1],h[2],-(top+274),h[3])
+        if h[1]~="Item" then field:SetJustifyH("RIGHT") end
+    end
+    window.right,window.rightScroll=panel(window,380,532,top+292)
     label(window,"* Missing prices; rankings use observed loot and current prices.",12,-600,880)
     window:SetScript("OnShow",refresh)
     window:HookScript("OnHide",function() if window.menu then window.menu:Hide() end end)
