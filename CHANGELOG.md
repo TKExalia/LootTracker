@@ -1,3 +1,7 @@
+## v0.4.169
+- Bestiary combo-box controls with separate arrows and compact single-line loot table with column headings and detailed hover statistics.
+- Reapply portrait opacity to frame and model after creature assignment and model load where supported.
+
 ## v0.4.168
 - Show known zone beneath each Bestiary monster, with additional location count and full location list on hover.
 
