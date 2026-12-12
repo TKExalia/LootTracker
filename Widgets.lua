@@ -614,16 +614,19 @@ end
 local portraitSerial = 0
 local portraitModels = setmetatable({}, { __mode = "k" })
 
+local function applyPortraitOpacity(model, holder)
+    local alpha = holder:GetEffectiveAlpha()
+    -- Some client model renderers ignore inherited frame opacity.
+    model:SetAlpha(alpha)
+    if model.SetModelAlpha then pcall(model.SetModelAlpha, model, alpha) end
+end
+
 function Widgets.UpdatePortraitOpacity(root, alpha)
     for model, holder in pairs(portraitModels) do
         local parent = holder
         while parent and parent ~= root do parent = parent:GetParent() end
         if parent == root then
-            if model.SetModelAlpha then
-                model:SetModelAlpha(alpha)
-            else
-                model:SetAlpha(alpha)
-            end
+            applyPortraitOpacity(model, holder)
         end
     end
 end
@@ -660,8 +663,8 @@ function Widgets.CreatePortrait(parent, size)
         model:EnableMouse(false)
         holder.model = model
         portraitModels[model] = holder
-        local alpha = holder:GetEffectiveAlpha()
-        if model.SetModelAlpha then model:SetModelAlpha(alpha) else model:SetAlpha(alpha) end
+        applyPortraitOpacity(model, holder)
+        pcall(function() model:HookScript("OnModelLoaded", function() applyPortraitOpacity(model, holder) end) end)
         model:HookScript("OnShow", function() diagnostic("model show") end)
         model:HookScript("OnHide", function() diagnostic("model hide") end)
         model:Hide()
@@ -680,6 +683,7 @@ function Widgets.CreatePortrait(parent, size)
             diagnostic("SetCreature")
             local okSet = pcall(self.model.SetCreature, self.model, npcID)
             if okSet then
+                applyPortraitOpacity(self.model, self)
                 if self.model.SetPortraitZoom then pcall(self.model.SetPortraitZoom, self.model, 1) end
                 return
             end
