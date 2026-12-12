@@ -156,3 +156,23 @@ LL.CharDB.zoneHistory={}
 assert(L.BestiaryLocations().historical.mobs[987])
 assert(LL.DB.mobs[987].kills==2)
 print("bestiary location union regression passed")
+
+-- Shared world tooltip and Bestiary valuation must ignore consumption and display filters.
+LL.Items={Info=function() return {quality=1} end,Icon=function() return nil end}
+LL.Pricing={GetBestPrice=function(key) if key=="x" then return 40 end end}
+assert(loadfile("Report.lua"))("LootTracker",LL)
+local mob=LL.DB.mobs[987]
+mob.items.x.consumed=1
+LL.DB.filters.x=true
+local value,unit,kills,partial=LL.Report.MonsterAverage(mob)
+assert(value==100 and unit=="kill" and kills==2 and not partial)
+for _,key in ipairs({keyA,keyB,"historical"}) do
+    local rows=LL.Report.Bestiary("accountLifetime","Zone mob","value",1,"all",key)
+    assert(#rows==1 and rows[1].id==987 and rows[1].value==value and rows[1].kills==2)
+end
+assert(#LL.Report.Bestiary("accountLifetime","Zone mob","value",1,"all","missing")==0)
+mob.items.unknown={name="Unknown item",count=1}
+local v,_,_,missing=LL.Report.MonsterAverage(mob)
+assert(v==value and missing)
+LL.DB.filters.x=nil
+print("shared monster valuation regression passed")
