@@ -654,6 +654,26 @@ function Tracker.OnLootReady(fromOpened)
             trace("skinning loot window")
         end
     end
+    -- Record observed disenchant yields separately from ordinary loot totals.
+    local deGuid = snap.slots[1] and snap.slots[1].containerGuid
+    local de = deGuid and state.usedItems and state.usedItems[deGuid]
+    if de and de.disenchant and de.id and not de.deSampled then
+        local materials = {}
+        for _, slot in ipairs(snap.slots) do
+            if slot.containerGuid ~= deGuid or slot.kind ~= "item" or not slot.itemKey or type(slot.qty) ~= "number" then
+                materials = nil
+                break
+            end
+            materials[slot.itemKey] = (materials[slot.itemKey] or 0) + slot.qty
+        end
+        if materials then
+            de.deSampled = true
+            LL.DB.disenchantSamples = LL.DB.disenchantSamples or {}
+            local status = de.salvager or "unknown"
+            table.insert(LL.DB.disenchantSamples, {itemID = de.id, status = status, materials = materials, time = LL.Now()})
+            trace("disenchant sample: item=%s salvager=%s", tostring(de.id), status)
+        end
+    end
     -- Only sample complete windows positively attributed to one container.
     local firstGuid = snap.slots[1] and snap.slots[1].containerGuid
     local used = firstGuid and state.usedItems and state.usedItems[firstGuid]
@@ -1209,7 +1229,23 @@ for _, event in ipairs({"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNI
             state.skinningAt = nil
         end
         if ev ~= "UNIT_SPELLCAST_CHANNEL_STOP" then
-            if spell == 13262 and state.usedItem and LL.Clock() - state.usedItem.t < 15 then state.usedItem.disenchant = true end
+            if spell == 13262 and state.usedItem and LL.Clock() - state.usedItem.t < 15 then
+                local item = state.usedItem
+                item.disenchant = true
+                if ev == "UNIT_SPELLCAST_START" or not item.salvager then
+                    item.salvager = "unknown"
+                    local ok, status = pcall(function()
+                        if not (C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID) then return "unknown" end
+                        local aura = C_UnitAuras.GetPlayerAuraBySpellID(1283701)
+                        if aura == nil then return "normal" end
+                        local plain = LL.PlainTable(aura)
+                        if plain and LL.Plain(plain.spellId) == 1283701 then return "boosted" end
+                        return "unknown"
+                    end)
+                    if ok then item.salvager = status end
+                    trace("disenchant cast: salvager=%s", item.salvager)
+                end
+            end
             if spell == 7620 or spell == 131474 or name == "Fishing" then state.fishingAt = LL.Clock()
             elseif ev == "UNIT_SPELLCAST_START" or ev == "UNIT_SPELLCAST_CHANNEL_START" then state.fishingAt = nil end
         end
