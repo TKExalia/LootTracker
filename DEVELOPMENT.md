@@ -469,3 +469,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## Automated test follow-up v0.4.169
 - CI run 48963558980 failed at ledger_guid.lua:23 because positive NPC receipts now include two permanent zone scopes. Updated assertions to require seven references and no GUID/consumption in permanent records. Added shared valuation and zone membership regression in session_merge.lua. Await fresh CI result.
+
+## v0.4.170
+- Account-wide disenchantSamples records source item ID, observed materials, timestamp and boosted/normal/unknown aura status at cast start (fallback first observed cast event). Only complete GUID-attributed loot windows sampled once. Historical data unchanged. Client aura API and attribution verification pending; no Salvager valuation formula assumed.
