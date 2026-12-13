@@ -582,3 +582,6 @@
 - Flat dark window style with purple accent, logo in the title bar, new screenshot  
 - Use a smaller README screenshot  
 - Use an absolute image URL in the README so it renders off GitHub  
+
+## v0.4.170
+- Account-wide disenchantSamples records source item ID, observed materials, timestamp and boosted/normal/unknown aura status at cast start (fallback first observed cast event). Only complete GUID-attributed loot windows sampled once. Historical data unchanged. Client aura API and attribution verification pending; no Salvager valuation formula assumed.
