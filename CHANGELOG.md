@@ -1,3 +1,6 @@
+## v0.4.171
+- Recover distinct creature loot batches arriving after all previous slots clear but before LOOT_CLOSED.
+
 ## v0.4.169
 - Bestiary combo-box controls with separate arrows and compact single-line loot table with column headings and detailed hover statistics.
 - Reapply portrait opacity to frame and model after creature assignment and model load where supported.
