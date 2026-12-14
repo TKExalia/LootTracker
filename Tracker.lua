@@ -920,13 +920,21 @@ local function attribute(itemKey, isRoll, now, kind, playerName, qty)
     if isRoll then return rollZone(), "roll zone" end
     local pending = popItem(itemKey, now, qty)
     if not pending and kind == "own" and not isRoll and state.snapshot then
+        local match
         for _, slot in ipairs(state.snapshot.slots) do
-            if slot.containerGuid and not slot.cleared and slot.itemKey == itemKey and slot.qty == qty then
-                slot.cleared = true
-                pending = slot
-                trace("container receipt before slot clear: %s", itemKey)
-                break
+            if (slot.containerGuid or (slot.guid and slot.npcID and slot.npcID > 0))
+                and not slot.cleared and slot.itemKey == itemKey and slot.qty == qty then
+                if match then
+                    match = nil
+                    break -- ambiguous snapshot; do not guess
+                end
+                match = slot
             end
+        end
+        if match then
+            match.cleared = true
+            pending = match
+            trace("receipt before slot clear: %s source=%s", itemKey, tostring(match.npcID))
         end
     end
     if pending and pending.npcID then return pending.npcID, "window" end
