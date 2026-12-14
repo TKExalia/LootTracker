@@ -472,3 +472,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## v0.4.170
 - Account-wide disenchantSamples records source item ID, observed materials, timestamp and boosted/normal/unknown aura status at cast start (fallback first observed cast event). Only complete GUID-attributed loot windows sampled once. Historical data unchanged. Client aura API and attribution verification pending; no Salvager valuation formula assumed.
+
+## v0.4.171
+- Incident: auto-looted Vicious Gray Bear, Bloody Bear Paw arrived after second OPENED/READY ignored by existing snapshot. Recover only after all prior slots cleared and a readable creature item/source differs. No guessed attribution; identical batches and late drop sampling remain limitations. Client and CI verification pending.
