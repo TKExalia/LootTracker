@@ -57,18 +57,61 @@ end
 -- Header element
 -- ---------------------------------------------------------------------
 
+local function categoryMenu(owner, title, entries, cat)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then
+        W.ContextMenu(owner, title, entries)
+        return
+    end
+    MenuUtil.CreateContextMenu(owner, function(_, root)
+        root:CreateTitle(title or "Categories")
+        for _, opt in ipairs(LL.Report.GroupOptions) do
+            if opt[1] == cat then
+                local key = "group_" .. cat
+                root:CreateButton((settings()[key] and "Ungroup " or "Group ") .. opt[2], function()
+                    settings()[key] = not settings()[key]
+                    LL.Fire("SETTINGS_CHANGED")
+                end)
+                break
+            end
+        end
+        for _, opt in ipairs(LL.Report.CategoryOptions) do
+            if opt[1] == cat then
+                root:CreateButton("Hide " .. opt[2], function()
+                    settings()["show_" .. cat] = false
+                    LL.Fire("SETTINGS_CHANGED")
+                end)
+                break
+            end
+        end
+        local restore
+        for _, opt in ipairs(LL.Report.CategoryOptions) do
+            local key = "show_" .. opt[1]
+            if settings()[key] == false then
+                restore = restore or root:CreateButton("Show hidden categories")
+                restore:CreateButton(opt[2], function()
+                    settings()[key] = true
+                    LL.Fire("SETTINGS_CHANGED")
+                end)
+            end
+        end
+        for _, entry in ipairs(entries) do root:CreateButton(entry.text, entry.func) end
+    end)
+end
+
 local function onHeaderClick(frame, button)
     local sec = frame.section
     if not sec then return end
     if button == "RightButton" then
-        if sec.group then return end
+        local entries = {}
+        if not sec.group then
         local targets = LL.Ledger.RemovalTargets(lastScope, displayedHistoryEntry)
-        local entries = {{ text = "Remove source from this record", func = function()
+        entries = {{ text = "Remove source from this record", func = function()
             W.Confirm("REMOVE_SOURCE_SCOPED", "Remove " .. sec.name .. " from this record only?", function()
                 LL.Ledger.RemoveScoped(targets, sec.npcID)
             end)
         end }}
-        W.ContextMenu(frame, sec.name, entries)
+        end
+        categoryMenu(frame, sec.name, entries, sec.group or sec.category or (sec.isOther and "other"))
         return
     end
     local key = collapseKey(sec)
@@ -367,7 +410,11 @@ end
 
 local function onEntryClick(button, mouseButton)
     local entry = button.entry
-    if not entry or mouseButton ~= "RightButton" or button.grouped then return end
+    if not entry or mouseButton ~= "RightButton" then return end
+    if button.grouped then
+        categoryMenu(button, entry.name, {}, button.category)
+        return
+    end
     local targets = LL.Ledger.RemovalTargets(lastScope, displayedHistoryEntry)
     local npcID = button.sourceNPC
     local entries = {{ text = "Remove from this record", func = function()
@@ -382,7 +429,7 @@ local function onEntryClick(button, mouseButton)
             end)
         end }
     end
-    W.ContextMenu(button, entry.name, entries)
+    categoryMenu(button, entry.name, entries, button.category)
 end
 
 local function acquireEntryButton(row, index)
@@ -430,6 +477,7 @@ local function initRow(frame, data)
         button.entry = entry
         button.sourceNPC = data.section.npcID
         button.grouped = data.section.group ~= nil
+        button.category = data.section.group or data.section.category or (data.section.isOther and "other")
         local icon = entry.icon
         if type(icon) ~= "number" and type(icon) ~= "string" then icon = "Interface\\Icons\\INV_Misc_QuestionMark" end
         if entry.kind == "coin" then
@@ -870,7 +918,15 @@ local function createWindow()
     end
     window.collapseButton = tool("Interface\\Buttons\\UI-Panel-CollapseButton-Up", "Collapse to a compact strip", function() UI.SetCompact(true) end)
     window.bestiaryButton = tool("Interface\\Icons\\INV_Misc_Book_09", "Bestiary", function() UI.OpenBestiary() end)
-    window.settingsButton = tool("Interface\\Icons\\INV_Misc_Gear_01", "Settings", function() UI.OpenSettings() end)
+    window.settingsButton = tool("Interface\\Icons\\INV_Misc_Gear_01", "Settings (right-click to show hidden categories)", function() UI.OpenSettings() end)
+    window.settingsButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    window.settingsButton:SetScript("OnClick", function(self, button)
+        if button == "RightButton" then
+            categoryMenu(self, "Categories", {{text = "Open settings", func = function() UI.OpenSettings() end}})
+        else
+            UI.OpenSettings()
+        end
+    end)
     window.historyButton = tool("Interface\\Icons\\INV_Misc_Note_01", "Session history", function() UI.OpenHistory() end)
     window.debugButton = tool("Interface\\Icons\\INV_Misc_Book_09", "Debug Log", function() LL.Tracker.ShowDebug() end)
     window.sortButton = tool("Interface\\Icons\\INV_Misc_PocketWatch_01", "Sort", function()
