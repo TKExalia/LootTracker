@@ -478,3 +478,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## v0.4.172
 - Header and item context menus expose existing category display settings, including grouped rows. Settings icon right-click provides restore access even when all categories hidden. Existing removal/filter actions retained for individual sources. Native MenuUtil required for new actions; existing settings remain fallback. Client verification pending.
+
+## v0.4.173
+- Battleboar Splintered Tusk incident: initial slot 3 identified, receipt before clear/close. Extend existing container early-receipt fallback to positively identified creature slots, exact item/quantity and unique match only. Mark matched slot cleared to prevent later duplicate queueing. Client and CI verification pending.
