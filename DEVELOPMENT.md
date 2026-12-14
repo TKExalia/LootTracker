@@ -475,3 +475,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## v0.4.171
 - Incident: auto-looted Vicious Gray Bear, Bloody Bear Paw arrived after second OPENED/READY ignored by existing snapshot. Recover only after all prior slots cleared and a readable creature item/source differs. No guessed attribution; identical batches and late drop sampling remain limitations. Client and CI verification pending.
+
+## v0.4.172
+- Header and item context menus expose existing category display settings, including grouped rows. Settings icon right-click provides restore access even when all categories hidden. Existing removal/filter actions retained for individual sources. Native MenuUtil required for new actions; existing settings remain fallback. Client verification pending.
