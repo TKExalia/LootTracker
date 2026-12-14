@@ -602,7 +602,30 @@ if GameTooltip and GameTooltip.HookScript then
 end
 
 function Tracker.OnLootReady(fromOpened)
-    if state.snapshot then return end
+    if state.snapshot then
+        -- A second auto-loot batch may arrive before CLOSED. Never discard
+        -- pending slots, or requeue a duplicate notification for old slots.
+        for _, slot in ipairs(state.snapshot.slots) do
+            if not slot.cleared then return end
+        end
+        local count = LL.Plain(GetNumLootItems())
+        if type(count) ~= "number" or count <= 0 then return end
+        local changed = false
+        for i = 1, count do
+            local link = LL.Plain(GetLootSlotLink(i))
+            local guid = LL.Plain(GetLootSourceInfo(i))
+            local previous = state.snapshot.slots[i]
+            -- Restrict recovery to positively identified creature loot.
+            if link and Guid.NpcID(guid) and
+                (not previous or previous.link ~= link or previous.guid ~= guid) then
+                changed = true
+                break
+            end
+        end
+        if not changed then return end
+        trace("new creature loot batch after cleared snapshot")
+        state.snapshot = nil
+    end
     if not LL.DB then return end
     local num = LL.Plain(GetNumLootItems())
     if type(num) ~= "number" then return end
