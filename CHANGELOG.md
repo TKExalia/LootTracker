@@ -1,3 +1,6 @@
+## v0.4.173
+- Attribute early personal creature loot receipts to unique matching uncleared snapshot slots, preventing duplicate queueing on later clear/close.
+
 ## v0.4.172
 - Tracker right-click category grouping, hiding and restoring; settings icon right-click restores hidden categories even with an empty tracker.
 
