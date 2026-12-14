@@ -1,3 +1,6 @@
+## v0.4.172
+- Tracker right-click category grouping, hiding and restoring; settings icon right-click restores hidden categories even with an empty tracker.
+
 ## v0.4.171
 - Recover distinct creature loot batches arriving after all previous slots clear but before LOOT_CLOSED.
 
