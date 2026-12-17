@@ -1,3 +1,6 @@
+## v0.4.175
+- Fit window style buttons within the Appearance settings column.
+
 ## v0.4.174
 - Separate solo farming samples from personal loot totals. Bestiary and mob tooltip prefer verified solo windows; mixed fallback is labelled until solo samples exist.
 
