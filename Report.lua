@@ -369,12 +369,15 @@ function Report.Bestiary(scope, search, sort, minimum, classification, zoneKey)
     local out, state = {}, {metadata={}, anyUnpriced=false}
     local query = (search or ""):lower()
     local mobs = Ledger.Mobs(scope)
+    local solo = Ledger.FarmingMobs(scope)
     local locations
     if zoneKey then
         local record = Ledger.BestiaryLocations()[zoneKey]
         locations = record and record.mobs or EMPTY
     end
     for id, rec in pairs(mobs) do
+        local mixed = not solo[id]
+        rec = solo[id] or rec
         local kills = rec.kills or 0
         local class = (LL.DB.npcClassifications or EMPTY)[id] or "unknown"
         if id > 0 and (not locations or locations[id]) and kills >= math.max(1, minimum or 1) and (not classification or classification == "all" or classification == class) then
@@ -404,7 +407,7 @@ function Report.Bestiary(scope, search, sort, minimum, classification, zoneKey)
             if match then
                 sortEntries(entries)
                 local value, _, _, incomplete = Report.MonsterAverage(rec, prices)
-                out[#out+1]={id=id,name=name,classification=class,kills=kills,coin=(rec.coin or 0)/kills,value=value,entries=entries,incomplete=incomplete}
+                out[#out+1]={id=id,name=name,mixed=mixed,classification=class,kills=kills,coin=(rec.coin or 0)/kills,value=value,entries=entries,incomplete=incomplete}
             end
         end
     end
