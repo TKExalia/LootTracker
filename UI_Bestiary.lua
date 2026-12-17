@@ -81,7 +81,7 @@ local function details(m)
             end)
         end
     end
-    window.heading:SetText(m and (m.name.."  |  "..(classes[m.classification] or "Unknown").."  |  "..m.kills.." kills") or "No matching monsters")
+    window.heading:SetText(m and (m.name.."  |  "..(classes[m.classification] or "Unknown").."  |  "..m.kills..(m.mixed and " mixed kills" or " solo samples")) or "No matching monsters")
     window.summary:SetText(m and ("Value/kill: "..money(m.value)..(m.incomplete and " *" or "")) or "")
     local entries = m and m.entries or {}
     for i,e in ipairs(entries) do
@@ -162,7 +162,7 @@ local function refresh()
             GameTooltip:Show()
         end)
         b:SetScript("OnLeave",function() GameTooltip:Hide() end)
-        b.kills:SetText(m.kills)
+        b.kills:SetText(tostring(m.kills)..(m.mixed and "*" or ""))
         b.stats:SetText(money(m.value)..(m.incomplete and " *" or ""))
         if m.id==selected then chosen=m end
         b:SetScript("OnClick",function()
