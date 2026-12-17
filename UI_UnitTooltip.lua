@@ -27,7 +27,8 @@ local function append(tooltip, data)
     if not id then return end
     local scope = LL.DB.settings.mobTooltipCharacterOnly and "characterLifetime" or "accountLifetime"
     local snapshot = LL.Ledger.Snapshot(scope)
-    local kill, _, n, partial = LL.Report.MonsterAverage(snapshot.mobs[id])
+    local solo = LL.Ledger.FarmingMobs(scope)[id]
+    local kill, _, n, partial = LL.Report.MonsterAverage(solo or snapshot.mobs[id])
     local skin, sn, sp
     if knowsSkinning() then
         skin, _, sn, sp = LL.Report.SourceAverage({npcID=-id-0.25}, snapshot)
@@ -39,7 +40,7 @@ local function append(tooltip, data)
         if shift and count then amount = amount .. " (" .. count .. ")" end
         tooltip:AddDoubleLine(label, amount, 0.8,0.8,0.8,1,1,1)
     end
-    row("Kill", kill, n, partial)
+    row(solo and "Kill (solo)" or "Kill (mixed)", kill, n, partial)
     row("Skin", skin, sn, sp)
     if kill and skin then row("Total", kill+skin, nil, partial or sp) end
 end
