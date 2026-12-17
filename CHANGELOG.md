@@ -1,3 +1,6 @@
+## v0.4.174
+- Separate solo farming samples from personal loot totals. Bestiary and mob tooltip prefer verified solo windows; mixed fallback is labelled until solo samples exist.
+
 ## v0.4.173
 - Attribute early personal creature loot receipts to unique matching uncleared snapshot slots, preventing duplicate queueing on later clear/close.
 
