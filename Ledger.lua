@@ -461,6 +461,34 @@ local function recordObservedItems(rec, observedItems)
     end
 end
 
+-- Farming samples are independent of personal earnings and inventory.
+-- Only complete, positively attributed solo windows enter this dataset.
+function Ledger.RecordSoloSample(npcID, name, observedItems, observedCoin, slots)
+    if not observedItems or observedCoin == nil or not LL.DB or not LL.CharDB then return end
+    for _, db in ipairs({LL.DB, LL.CharDB}) do
+        db.soloFarming = db.soloFarming or {mobs={}}
+        local rec = mobIn(db.soloFarming, npcID, name)
+        rec.kills = rec.kills + 1
+        rec.coin = rec.coin + observedCoin
+        rec.coinSamples = (rec.coinSamples or 0) + 1
+        if observedCoin > 0 then
+            rec.coinHits = (rec.coinHits or 0) + 1
+            rec.coinObserved = (rec.coinObserved or 0) + observedCoin
+            rec.coinMin = math.min(rec.coinMin or observedCoin, observedCoin)
+            rec.coinMax = math.max(rec.coinMax or observedCoin, observedCoin)
+        end
+        recordObservedItems(rec, observedItems)
+        for _, slot in ipairs(slots) do
+            if slot.itemKey then addItem(rec.items, slot.itemKey, slot.name, slot.link, slot.qty) end
+        end
+    end
+end
+
+function Ledger.FarmingMobs(scope)
+    local db = scope == "characterLifetime" and LL.CharDB or LL.DB
+    return db.soloFarming and db.soloFarming.mobs or {}
+end
+
 function Ledger.RecordKill(npcID, name, observedItems, observedCoin)
     for _, container in ipairs(creatureScopes(npcID)) do
         local rec = mobIn(container, npcID, name)
@@ -708,6 +736,9 @@ end
 function Ledger.ResetMob(npcID)
     invalidateHour()
     for _, db in ipairs({LL.DB, LL.CharDB}) do
+        if db.soloFarming then db.soloFarming.mobs[npcID] = nil end
+    end
+    for _, db in ipairs({LL.DB, LL.CharDB}) do
         for _, record in pairs(db.zoneLifetime or {}) do record.mobs[npcID] = nil end
     end
     for _, container in ipairs(allScopes(true)) do
@@ -744,9 +775,11 @@ function Ledger.ResetScope(scope, characterOnly)
         end
     elseif scope == "alltime" then
         if characterOnly then
+            LL.CharDB.soloFarming = nil
             LL.CharDB.lifetime = empty()
             LL.CharDB.zoneLifetime = {}
         else
+            LL.DB.soloFarming = nil
             LL.DB.mobs = {}
             LL.DB.zoneLifetime = {}
             LL.DB.unattributed = empty().unattributed
@@ -759,6 +792,8 @@ end
 
 function Ledger.ResetAll()
     invalidateHour()
+    LL.DB.soloFarming = nil
+    LL.CharDB.soloFarming = nil
     LL.DB.zoneLifetime = {}
     LL.CharDB.zoneLifetime = {}
     LL.CharDB.lifetime = empty()
