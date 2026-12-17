@@ -481,3 +481,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## v0.4.173
 - Battleboar Splintered Tusk incident: initial slot 3 identified, receipt before clear/close. Extend existing container early-receipt fallback to positively identified creature slots, exact item/quantity and unique match only. Mark matched slot cleared to prevent later duplicate queueing. Client and CI verification pending.
+
+## v0.4.174
+- Account and character soloFarming datasets record complete single-corpse observed windows only when IsInGroup explicitly false. Bestiary and unit tooltip prefer solo samples; fallback to mixed lifetime records labelled with * and mixed heading/tooltip. No historical deletion. Mixed fallback can still include new group receipts until first solo sample. Initial snapshot completeness and group status at loot time (not kill time) remain limitations. CI and client verification pending.
