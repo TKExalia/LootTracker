@@ -800,6 +800,15 @@ function Tracker.OnLootReady(fromOpened)
                 if slot.itemKey then observed[slot.itemKey] = (observed[slot.itemKey] or 0) + (slot.qty or 1) end
             end
         end
+        if IsInGroup and LL.Plain(IsInGroup()) == false and observed and observedCoin ~= nil then
+            local complete = true
+            for _, slot in ipairs(snap.slots) do
+                if slot.kind ~= "coin" and (slot.kind ~= "item" or not slot.itemKey) then complete = false; break end
+            end
+            if complete then
+                Ledger.RecordSoloSample(corpse.npcID, name, observed, observedCoin, snap.slots)
+            end
+        end
         Ledger.RecordKill(corpse.npcID, name, observed, observedCoin)
         trace("kill: %s (#%d) %s", tostring(name), corpse.npcID, corpse.guid)
     end
