@@ -118,7 +118,7 @@ local function buildCanvas()
     canvas.portraitCheck:SetPoint("TOPLEFT", canvas.minimapCheck, "BOTTOMLEFT", 0, -4)
 
     canvas.skinRow = CreateFrame("Frame", nil, canvas)
-    canvas.skinRow:SetSize(340, 26)
+    canvas.skinRow:SetSize(300, 26)
     canvas.skinRow:SetPoint("TOPLEFT", canvas.portraitCheck, "BOTTOMLEFT", 4, -4)
     local skinLabel = W.CreateLabel(canvas.skinRow, "GameFontHighlight", "Window style:", "LEFT")
     skinLabel:SetPoint("LEFT")
@@ -126,14 +126,14 @@ local function buildCanvas()
     local previous = skinLabel
     for _, style in ipairs({{"modern", "Modern"}, {"blizzard", "Blizzard"}, {"runelite", "RuneLite"}}) do
         local skin = style[1]
-        local button = W.CreateButton(canvas.skinRow, style[2], 75, 22, function()
+        local button = W.CreateButton(canvas.skinRow, style[2], 62, 22, function()
             if settings().skin == skin then return end
             settings().skin = skin
             if UI.Rebuild then UI.Rebuild() end
             refreshToggles()
             LL.Fire("SETTINGS_CHANGED")
         end)
-        button:SetPoint("LEFT", previous, "RIGHT", 6, 0)
+        button:SetPoint("LEFT", previous, "RIGHT", 3, 0)
         canvas.skinButtons[skin] = button
         previous = button
     end
