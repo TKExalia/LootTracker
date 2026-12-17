@@ -484,3 +484,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## v0.4.174
 - Account and character soloFarming datasets record complete single-corpse observed windows only when IsInGroup explicitly false. Bestiary and unit tooltip prefer solo samples; fallback to mixed lifetime records labelled with * and mixed heading/tooltip. No historical deletion. Mixed fallback can still include new group receipts until first solo sample. Initial snapshot completeness and group status at loot time (not kill time) remain limitations. CI and client verification pending.
+
+## v0.4.175
+- Settings style row reduced to 300 units; three 62-unit buttons with 3-unit gaps instead of 75-unit buttons with 6-unit gaps. Preserves single row and tracking column alignment. Client visual verification pending.
