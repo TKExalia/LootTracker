@@ -251,12 +251,39 @@ function Widgets.AddResizeGrip(frame, minWidth, minHeight, onResized)
         grip:GetNormalTexture():SetVertexColor(0.5, 0.5, 0.55)
         grip:GetNormalTexture():SetAlpha(0.6)
     end
-    grip:SetScript("OnMouseDown", function() frame.ltSizing = true; frame:StartSizing("BOTTOMRIGHT") end)
-    grip:SetScript("OnMouseUp", function()
+    -- Preserve the visible top-left corner and the initial cursor offset.
+    -- Native StartSizing can re-anchor the window on this client.
+    local drag
+    local function finish()
+        if not drag then return end
+        drag = nil
         frame.ltSizing = nil
-        frame:StopMovingOrSizing()
+        grip:SetScript("OnUpdate", nil)
         if onResized then onResized() end
+    end
+    grip:SetScript("OnMouseDown", function(_, button)
+        if button ~= "LeftButton" or drag then return end
+        local left, top = frame:GetLeft(), frame:GetTop()
+        local scale = frame:GetEffectiveScale()
+        if not left or not top or not scale or scale <= 0 then return end
+        local x, y = GetCursorPosition()
+        drag = {x=x, y=y, width=frame:GetWidth(), height=frame:GetHeight(), scale=scale}
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+        frame.ltSizing = true
+        grip:SetScript("OnUpdate", function()
+            if not drag then return end
+            if IsMouseButtonDown and not IsMouseButtonDown("LeftButton") then finish(); return end
+            local cx, cy = GetCursorPosition()
+            local width = math.max(minWidth, drag.width + (cx - drag.x) / drag.scale)
+            local height = math.max(minHeight, drag.height - (cy - drag.y) / drag.scale)
+            frame:SetSize(width, height)
+        end)
     end)
+    grip:SetScript("OnMouseUp", function(_, button)
+        if button == "LeftButton" then finish() end
+    end)
+    frame:HookScript("OnHide", finish)
     frame:HookScript("OnSizeChanged", function()
         if frame.OnSizeChangedThrottled then frame:OnSizeChangedThrottled() end
     end)
