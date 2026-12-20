@@ -487,3 +487,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## v0.4.175
 - Settings style row reduced to 300 units; three 62-unit buttons with 3-unit gaps instead of 75-unit buttons with 6-unit gaps. Preserves single row and tracking column alignment. Client visual verification pending.
+
+## v0.4.176
+- Replace native StartSizing in shared resize grip with cursor deltas scaled to frame coordinates, fixed top-left anchor, minimum dimensions and release/hide cleanup. Existing position save callback retained. Client visual verification pending.
