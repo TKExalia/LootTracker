@@ -1,3 +1,6 @@
+## v0.4.176
+- Prevent tracker window jumps during bottom-right resizing by preserving its top-left anchor and cursor offset.
+
 ## v0.4.175
 - Fit window style buttons within the Appearance settings column.
 
