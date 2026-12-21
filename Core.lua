@@ -119,6 +119,7 @@ LL.DEFAULTS = {
         viewMode = "session",
         newSessionOnLogin = true,
         sortMode = "recent",
+        equipmentPricing = "auction",
         compact = false,
         showUnclaimed = true,
         otherLootAlerts = true,
