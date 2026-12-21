@@ -428,8 +428,9 @@ local function bagSnapshot()
                 if info and LL.Plain(info.itemID) then
                     local guid = LL.Plain(C_Item.GetItemGUID(ItemLocation:CreateFromBagAndSlot(bag, slot)))
                     local id, suffix = Items.ParseLink(LL.Plain(info.hyperlink))
-                    if not guid or not id then return nil, "missing GUID or link at " .. bag .. ":" .. slot end
-                    out[guid] = {key = Items.Key(id, suffix), count = LL.Plain(info.stackCount)}
+                    local count = LL.Plain(info.stackCount)
+                    if not guid or not id or type(count) ~= "number" or count <= 0 then return nil, "missing GUID, count or link at " .. bag .. ":" .. slot end
+                    out[guid] = {key = Items.Key(id, suffix), count = count}
                 end
             end
         end
@@ -439,15 +440,30 @@ local function bagSnapshot()
     return ok and result or nil
 end
 
+Tracker.SnapshotBags = bagSnapshot
+
 local function matchNewGuid(key, qty, before, after)
-    if qty ~= 1 or not before then return nil end
+    if not before or type(qty) ~= "number" or qty <= 0 then return nil end
     after = after or bagSnapshot()
     if not after then return nil end
     local found
+    -- Only attribute a receipt when one stack increased by exactly the
+    -- receipt quantity, with no other changes to this item's stacks.
+    for guid, item in pairs(before) do
+        if item.key == key then
+            local current = after[guid]
+            if not current or current.key ~= key or current.count < item.count then return nil end
+        end
+    end
     for guid, item in pairs(after) do
-        if not before[guid] and item.key == key and item.count == 1 then
-            if found then trace("GUID ambiguous for %s", key); return nil end
-            found = guid
+        if item.key == key then
+            local prior = before[guid]
+            if prior and prior.key ~= key then return nil end
+            local delta = item.count - (prior and prior.count or 0)
+            if delta > 0 then
+                if found or delta ~= qty then trace("GUID ambiguous for %s", key); return nil end
+                found = guid
+            end
         end
     end
     if found then before[found] = after[found] end
@@ -481,7 +497,7 @@ function Tracker.ResolvePendingGuids(reason)
             local first = group[1]
             local safe = #group > 1
             for _, p in ipairs(group) do
-                if p.npcID ~= first.npcID or p.before ~= first.before then safe = false end
+                if (p.qty or 1) ~= 1 or p.npcID ~= first.npcID or p.before ~= first.before then safe = false end
                 if #p.receipt ~= #first.receipt then safe = false
                 else
                     for i, ref in ipairs(p.receipt) do
@@ -525,9 +541,9 @@ function Tracker.ResolvePendingGuids(reason)
         elseif not pendingBaselineCurrent(p) or now > p.expires then
             trace("GUID expired %s", p.key); table.remove(pending, i)
         elseif after and (ambiguous[p.key] or 0) <= 1 then
-            local guid = matchNewGuid(p.key, 1, p.before, after)
+            local guid = matchNewGuid(p.key, p.qty or 1, p.before, after)
             if guid then
-                Ledger.AttachGuid(p.npcID, p.key, guid, p.receipt)
+                Ledger.AttachGuid(p.npcID, p.key, guid, p.receipt, p.qty or 1)
                 trace("GUID resolved %s via %s: %s", p.key, reason, guid)
                 table.remove(pending, i)
             else
@@ -1054,9 +1070,9 @@ function Tracker.OnChatLoot(text, playerName)
         if how == "direct container" then before = state.usedItem.before end
         local guid = matchNewGuid(itemKey, qty, before)
         local receipt = Ledger.RecordItem(npcID, itemKey, name, link, qty, guid)
-        if receipt and not guid and before and qty == 1 then
+        if receipt and not guid and before then
             state.guidPending = state.guidPending or {}
-            local pending = {key=itemKey, npcID=npcID, before=before, receipt=receipt, expires=now+2}
+            local pending = {key=itemKey, npcID=npcID, before=before, receipt=receipt, qty=qty, expires=now+2}
             if how == "direct container" then
                 pending.directUse = state.usedItem
                 pending.windowBaseline = state.bagBefore
