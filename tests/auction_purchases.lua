@@ -87,7 +87,7 @@ debit(400)
 assert(spent()==24200)
 
 local report=LL.Report.Build("session")
-assert(report.totals.total==600 and report.totals.itemCount==1 and report.totals.coin==100)
+assert(report.totals.grossTotal==600 and report.totals.total==-23600 and report.totals.itemCount==1 and report.totals.coin==100)
 assert(report.totals.auctionSpent==24200 and not report.anyUnpriced)
 local purchase
 for _,sec in ipairs(report.sections) do if sec.category=="auction" then purchase=sec end end
@@ -101,7 +101,12 @@ LL.DB.settings.characterLifetime=false
 local snapshot=L.Snapshot("session")
 local merged=L.MergeSnapshots({snapshot,snapshot})
 assert(merged.mobs[-8].items["4461:0"].purchaseCopper==26400)
-assert(LL.Report.Build("session",{snapshot=merged,activeSeconds=3600}).totals.auctionSpent==48400)
+local mergedReport=LL.Report.Build("session",{snapshot=merged,activeSeconds=3600}).totals
+assert(mergedReport.auctionSpent==48400 and mergedReport.total==-47200 and mergedReport.goldPerHour==-47200)
+for _,scope in ipairs({"session","hour","zone","alltime"}) do
+    local totals=LL.Report.Build(scope).totals
+    assert(totals.grossTotal==600 and totals.total==-23600)
+end
 L.Filter("4461:0","Raptor Hide")
 assert(spent()==24200)
 LL.DB.settings.show_auction=false
@@ -109,7 +114,24 @@ assert(spent()==0 and LL.Report.Build("session").totals.total==600)
 LL.DB.settings.show_auction=true
 assert(spent()==24200)
 local history=S.BuildHistoryEntry()
-assert(history.auctionSpent==24200 and history.total==600)
+assert(history.auctionSpent==24200 and history.grossTotal==600 and history.total==-23600)
+assert(S.HistoryTotal(history)==-23600)
+-- Old cached summaries were gross; do not rewrite them or double-deduct.
+local oldHistory={total=600,auctionSpent=24200,snapshot=snapshot}
+assert(S.HistoryTotal(oldHistory)==-23600 and oldHistory.total==600)
+assert(S.HistoryTotal({total=600})==600)
+assert(S.HistoryTotal({total=1200,snapshot=merged,combined=true})==-47200)
+local a={snapshot=snapshot,startTime=1,endTime=2,activeSeconds=1800}
+local b={snapshot=snapshot,startTime=3,endTime=4,activeSeconds=1800}
+LL.CharDB.history={a,b}
+local combined=S.CombineHistory("session",{[a]=true,[b]=true})
+assert(combined.total==-47200 and combined.grossTotal==1200 and combined.auctionSpent==48400)
+assert(S.HistoryTotal(combined)==-47200 and #combined.topItems==1)
+LL.CharDB.history={}
+local searched=LL.Report.Build("session",nil,false,"auction purchases")
+assert(searched.totals.total==-24200 and searched.totals.grossTotal==0)
+local noPurchases=LL.Report.Build("session",nil,false,"farm")
+assert(noPurchases.totals.auctionSpent==0)
 assert(#history.topMobs==1 and #history.topItems==1 and history.topItems[1].itemKey=="100:0")
 
 -- Wallet before success: prove exact debit but wait for success.
@@ -175,4 +197,32 @@ assert(L.Snapshot("session").mobs[-8].actions==43)
 S.Restart("AH test")
 assert(spent()==0 and spent("alltime")==25420)
 assert(LL.Report.Build("session",S.History()[1]).totals.auctionSpent==11620)
-print("AH expenditure live trace, exact confirmation, scope isolation and archive regressions passed")
+-- Screenshot regression: two crafted items at 3096c each; 23989c spent.
+-- Exact rate uses elapsed scope time, not wallet balance.
+local screenshot={mobs={
+    [-6]={name="Crafting",actions=2,items={["4455:0"]={name="Raptor Hide Harness",count=2}},unclaimed={}},
+    [-8]={name="Auction Purchases",actions=100,items={["4461:0"]={name="Raptor Hide",count=60,purchaseCopper=13029},["4234:0"]={name="Heavy Leather",count=40,purchaseCopper=10960}},unclaimed={}},
+},unattributed={items={},unclaimed={},coin=0}}
+local price=LL.Pricing.GetBestPrice
+LL.Pricing.GetBestPrice=function(key) if key=="4455:0" then return 3096,"vendor" end; return price(key) end
+local result=LL.Report.Build("session",{snapshot=screenshot,activeSeconds=263}).totals
+assert(result.grossTotal==6192 and result.auctionSpent==23989 and result.total==-17797)
+assert(result.goldPerHour==-17797/(263/3600))
+assert(LL.Report.Build("session",{snapshot=screenshot,activeSeconds=59}).totals.goldPerHour==nil)
+screenshot.unattributed.coin=17797
+assert(LL.Report.Build("session",{snapshot=screenshot,activeSeconds=263}).totals.total==0)
+screenshot.unattributed.coin=20000
+assert(LL.Report.Build("session",{snapshot=screenshot,activeSeconds=263}).totals.total==2203)
+-- Currency APIs only accept nonnegative amounts; preserve the sign outside
+-- the magnitude formatting, including short history summaries.
+local core={}
+function CreateFrame() return {SetScript=function() end,RegisterEvent=function() end} end
+assert(loadfile("Core.lua"))("LootTracker",core)
+assert(core.FormatMoney(-17797)=="-1g 77s 97c")
+assert(core.FormatMoney(6192)=="61s 92c")
+assert(core.FormatMoney(0)=="0c" and core.FormatMoney(-0.5)=="0c")
+assert(core.FormatMoneyShort(-17797)=="-1.8g")
+assert(core.FormatMoneyShort(-990)=="-9s" and core.FormatMoneyShort(-12)=="-12c")
+C_CurrencyInfo={GetCoinTextureString=function(c) assert(c>=0); return tostring(c).."[coin]" end}
+assert(core.FormatMoney(-12.9)=="-12[coin]" and core.FormatMoney(12.9)=="12[coin]")
+print("AH expenditure live trace, exact confirmation, signed net summary, scope isolation and archive regressions passed")

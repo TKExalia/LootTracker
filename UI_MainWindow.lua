@@ -126,7 +126,7 @@ local function showHeaderTooltip(frame)
         GameTooltip:SetOwner(frame, "ANCHOR_RIGHT")
         GameTooltip:SetText(sec.name, 1, 1, 1)
         GameTooltip:AddDoubleLine("Confirmed gold spent", LL.FormatMoney(sec.value), 1, 1, 1, 1, 0.35, 0.35)
-        GameTooltip:AddLine("Separate from loot value and gold/hour.", 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine("Deducted from total value and gold/hour.", 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
         return
     end
@@ -656,10 +656,15 @@ end
 -- Summary and strip text
 -- ---------------------------------------------------------------------
 
+local function summaryMoney(copper)
+    local text = LL.FormatMoney(copper)
+    return copper <= -1 and ("|cffff5555" .. text .. "|r") or text
+end
+
 local function rateText(total, kills, seconds)
     if not seconds or seconds < 60 then return "--", "--" end
     local hours = seconds / 3600
-    return LL.FormatMoney(total / hours), string.format("%.0f", kills / hours)
+    return summaryMoney(total / hours), string.format("%.0f", kills / hours)
 end
 
 local function sessionSummary(report)
@@ -667,27 +672,31 @@ local function sessionSummary(report)
     local seconds = displayedHistoryEntry and t.activeSeconds or LL.Ledger.ScopeSeconds(lastScope)
     local gph = rateText(t.total, t.kills, seconds)
     if W.IsRuneLite() then
-        return "Time: " .. LL.FormatDuration(seconds), "GPH: " .. gph, "Total: " .. LL.FormatMoney(t.total)
+        return "Time: " .. LL.FormatDuration(seconds), "GPH: " .. gph, "Total: " .. summaryMoney(t.total)
     end
-    return LL.FormatDuration(seconds), gph .. " /hr", LL.FormatMoney(t.total)
+    return LL.FormatDuration(seconds), gph .. " /hr", summaryMoney(t.total)
 end
 
 local function allTimeSummary(report)
     local t = report.totals
-    return string.format("%d %s", t.kills, t.kills == 1 and "kill" or "kills"), string.format("%d items", t.itemCount), LL.FormatMoney(t.total)
+    return string.format("%d %s", t.kills, t.kills == 1 and "kill" or "kills"), string.format("%d items", t.itemCount), summaryMoney(t.total)
 end
 
 local function setSummary(a, b, c)
     window.summary[1]:SetText(a)
     window.summary[2]:SetText(b)
     window.summary[3]:SetText(c)
+    local allTime = lastScope == "alltime"
+    if window.summaryAllTime ~= allTime and window.layoutSummary then
+        window.layoutSummary()
+    end
 end
 
 local function stripText(report)
     local t = report.totals
     local seconds = LL.Session.GetActiveSeconds()
     local gph = rateText(t.total, t.kills, seconds)
-    return string.format("%s%s%s/hr%s%s", LL.FormatDuration(seconds), SEP, gph, SEP, LL.FormatMoney(t.total))
+    return string.format("%s%s%s/hr%s%s", LL.FormatDuration(seconds), SEP, gph, SEP, summaryMoney(t.total))
 end
 
 local function layoutContent()
@@ -1038,13 +1047,18 @@ local function createWindow()
         window.summary[i] = label
     end
     local function layoutSummary(self)
-        local width = self:GetWidth() / 3
+        window.summaryAllTime = lastScope == "alltime"
+        local fractions = window.summaryAllTime and {1/3, 1/3, 1/3} or {0.23, 0.41, 0.36}
+        local width, offset = self:GetWidth(), 0
         for i, label in ipairs(self.labels) do
+            local column = width * fractions[i]
             label:ClearAllPoints()
-            label:SetPoint("LEFT", self, "LEFT", (i - 1) * width, 0)
-            label:SetWidth(width)
+            label:SetPoint("LEFT", self, "LEFT", offset, 0)
+            label:SetWidth(column)
+            offset = offset + column
         end
     end
+    window.layoutSummary = function() layoutSummary(summaryRow) end
     summaryRow.labels = window.summary
     summaryRow:SetScript("OnSizeChanged", layoutSummary)
     layoutSummary(summaryRow)

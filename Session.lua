@@ -130,6 +130,8 @@ function Session.BuildHistoryEntry(label)
     if LL.Report then
         local report = LL.Report.Build("session")
         entry.itemValue = report.totals.itemValue or 0
+        entry.coin = report.totals.coin or 0
+        entry.grossTotal = report.totals.grossTotal
         -- Value-sorted view regardless of the user's current sort setting.
         local sections = {}
         entry.auctionSpent = report.totals.auctionSpent or 0
@@ -155,8 +157,28 @@ function Session.BuildHistoryEntry(label)
         end)
         entry.topMobs = topMobs(sections, 5)
     end
-    entry.total = entry.itemValue + entry.coin
+    entry.grossTotal = entry.grossTotal or entry.itemValue + entry.coin
+    entry.total = entry.grossTotal - (entry.auctionSpent or 0)
     return entry
+end
+
+-- Older archives saved gross totals. Interpret them at display time, without
+-- rewriting history or subtracting costs twice from newly archived records.
+function Session.HistoryAuctionSpent(entry)
+    if entry.auctionSpent ~= nil then return entry.auctionSpent end
+    -- Pre-net combined archives omitted the cached expenditure field but
+    -- retained the exact purchase records in their merged snapshot.
+    local purchases = entry.snapshot and entry.snapshot.mobs and entry.snapshot.mobs[-8]
+    local spent = 0
+    for _, item in pairs(purchases and purchases.items or {}) do
+        spent = spent + (item.purchaseCopper or 0)
+    end
+    return spent
+end
+
+function Session.HistoryTotal(entry)
+    if entry.grossTotal ~= nil then return entry.total or 0 end
+    return (entry.total or 0) - Session.HistoryAuctionSpent(entry)
 end
 
 -- Persistent per-character provenance; imported records retain their original IDs.
@@ -262,7 +284,12 @@ function Session.CombineHistory(scope, selected)
     local report = LL.Report.Build(scope, entry)
     entry.kills, entry.coin, entry.itemValue, entry.total =
         report.totals.kills, report.totals.coin, report.totals.itemValue, report.totals.total
-    entry.topMobs, entry.topItems = topMobs(report.sections, 5), topItems(report.sections, 10)
+    entry.grossTotal, entry.auctionSpent = report.totals.grossTotal, report.totals.auctionSpent
+    local sections = {}
+    for _, sec in ipairs(report.sections) do
+        if sec.category ~= "auction" then sections[#sections+1] = sec end
+    end
+    entry.topMobs, entry.topItems = topMobs(sections, 5), topItems(sections, 10)
     table.insert(history, 1, entry)
     -- Do not evict originals merely because a combination was created.
     LL.Fire("HISTORY_CHANGED")

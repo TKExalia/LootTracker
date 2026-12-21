@@ -228,10 +228,11 @@ end)
 -- ---------------------------------------------------------------------
 
 function LL.FormatMoney(copper)
-    copper = math.floor(tonumber(copper) or 0)
-    if copper < 0 then copper = 0 end
+    copper = tonumber(copper) or 0
+    local sign = copper <= -1 and "-" or ""
+    copper = math.floor(math.abs(copper))
     if C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString then
-        return C_CurrencyInfo.GetCoinTextureString(copper)
+        return sign .. C_CurrencyInfo.GetCoinTextureString(copper)
     end
     local g = math.floor(copper / 10000)
     local s = math.floor((copper % 10000) / 100)
@@ -240,20 +241,22 @@ function LL.FormatMoney(copper)
     if g > 0 then parts[#parts + 1] = g .. "g" end
     if s > 0 then parts[#parts + 1] = s .. "s" end
     if c > 0 or #parts == 0 then parts[#parts + 1] = c .. "c" end
-    return table.concat(parts, " ")
+    return sign .. table.concat(parts, " ")
 end
 
 function LL.FormatMoneyShort(copper)
-    copper = math.floor(tonumber(copper) or 0)
+    copper = tonumber(copper) or 0
+    local sign = copper <= -1 and "-" or ""
+    copper = math.floor(math.abs(copper))
     if copper >= 10000 then
         local g = copper / 10000
         local s = string.format("%.1f", g)
         s = s:gsub("%.0$", "")
-        return s .. "g"
+        return sign .. s .. "g"
     elseif copper >= 100 then
-        return math.floor(copper / 100) .. "s"
+        return sign .. math.floor(copper / 100) .. "s"
     end
-    return copper .. "c"
+    return sign .. copper .. "c"
 end
 
 function LL.FormatDuration(seconds)

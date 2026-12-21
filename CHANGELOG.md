@@ -1,3 +1,8 @@
+## v0.4.186
+- Deduct confirmed Auction House expenditure from the displayed total and gold/hour in every scope, including the compact strip, history and slash reports. Preserve gross value, counted vendor proceeds and loot counts; negative balances and rates are displayed correctly.
+- Update archived-session summaries without mutating old history or deducting costs twice; preserve category and source-search filtering behavior. Give the two money columns more room in timed scope headers.
+- Add net positive, negative and zero totals, exact rate, signed currency and archive regression coverage.
+
 ## v0.4.185
 - Fix rapid merchant sale bursts where inventory changes and wallet payments arrive separately: preserve the original baseline and click evidence until the burst settles, instead of discarding incomplete transactions at a fixed deadline.
 - Reconcile immediately when complete, otherwise use a bounded quiet window. Expand mismatch diagnostics and add a regression that fails on v0.4.184.

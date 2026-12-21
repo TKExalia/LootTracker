@@ -39,7 +39,7 @@ local function printReport(scope)
     else
         LL.Print(string.format("Total %s (%d kills, %d items)", LL.FormatMoney(t.total), t.kills, t.itemCount))
     end
-    if (t.auctionSpent or 0) > 0 then LL.Print("Auction House spent: " .. LL.FormatMoney(t.auctionSpent) .. " (separate from total)") end
+    if (t.auctionSpent or 0) > 0 then LL.Print("Auction House spent: " .. LL.FormatMoney(t.auctionSpent) .. " (deducted from total)") end
     if report.anyUnpriced then LL.Print(GREY .. "Some items have no price yet.|r") end
 end
 
