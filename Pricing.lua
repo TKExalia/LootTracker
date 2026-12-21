@@ -20,6 +20,7 @@ local availability = {}
 local memo = {}
 local pending = {}
 local materialMemo = {}
+local enchanting
 
 local VENDOR = {
     id = "vendor",
@@ -91,6 +92,50 @@ end
 local function isEquipment(info)
     return info and (info.classID == 2 or info.classID == 4)
         and (info.quality == 2 or info.quality == 3 or info.quality == 4)
+end
+
+-- Item binding is the acquisition rule, not the current soulbound status
+-- of an inventory instance. Freshly looted BoE and BoU gear is transferable.
+-- Quest/account-bound and unknown binding types cannot safely be auctioned.
+local function transferable(info)
+    return info and (info.bindType == 0 or info.bindType == 2 or info.bindType == 3)
+end
+
+local function knowsDisenchant()
+    local function known(fn, ...)
+        if type(fn) ~= "function" then return nil end
+        local ok, value = pcall(fn, ...)
+        if ok then return LL.Plain(value) end
+    end
+    -- Prefer the spell-book API used by SkillUpForever on this client.
+    if C_SpellBook and Enum and Enum.SpellBookSpellBank then
+        local value = known(C_SpellBook.IsSpellKnown, 13262, Enum.SpellBookSpellBank.Player)
+        if type(value) == "boolean" then return value end
+    end
+    local legacy = known(IsSpellKnown, 13262)
+    if type(legacy) == "boolean" then return legacy end
+    local player = known(IsPlayerSpell, 13262)
+    if type(player) == "boolean" then return player end
+    -- Fallback for clients lacking a readable spell-known API.
+    if GetProfessions and GetProfessionInfo then
+        local ok, result = pcall(function()
+            local first, second = GetProfessions()
+            for _, profession in pairs({LL.Plain(first), LL.Plain(second)}) do
+                local _, _, _, _, _, _, skillLine = GetProfessionInfo(profession)
+                if LL.Plain(skillLine) == 333 then return true end
+            end
+            return false
+        end)
+        if ok and result == true then return true end
+    end
+    -- Missing/restricted profession information must not inflate BoP values.
+    return false
+end
+
+local function canDisenchant(info)
+    if transferable(info) then return true end
+    if enchanting == nil then enchanting = knowsDisenchant() end
+    return enchanting
 end
 
 local function buddyAPI()
@@ -167,9 +212,9 @@ function Pricing.GetBestPrice(itemKey, link)
     local itemID = Items.SplitKey(itemKey)
     local info = Items.Info(link or itemKey)
     if not info and itemID then pending[itemID] = true end
-    -- Until class/quality are known, defer valuation rather than temporarily
-    -- inflating potentially disenchantable equipment with a direct AH quote.
-    if mode ~= "auction" and not info then return nil, nil end
+    -- Until binding and other metadata are loaded, don't quote an AH
+    -- value that could be impossible for a bind-on-pickup item.
+    if not info then return nil, nil end
     local bestPrice, bestLabel, bestPriority = nil, nil, -1
 
     local function consider(provider)
@@ -184,7 +229,8 @@ function Pricing.GetBestPrice(itemKey, link)
 
     consider(VENDOR)
     if mode ~= "auction" and isEquipment(info) then
-        local normal, boosted = disenchantPrices(itemID)
+        local normal, boosted
+        if canDisenchant(info) then normal, boosted = disenchantPrices(itemID) end
         -- Vendor wins ties; ordinary DE wins ties with Salvager (including
         -- shard-only and crystal-only results).
         if normal and (not bestPrice or normal > bestPrice) then
@@ -193,7 +239,7 @@ function Pricing.GetBestPrice(itemKey, link)
         if mode == "salvager" and boosted and (not bestPrice or boosted > bestPrice) then
             bestPrice, bestLabel = boosted, "Salvager"
         end
-    elseif not info or info.quality ~= 0 then
+    elseif info.quality ~= 0 and transferable(info) then
         for _, provider in ipairs(providers) do consider(provider) end
     end
 
@@ -206,25 +252,39 @@ end
 -- Every provider's answer, for /lt debugprice.
 function Pricing.Explain(itemKey, link)
     local itemID = Items.SplitKey(itemKey)
+    local info = Items.Info(link or itemKey)
     local rows = {}
     local function row(provider)
         local available = isAvailable(provider)
+        local eligible = provider == VENDOR or (info and info.quality ~= 0 and transferable(info))
+        local reason
+        if available and not eligible then
+            reason = not info and "item data pending"
+                or info.quality == 0 and "vendor only"
+                or "not transferable"
+        end
         rows[#rows + 1] = {
             id = provider.id,
             label = provider.label,
             available = available,
-            price = available and ask(provider, itemKey, link, itemID) or nil,
+            price = available and eligible and ask(provider, itemKey, link, itemID) or nil,
+            reason = reason,
         }
     end
     row(VENDOR)
     for _, provider in ipairs(providers) do row(provider) end
     local normal, boosted
     local available = buddyAPI() ~= nil
-    if available and isEquipment(Items.Info(link or itemKey)) then
-        normal, boosted = disenchantPrices(itemID)
+    local reason
+    if available and isEquipment(info) then
+        if canDisenchant(info) then
+            normal, boosted = disenchantPrices(itemID)
+        else
+            reason = "requires Enchanting on this character"
+        end
     end
-    rows[#rows+1] = { id = "disenchant", label = "DE", available = available, price = normal }
-    rows[#rows+1] = { id = "salvager", label = "Salvager", available = available, price = boosted }
+    rows[#rows+1] = { id = "disenchant", label = "DE", available = available, price = normal, reason = reason }
+    rows[#rows+1] = { id = "salvager", label = "Salvager", available = available, price = boosted, reason = reason }
     return rows
 end
 
@@ -239,8 +299,20 @@ LL.RegisterEvent("ITEM_DATA_LOAD_RESULT", function(_, itemID)
 end)
 
 LL.RegisterEvent("PLAYER_LOGIN", function()
+    enchanting = knowsDisenchant()
     Pricing.Refresh()
 end)
+
+-- Learning/unlearning Enchanting can change the value of nontransferable
+-- gear without any auction data changing. Reprice only when eligibility changes.
+local function professionChanged()
+    local now = knowsDisenchant()
+    if enchanting == now then return end
+    enchanting = now
+    Pricing.Flush()
+end
+LL.RegisterEvent("SKILL_LINES_CHANGED", professionChanged)
+LL.RegisterEvent("SPELLS_CHANGED", professionChanged)
 
 -- Optional pricing addons may load after PLAYER_LOGIN.
 LL.RegisterEvent("ADDON_LOADED", function(_, name)
