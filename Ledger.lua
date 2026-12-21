@@ -352,6 +352,7 @@ local function merge(dst, src, preserveGuids)
             e.name, e.link = item.name or e.name, item.link or e.link
             e.count = e.count + item.count
             e.consumed = (e.consumed or 0) + (item.consumed or 0)
+            if item.saleCopper ~= nil then e.saleCopper = (e.saleCopper or 0) + item.saleCopper end
             if preserveGuids and field == "items" and item.guids then
                 e.guids = e.guids or {}
                 for guid in pairs(item.guids) do e.guids[guid] = true end
@@ -524,9 +525,43 @@ function Ledger.RecordContainerSample(npcID, name, observedItems)
     LL.Fire("LEDGER_CHANGED")
 end
 
+-- Conversion activities are logged alongside loot, but are not new farming
+-- income. Keeping them in their own source records preserves all scopes and
+-- the existing archive/reset/filter machinery without double counting.
+local CRAFT_SOURCE, SALE_SOURCE = -6, -7
+function Ledger.IsCommerceSource(id)
+    return id == CRAFT_SOURCE or id == SALE_SOURCE
+end
+
+local function recordCommerce(id, label, itemKey, name, link, qty, copper)
+    if type(qty) ~= "number" or qty <= 0 or qty % 1 ~= 0 or Ledger.IsFiltered(itemKey) then return false end
+    for _, container in ipairs({scopes()}) do
+        local rec = mobIn(container, id, label)
+        rec.actions = (rec.actions or 0) + qty
+        addItem(rec.items, itemKey, name, link, qty)
+        if copper ~= nil then
+            local entry = rec.items[itemKey]
+            entry.saleCopper = (entry.saleCopper or 0) + copper
+        end
+    end
+    LL.Fire("LEDGER_CHANGED")
+    return true
+end
+
+function Ledger.RecordCraft(itemKey, name, link, qty)
+    return recordCommerce(CRAFT_SOURCE, "Crafting", itemKey, name, link, qty)
+end
+
+function Ledger.RecordSale(itemKey, name, link, qty, copper)
+    if type(copper) ~= "number" or copper <= 0 or copper >= math.huge or copper % 1 ~= 0 then return false end
+    return recordCommerce(SALE_SOURCE, "Vendor Sales", itemKey, name, link, qty, copper)
+end
+
 function Ledger.CounterText(sec)
     local id = sec.npcID
     local n = sec.actions
+    if id == CRAFT_SOURCE then return (n or 0) .. " crafted" end
+    if id == SALE_SOURCE then return (n or 0) .. " sold" end
     if id == -1 then return n and (n .. (n == 1 and " catch" or " catches")) or "Catches not yet counted" end
     if id and id < 0 and (-id) % 1 == 0.25 then return n and (n .. " skinned") or "Skinning actions not yet counted" end
     if id and id < 0 and (-id) % 1 == 0.75 then return n and (n .. " completed") or "Quest rewards" end
@@ -812,11 +847,13 @@ end
 function Ledger.Totals(scope, snapshot)
     local container = snapshot or scopeTable(scope)
     local totals = { kills = 0, coin = container.unattributed.coin or 0, itemCount = 0 }
-    for _, rec in pairs(container.mobs) do
-        totals.kills = totals.kills + (rec.kills or 0)
-        totals.coin = totals.coin + (rec.coin or 0)
-        for key, entry in pairs(rec.items) do
-            if not Ledger.IsFiltered(key) then totals.itemCount = totals.itemCount + (entry.count or 0) end
+    for id, rec in pairs(container.mobs) do
+        if not Ledger.IsCommerceSource(id) then
+            totals.kills = totals.kills + (rec.kills or 0)
+            totals.coin = totals.coin + (rec.coin or 0)
+            for key, entry in pairs(rec.items) do
+                if not Ledger.IsFiltered(key) then totals.itemCount = totals.itemCount + (entry.count or 0) end
+            end
         end
     end
     for key, entry in pairs(container.unattributed.items) do
