@@ -493,3 +493,9 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## v0.4.177
 - Simplify solo mob tooltip label to Kill; retain Kill (mixed) for historical fallback. No statistical changes. Client visual verification pending.
+
+
+## v0.4.178
+- Pricing tab: vendor/auction (default), vendor/DE, vendor/Arcane Salvager. Conservative scope is quality 2–4, class 2 or 4 (weapons/armor, including items lacking a Buddy outcome table). Missing DE data/prices fall back to vendor; other loot retains normal pricing. Disenchant Buddy API v1 GetDisenchantResults supplies itemID outcomes. Match SkillUpForever DE v29 model: +0.5 expected dust/essence per eligible outcome, unchanged shards/crystals, 5% AH cut, no allocated consumable cost. Uses LootTracker auction providers (Auctionator item-ID material quote); different configured providers in SkillUpForever can produce different totals. Normal DE wins a tie with Salvager; vendor wins ties. Settings are account-wide and valuation-only; history and disenchant samples unchanged. No buff or enchanting requirement. Invalidate cached estimates on mode changes, auction DB updates/close, and late addon load. Bestiary refreshes on PRICES_CHANGED. Client verification pending.
+
+- Local syntax checks and all ten CI-listed regression scripts passed under texlua (Lua 5.3). Fixed the stale Tracker test clock stub and asserted the recorded disenchant sample; production attribution is unchanged. Lua 5.1 CI runtime and in-game visual/price matching remain to be verified.
