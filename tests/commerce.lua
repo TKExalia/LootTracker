@@ -26,6 +26,17 @@ function GetInstanceInfo() return "Test","none",nil,nil,nil,nil,nil,0 end
 function GetRealZoneText() return "Test" end
 C_Timer={After=function(_,fn) timers[#timers+1]=fn end}
 local money,rows,bagCounts=10000,{},{}
+local bags = {
+    ["loot-guid"]={key="10:0",count=2},
+    ["craft-guid"]={key="10:0",count=5},
+    ["old-10"]={key="10:0",count=1},
+    ["old-11"]={key="11:0",count=10},
+}
+LL.Tracker={SnapshotBags=function()
+    local result={}
+    for guid,item in pairs(bags) do result[guid]={key=item.key,count=item.count} end
+    return result
+end}
 function GetMoney() return money end
 function GetNumBuybackItems() return #rows end
 function GetBuybackItemLink(i) return "item:"..rows[i].id end
@@ -43,10 +54,10 @@ assert(loadfile("Ledger.lua"))("LootTracker",LL)
 assert(loadfile("Report.lua"))("LootTracker",LL)
 assert(loadfile("Commerce.lua"))("LootTracker",LL)
 local L,C=LL.Ledger,LL.Commerce
-L.RecordItem(123,"10:0","Loot","item:10",2)
+L.RecordItem(123,"10:0","Loot","item:10",2,"loot-guid")
 L.RecordCoin(123,100)
-fire("TRADE_SKILL_ITEM_CRAFTED_RESULT",{itemID=10,quantity=3,hyperlink="item:10"})
-fire("TRADE_SKILL_ITEM_CRAFTED_RESULT",{itemID=10,quantity=2,hyperlink="item:10"})
+fire("TRADE_SKILL_ITEM_CRAFTED_RESULT",{itemID=10,quantity=3,hyperlink="item:10",itemGUID="craft-guid"})
+fire("TRADE_SKILL_ITEM_CRAFTED_RESULT",{itemID=10,quantity=2,hyperlink="item:10",itemGUID="craft-guid"})
 fire("TRADE_SKILL_ITEM_CRAFTED_RESULT",{itemID=10,quantity=3,hyperlink="item:10",isEnchant=true})
 fire("TRADE_SKILL_ITEM_CRAFTED_RESULT",{itemID=10,quantity=0,hyperlink="item:10"})
 assert(LL.DB.mobs[-6].items["10:0"].count==5 and LL.DB.mobs[-6].actions==5)
@@ -61,18 +72,25 @@ rows[2]={id=10,qty=2,price=200}
 fire("MERCHANT_UPDATE")
 assert(not LL.DB.mobs[-7])
 money=10200
-fire("PLAYER_MONEY"); tick()
+-- Bag data may arrive after the money/buyback notifications.
+fire("PLAYER_MONEY")
+bags["loot-guid"]=nil
+fire("BAG_UPDATE_DELAYED"); tick()
 assert(LL.DB.mobs[-7].items["10:0"].count==2)
 assert(LL.DB.mobs[-7].items["10:0"].saleCopper==200)
+assert(LL.DB.mobs[-7].items["10:0"].creditedCopper==200)
+assert(LL.DB.mobs[123].items["10:0"].consumed==2)
 -- Wallet first, then list. Full list and one evicted entry.
 money=10300
 fire("PLAYER_MONEY")
 rows[3]={id=10,qty=1,price=100}
+bags["old-10"]=nil
 fire("MERCHANT_UPDATE"); tick()
 assert(LL.DB.mobs[-7].items["10:0"].count==3)
 rows={{id=10,qty=2,price=200},{id=10,qty=1,price=100},{id=11,qty=1,price=50}}
 money=10350
 bagCounts[11]=9
+bags["old-11"].count=9
 fire("MERCHANT_UPDATE"); tick()
 assert(LL.DB.mobs[-7].items["11:0"].saleCopper==50)
 -- Purchases/repairs and buyback are not sales.
@@ -93,7 +111,7 @@ fire("MERCHANT_CLOSED")
 rows={{id=11,qty=1,price=50},{id=11,qty=1,price=50},{id=11,qty=1,price=50}}
 bagCounts[11]=9
 fire("MERCHANT_SHOW")
-money=10400; bagCounts[11]=8
+money=10400; bagCounts[11]=8; bags["old-11"].count=8
 fire("MERCHANT_UPDATE"); fire("PLAYER_MONEY"); tick()
 assert(LL.DB.mobs[-7].items["11:0"].count==2)
 money=10450 -- no bag disappearance
@@ -103,17 +121,59 @@ fire("MERCHANT_CLOSED")
 -- All three activity types remain independently visible. Craft gross
 -- and actual merchant payments can't double-count farmed materials.
 local report=LL.Report.Build("session")
-assert(report.totals.total==1100 and report.totals.itemCount==2)
-assert(report.totals.craftedValue==2500 and report.totals.vendorProceeds==400)
+assert(report.totals.total==2800 and report.totals.itemCount==7)
+assert(report.totals.craftedValue==2500 and report.totals.vendorProceeds==200)
+assert(report.totals.grossVendorProceeds==400)
 local sales
 for _, sec in ipairs(report.sections) do if sec.category=="vendor" then sales=sec end end
-assert(sales and sales.value==400 and sales.actions==5)
+assert(sales and sales.value==200 and sales.actions==5 and sales.creditedQty==2 and sales.grossSaleCopper==400)
 assert(L.Snapshot("hour").mobs[-7].items["10:0"].saleCopper==300)
 local merged=L.MergeSnapshots({L.Snapshot("session"),L.Snapshot("session")})
 assert(merged.mobs[-7].items["10:0"].saleCopper==600)
 assert(merged.mobs[-6].items["10:0"].count==10)
-assert(L.Totals("session",merged).itemCount==4)
+assert(merged.mobs[-7].items["10:0"].creditedCopper==400)
+assert(merged.mobs[-7].items["10:0"].creditedQty==4)
+assert(L.Totals("session",merged).itemCount==14)
 LL.DB.settings.show_vendor=false
 local hidden=LL.Report.Build("session")
-assert(hidden.totals.vendorProceeds==0 and hidden.totals.total==1100)
-print("crafting, merchant sales, archive and farming total regressions passed")
+assert(hidden.totals.vendorProceeds==0 and hidden.totals.total==2600)
+print("crafting, merchant sales, archive and scope total regressions passed")
+
+-- Screenshot case: eight identical items obtained before the session,
+-- one newly crafted; sell all nine. Only one receipt is session earnings.
+LL.DB.settings.show_vendor=true
+for i=1,8 do L.RecordItem(123,"20:0","Harness","item:20",1,"old-harness-"..i) end
+LL.CharDB.session={mobs={},unattributed={coin=0,items={},unclaimed={}}}
+fire("TRADE_SKILL_ITEM_CRAFTED_RESULT",{itemID=20,quantity=1,hyperlink="item:20",itemGUID="new-harness"})
+assert(LL.Report.Build("session").totals.total==500)
+local sold={{guid="new-harness",qty=1,beforeQty=1}}
+for i=1,8 do sold[#sold+1]={guid="old-harness-"..i,qty=1,beforeQty=1} end
+L.RecordSale("20:0","Harness","item:20",9,27864,sold)
+local session=L.Snapshot("session")
+assert(session.mobs[-6].items["20:0"].consumed==1)
+assert(session.mobs[-7].items["20:0"].saleCopper==27864)
+assert(session.mobs[-7].items["20:0"].creditedCopper==3096)
+assert(session.mobs[-7].items["20:0"].creditedQty==1)
+assert(LL.Report.Build("session").totals.total==3096)
+assert(LL.DB.mobs[-7].items["20:0"].creditedCopper==27864) -- all nine belong to account scope
+assert(LL.CharDB.lifetime.mobs[-7].items["20:0"].creditedCopper==27864)
+assert(L.Snapshot("hour").mobs[-7].items["20:0"].creditedQty==9)
+-- Unknown sale GUIDs are visible but do not consume or credit anything.
+L.RecordSale("20:0","Harness","item:20",1,3096,{{guid="not-recorded",qty=1,beforeQty=1}})
+assert(LL.Report.Build("session").totals.total==3096)
+
+-- Stack attribution: three tracked pieces and seven older/untracked pieces.
+-- Selling eight proves one tracked piece was sold; remaining two are
+-- credited when the remainder is sold. Never subtract unproven units.
+L.RecordItem(124,"30:0","Stack","item:30",2,"mixed-guid")
+local receipt=L.RecordItem(125,"30:0","Stack","item:30",1)
+L.AttachGuid(125,"30:0","mixed-guid",receipt,1)
+L.RecordSale("30:0","Stack","item:30",8,800,{{guid="mixed-guid",qty=8,beforeQty=10}})
+assert(session.mobs[-7].items["30:0"].creditedQty==1)
+assert(session.mobs[-7].items["30:0"].creditedCopper==100)
+L.RecordSale("30:0","Stack","item:30",2,200,{{guid="mixed-guid",qty=2,beforeQty=2}})
+assert(session.mobs[-7].items["30:0"].creditedQty==3)
+assert(session.mobs[124].items["30:0"].consumed==2)
+assert(session.mobs[125].items["30:0"].consumed==1)
+assert(LL.Report.Build("session").totals.total==3396)
+print("session-only proceeds, historical inventory and mixed-stack regressions passed")
