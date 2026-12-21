@@ -79,7 +79,7 @@ local function printPrice(arg)
     local info = LL.Items.Info(link or itemKey)
     LL.Print(string.format("%s (%s)%s", info and info.name or ("item " .. itemKey), itemKey, info and "" or " - not cached yet, try again in a moment"))
     for _, row in ipairs(LL.Pricing.Explain(itemKey, link)) do
-        LL.Print(string.format("  %s: %s", row.label, row.price and LL.FormatMoney(row.price) or (row.available and "no data" or "not available")))
+        LL.Print(string.format("  %s: %s", row.label, row.price and LL.FormatMoney(row.price) or row.reason or (row.available and "no data" or "not available")))
     end
     local best, label = LL.Pricing.GetBestPrice(itemKey, link)
     LL.Print("  best: " .. (best and (LL.FormatMoney(best) .. " (" .. label .. ")") or "none"))
