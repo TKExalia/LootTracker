@@ -346,6 +346,17 @@ for _,event in ipairs({"ZONE_CHANGED_NEW_AREA","PLAYER_ENTERING_WORLD"}) do
         if zoneFilter=="current" then refresh() end
     end)
 end
+-- Revalue the displayed ranking and detail pane when the pricing policy
+-- changes or auction/item data is refreshed. Coalesce bursts of item loads.
+local priceRefreshQueued = false
+LL.On("PRICES_CHANGED", function()
+    if not window or not window:IsShown() or priceRefreshQueued then return end
+    priceRefreshQueued = true
+    C_Timer.After(0, function()
+        priceRefreshQueued = false
+        refresh()
+    end)
+end)
 function UI.OpenBestiary()
     if not window then create(); window:Show(); refresh()
     elseif window:IsShown() then window:Hide()
