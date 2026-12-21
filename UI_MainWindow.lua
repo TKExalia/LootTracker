@@ -219,6 +219,10 @@ local function initHeader(frame, data)
                 texture = "Interface\\Icons\\INV_Misc_QuestionMark"
             elseif sec.category == "scroll" then
                 texture = LL.Items.Icon(-id-1000) or "Interface\\Icons\\INV_Scroll_03"
+            elseif id == -6 then
+                texture = "Interface\\Icons\\Trade_BlackSmithing"
+            elseif id == -7 then
+                texture = "Interface\\Icons\\INV_Misc_Coin_02"
             elseif id == -1 then
                 texture = "Interface\\Icons\\Trade_Fishing"
             elseif id == -2 or (id and id < 0 and (-id) % 1 == 0.125) then
@@ -345,14 +349,18 @@ local function showEntryTooltip(button)
             GameTooltip:AddDoubleLine("Looted by others", "x" .. entry.count, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7)
             GameTooltip:AddLine(GREY .. "Not counted toward your total|r")
         else
-            GameTooltip:AddDoubleLine("Looted", "x" .. entry.count, 1, 1, 1, 1, 1, 1)
+            local quantityLabel = entry.commerce == "craft" and "Crafted" or entry.commerce == "vendor" and "Sold" or "Looted"
+            GameTooltip:AddDoubleLine(quantityLabel, "x" .. entry.count, 1, 1, 1, 1, 1, 1)
             if (entry.consumed or 0) > 0 then GameTooltip:AddDoubleLine("Consumed (excluded from value)", "x" .. entry.consumed) end
             if entry.unitPrice then
-                GameTooltip:AddDoubleLine("Unit price", LL.FormatMoney(entry.unitPrice) .. " " .. GREY .. "(" .. tostring(entry.priceLabel) .. ")|r", 1, 1, 1, 1, 1, 1)
-                GameTooltip:AddDoubleLine("Total", LL.FormatMoney(entry.value), 1, 1, 1, 1, 1, 1)
+                GameTooltip:AddDoubleLine(entry.commerce == "vendor" and "Average sale price" or "Unit price", LL.FormatMoney(entry.unitPrice) .. " " .. GREY .. "(" .. tostring(entry.priceLabel) .. ")|r", 1, 1, 1, 1, 1, 1)
+                GameTooltip:AddDoubleLine(entry.commerce == "vendor" and "Gold received" or entry.commerce == "craft" and "Gross output value" or "Total", LL.FormatMoney(entry.value), 1, 1, 1, 1, 1, 1)
             else
                 GameTooltip:AddLine(GREY .. "No price known yet|r")
             end
+        end
+        if entry.commerce then
+            GameTooltip:AddLine(GREY .. "Tracked separately from farming totals|r")
         end
         if entry.npcID then
             local scope = lastScope or "session"
