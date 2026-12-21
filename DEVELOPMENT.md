@@ -490,3 +490,6 @@ Settings redesigned into three tabs, with General default, appearance/tracking/t
 
 ## v0.4.176
 - Replace native StartSizing in shared resize grip with cursor deltas scaled to frame coordinates, fixed top-left anchor, minimum dimensions and release/hide cleanup. Existing position save callback retained. Client visual verification pending.
+
+## v0.4.177
+- Simplify solo mob tooltip label to Kill; retain Kill (mixed) for historical fallback. No statistical changes. Client visual verification pending.
