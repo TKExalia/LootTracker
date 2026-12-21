@@ -1,6 +1,6 @@
 -- Commerce: positively identified crafting results and verified merchant
--- sales. Both are separate from farming earnings: inventory conversions
--- must not add a second copy of the original loot's value.
+-- sales. Match sold inventory to tracked acquisition GUIDs, retaining
+-- gross receipts while crediting only the part earned in each scope.
 local _, LL = ...
 local Commerce = {}
 LL.Commerce = Commerce
@@ -33,8 +33,10 @@ function Commerce.OnCraftResult(data)
         link, name = info and info.link, info and info.name
     end
     local key = Items.Key(id, suffix or 0)
-    if Ledger.RecordCraft(key, name, link, qty) then
-        trace("crafted %s x%d (%s)", tostring(name or key), qty, key)
+    local guid = LL.Plain(data.itemGUID)
+    if type(guid) ~= "string" or guid == "" then guid = nil end
+    if Ledger.RecordCraft(key, name, link, qty, guid) then
+        trace("crafted %s x%d (%s) guid=%s", tostring(name or key), qty, key, tostring(guid))
     end
 end
 
@@ -59,7 +61,8 @@ local function snapshot()
                 if success and integer(LL.Plain(amount), 0) then bagCounts[id] = LL.Plain(amount) end
             end
         end
-        return {rows=rows, money=money, bagCounts=bagCounts}
+        local bags = LL.Tracker and LL.Tracker.SnapshotBags and LL.Tracker.SnapshotBags()
+        return {rows=rows, money=money, bagCounts=bagCounts, bags=bags}
     end)
     return ok and result or nil
 end
@@ -116,6 +119,56 @@ function Commerce.ConfirmedSales(before, after, merchantUpdate, limit)
     return nil
 end
 
+-- Combine identical confirmed buyback rows. A complete bag delta lets us
+-- distinguish a previously owned item from one recorded in this scope.
+local function groupedSales(sales)
+    local grouped, ordered = {}, {}
+    for _, row in ipairs(sales or {}) do
+        local group = grouped[row.key]
+        if not group then
+            group = {key=row.key, name=row.name, link=row.link, qty=0, copper=0}
+            grouped[row.key] = group
+            ordered[#ordered+1] = group
+        end
+        group.qty = group.qty + row.qty
+        group.copper = group.copper + row.copper
+    end
+    return ordered, grouped
+end
+
+function Commerce.MatchSold(before, after, sales)
+    local groups, byKey = groupedSales(sales)
+    if not before or not after or not before.bags or not after.bags then return groups, false end
+    local losses, increases, unrelated = {}, {}, false
+    for guid, item in pairs(before.bags) do
+        local current = after.bags[guid]
+        local left = current and current.key == item.key and current.count or 0
+        local lost = item.count-left
+        if lost > 0 then
+            if not byKey[item.key] then unrelated = true end
+            local list = losses[item.key] or {}
+            losses[item.key] = list
+            list[#list+1] = {guid=guid, qty=lost, beforeQty=item.count}
+        end
+    end
+    for guid, item in pairs(after.bags) do
+        local original = before.bags[guid]
+        local previous = original and original.key == item.key and original.count or 0
+        if item.count > previous then increases[item.key] = true end
+    end
+    local complete = not unrelated
+    for _, group in ipairs(groups) do
+        local list, count = losses[group.key] or {}, 0
+        for _, lost in ipairs(list) do count = count + lost.qty end
+        if count == group.qty and not increases[group.key] then
+            group.identities = list
+        else
+            complete = false
+        end
+    end
+    return groups, complete
+end
+
 local merchant
 local function settle(m, readAgain)
     if merchant ~= m then return end
@@ -132,14 +185,18 @@ local function settle(m, readAgain)
         end
         return
     end
-    for _, row in ipairs(sales) do
-        if Ledger.RecordSale(row.key,row.name,row.link,row.qty,row.copper) then
-            trace("vendor sale: %s x%d = %d", row.name or row.key, row.qty, row.copper)
+    local groups = Commerce.MatchSold(previous,current,sales)
+    for _, row in ipairs(groups) do
+        local recorded, matched = Ledger.RecordSale(row.key,row.name,row.link,row.qty,row.copper,row.identities)
+        if recorded then
+            trace("vendor sale: %s x%d = %d; session matched=%s; GUID evidence=%s", row.name or row.key, row.qty, row.copper,
+                tostring(matched), row.identities and tostring(#row.identities) or "unavailable")
         end
     end
 end
 
 function Commerce.OnMerchantShow()
+    if LL.Tracker and LL.Tracker.ResolvePendingGuids then LL.Tracker.ResolvePendingGuids("merchant open") end
     merchant = {baseline=snapshot()}
     merchant.latest = merchant.baseline
     trace("vendor tracking baseline: %s", merchant.baseline and tostring(#merchant.baseline.rows) or "unavailable")
@@ -152,9 +209,10 @@ function Commerce.OnMerchantChange(isMerchantUpdate)
     if isMerchantUpdate then m.updated = true end
     -- Commit already-complete transactions before the next auto-sell can
     -- evict their buyback rows. Wait only when the evidence is incomplete.
-    if Commerce.ConfirmedSales(m.baseline,m.latest,m.updated,MAX_BUYBACK_ITEMS) then
-        settle(m,false)
-        return
+    local sales = Commerce.ConfirmedSales(m.baseline,m.latest,m.updated,MAX_BUYBACK_ITEMS)
+    if sales then
+        local _, complete = Commerce.MatchSold(m.baseline,m.latest,sales)
+        if complete then settle(m,false); return end
     end
     if m.queued then return end
     m.queued = true
@@ -174,7 +232,12 @@ end
 function Commerce.OnMerchantClosed()
     local m = merchant
     if not m then return end
-    if m.queued then settle(m,false) end
+    if m.queued then
+        if m.latest and LL.Tracker and LL.Tracker.SnapshotBags then
+            m.latest.bags = LL.Tracker.SnapshotBags()
+        end
+        settle(m,false)
+    end
     merchant = nil
 end
 
@@ -186,4 +249,5 @@ optional("TRADE_SKILL_ITEM_CRAFTED_RESULT",function(_,data) Commerce.OnCraftResu
 optional("MERCHANT_SHOW",Commerce.OnMerchantShow)
 optional("MERCHANT_UPDATE",function() Commerce.OnMerchantChange(true) end)
 optional("PLAYER_MONEY",function() Commerce.OnMerchantChange(false) end)
+optional("BAG_UPDATE_DELAYED",function() Commerce.OnMerchantChange(false) end)
 optional("MERCHANT_CLOSED",Commerce.OnMerchantClosed)
