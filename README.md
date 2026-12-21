@@ -68,3 +68,7 @@ MIT - see [LICENSE](LICENSE). Based on [LootLedger by Daylight](https://github.c
 ### Developer regression tests
 
 Run `lua tests/ledger_guid.lua` with a local Lua interpreter. The harness uses mocked WoW APIs and does not replace in-game gameplay validation.
+
+### Crafting and vendor sales
+
+Crafting tracks actual created item quantities and their estimated gross output value. Vendor Sales tracks sold quantities and confirmed copper proceeds, independent of current price estimates. Both have their own source rows in each ledger scope and are excluded from farming totals and gold/hour to prevent double counting. Crafting does not deduct reagent costs, and vendor receipts are gross sales (not net of purchases, repairs or buybacks). Merchant sales that cannot be confirmed from buyback and money updates are skipped rather than guessed.
