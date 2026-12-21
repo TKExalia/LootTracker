@@ -1,3 +1,7 @@
+## v0.4.179
+- Respect item binding in all price modes: no direct auction value for nontransferable loot. In DE/Salvager modes, bound equipment requires Enchanting on the current character; transferable equipment remains eligible.
+- Reprice when Disenchant is learned or unlearned; show ineligible valuation reasons in /lt debugprice.
+
 ## v0.4.178
 - Add optional vendor vs normal disenchant or Arcane Salvager equipment valuation, excluding direct equipment auction prices. Use Disenchant Buddy outcomes and net material auction prices; preserve other pricing and all loot records.
 - Reprice open Bestiary and tracker on settings/auction price changes.
