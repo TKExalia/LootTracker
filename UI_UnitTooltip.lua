@@ -40,7 +40,7 @@ local function append(tooltip, data)
         if shift and count then amount = amount .. " (" .. count .. ")" end
         tooltip:AddDoubleLine(label, amount, 0.8,0.8,0.8,1,1,1)
     end
-    row(solo and "Kill (solo)" or "Kill (mixed)", kill, n, partial)
+    row(solo and "Kill" or "Kill (mixed)", kill, n, partial)
     row("Skin", skin, sn, sp)
     if kill and skin then row("Total", kill+skin, nil, partial or sp) end
 end
