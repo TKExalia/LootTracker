@@ -6,7 +6,7 @@ function date() return "12:00:00" end
 C_Container={GetContainerNumSlots=function(b) return b==0 and #bag or 0 end,GetContainerItemInfo=function(b,s) return {itemID=21228,hyperlink="trunk",stackCount=1} end}
 ItemLocation={CreateFromBagAndSlot=function(_,b,s) return s end}
 C_Item={GetItemGUID=function(s) return bag[s] end}
-local LL={DB={settings={otherLootAlerts=true}},Clock=function() return now end,Plain=function(x) return x end,PlainTable=function(x) return x end,RegisterEvent=function() end,Print=function() notices=notices+1 end,Items={ParseLink=function() return 21228,0 end,Key=function() return "21228:0" end},Guid={},Ledger={AttachGuid=function(id,key,guid,receipt) attached[guid]=receipt end}}
+local LL={DB={settings={otherLootAlerts=true}},Clock=function() return now end,Now=function() return now end,Plain=function(x) return x end,PlainTable=function(x) return x end,RegisterEvent=function() end,Print=function() notices=notices+1 end,Items={ParseLink=function() return 21228,0 end,Key=function() return "21228:0" end},Guid={},Ledger={AttachGuid=function(id,key,guid,receipt) attached[guid]=receipt end}}
 assert(loadfile("Tracker.lua"))("LootTracker",LL)
 local T=LL.Tracker
 local state=T._state
@@ -209,4 +209,7 @@ T.OnLootClosed()
 T.OnChatLoot("You receive loot: |Hitem:21228|h[Test Item]|h x2.")
 assert(recordedItems[#recordedItems].source==deID and recordedItems[#recordedItems].qty==2)
 assert(actions==beforeActions+1)
-print("disenchant input attribution regression passed")
+local samples=LL.DB.disenchantSamples
+assert(#samples==1 and samples[1].itemID==12345 and samples[1].status=="unknown"
+    and samples[1].materials["21228:0"]==2 and samples[1].time==now)
+print("disenchant input attribution and sampling regression passed")
