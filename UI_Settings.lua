@@ -60,6 +60,9 @@ local function refreshToggles()
     for skin, button in pairs(canvas.skinButtons) do
         button:SetEnabled(settings().skin ~= skin)
     end
+    for mode, check in pairs(canvas.priceChecks) do
+        check:SetChecked(LL.Pricing.EquipmentMode() == mode)
+    end
     canvas.characterCheck:SetChecked(settings().characterLifetime == true)
     canvas.mobTooltipCheck:SetChecked(settings().mobLootTooltip ~= false)
     canvas.mobTooltipCharacterCheck:SetChecked(settings().mobTooltipCharacterOnly == true)
@@ -313,12 +316,43 @@ local function buildCanvas()
     canvas.filterEmpty = W.CreateLabel(inset, "GameFontDisable", "Nothing filtered.", "CENTER")
     canvas.filterEmpty:SetPoint("TOP", 0, -12)
 
+    -- Separate panel: no extra controls in the already-full General columns.
+    local priceTitle = W.CreateLabel(canvas, "GameFontNormal", "Equipment valuation", "LEFT")
+    priceTitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -66)
+    local pricePanel = {priceTitle}
+    canvas.priceChecks = {}
+    local previous = priceTitle
+    for _, option in ipairs({
+        {"auction", "Vendor or auction", "Use the highest vendor or auction price, as before."},
+        {"disenchant", "Vendor or disenchant", "Ignore the equipment's auction price. Use the higher of vendor proceeds and normal expected disenchant proceeds."},
+        {"salvager", "Vendor or Arcane Salvager", "Use the higher of vendor proceeds and expected disenchant proceeds with the estimated Arcane Salvager bonus, even when the buff is inactive."},
+    }) do
+        local mode = option[1]
+        local check = W.CreateCheckbox(canvas, option[2], option[3], function()
+            settings().equipmentPricing = mode
+            refreshToggles()
+            LL.Pricing.Flush()
+        end)
+        check:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", previous == priceTitle and -4 or 0, -8)
+        canvas.priceChecks[mode] = check
+        pricePanel[#pricePanel+1] = check
+        previous = check
+    end
+    local priceNote = W.CreateLabel(canvas, "GameFontHighlightSmall",
+        "Disenchant modes cover uncommon, rare and epic weapons and armor. Estimated proceeds use Disenchant Buddy and material auction prices after a 5% cut. If a DE estimate is unavailable, use vendor value. Other loot keeps normal pricing.", "LEFT")
+    priceNote:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 4, -12)
+    priceNote:SetPoint("RIGHT", canvas, "RIGHT", -16, 0)
+    priceNote:SetWordWrap(true)
+    pricePanel[#pricePanel+1] = priceNote
+
     local generalButton = W.CreateButton(canvas, "General", 100, 22)
     generalButton:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -12)
     local categoriesButton = W.CreateButton(canvas, "Categories", 100, 22)
     categoriesButton:SetPoint("LEFT", generalButton, "RIGHT", 4, 0)
     local filtersButton = W.CreateButton(canvas, "Filtered items", 100, 22)
     filtersButton:SetPoint("LEFT", categoriesButton, "RIGHT", 4, 0)
+    local pricingButton = W.CreateButton(canvas, "Pricing", 100, 22)
+    pricingButton:SetPoint("LEFT", filtersButton, "RIGHT", 4, 0)
     local generalPanel = {canvas.minimapCheck, canvas.unclaimedCheck, canvas.portraitCheck, canvas.skinRow, canvas.fadeCheck, canvas.opacityLabel, canvas.opacitySlider,
         canvas.characterCheck, canvas.dungeonRunsCheck, canvas.loginSessionCheck, canvas.mobTooltipCheck, canvas.mobTooltipCharacterCheck, appearanceTitle, trackingTitle, tooltipTitle,
         resetAll, resetNote}
@@ -328,12 +362,15 @@ local function buildCanvas()
         for _, widget in ipairs(categoryPanel) do widget:SetShown(panel == "categories") end
         for _, widget in ipairs({filterTitle, filterDesc, inset, canvas.clearButton}) do widget:SetShown(panel == "filters") end
         generalButton:SetEnabled(panel ~= "general")
+        for _, widget in ipairs(pricePanel) do widget:SetShown(panel == "pricing") end
         categoriesButton:SetEnabled(panel ~= "categories")
+        pricingButton:SetEnabled(panel ~= "pricing")
         filtersButton:SetEnabled(panel ~= "filters")
     end
     generalButton:SetScript("OnClick", function() selectPanel("general") end)
     categoriesButton:SetScript("OnClick", function() selectPanel("categories") end)
     filtersButton:SetScript("OnClick", function() selectPanel("filters") end)
+    pricingButton:SetScript("OnClick", function() refreshToggles(); selectPanel("pricing") end)
     selectPanel("general")
     canvas:SetScript("OnShow", function()
         refreshToggles()
