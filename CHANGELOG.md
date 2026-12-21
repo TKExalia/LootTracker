@@ -1,3 +1,8 @@
+## v0.4.182
+- Add read-only Auction House diagnostics for purchase requests, price quotes, completion/failure notifications, bids, posting, and exact wallet changes.
+- Capture restricted/missing APIs safely and suppress automatic search/scan events. No expenditure or earnings totals are changed until the live purchase event sequence is verified.
+- Add diagnostic regressions and CI coverage.
+
 ## v0.4.181
 - Count actual vendor proceeds only for the quantity proven to have been acquired in the selected ledger scope. Consume the corresponding original estimated value, preserving gross loot/drop history and preventing double counting.
 - Show how many vendor sales count toward the selected scope and the total gross receipts on hover. Include unsold crafted output at its estimated gross value, before reagent costs.
