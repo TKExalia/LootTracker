@@ -24,7 +24,11 @@ local function itemEntry(itemKey, rec, unclaimed, state)
     local link = rec.link
     local unitPrice, label
     if not unclaimed then
-        unitPrice, label = Pricing.GetBestPrice(itemKey, link)
+        if rec.saleCopper ~= nil and (rec.count or 0) > 0 then
+            unitPrice, label = math.floor(rec.saleCopper / rec.count + 0.5), "vendor sale"
+        else
+            unitPrice, label = Pricing.GetBestPrice(itemKey, link)
+        end
         if not unitPrice then state.anyUnpriced = true end
     end
     local query = link or itemKey
@@ -44,7 +48,8 @@ local function itemEntry(itemKey, rec, unclaimed, state)
         unitPrice = unitPrice,
         priceLabel = label,
         consumed = unclaimed and 0 or (rec.consumed or 0),
-        value = unclaimed and 0 or ((unitPrice or 0) * math.max(0, (rec.count or 0) - (rec.consumed or 0))),
+        value = unclaimed and 0 or (rec.saleCopper or ((unitPrice or 0) * math.max(0, (rec.count or 0) - (rec.consumed or 0)))),
+        saleCopper = rec.saleCopper,
         unclaimed = unclaimed,
         icon = metadata.icon,
         quality = info and info.quality or 1,
@@ -108,11 +113,13 @@ Report.GroupOptions = {
 Report.CategoryOptions = {
     {"corpse", "Corpses"}, {"playercorpse", "Player Corpses"}, {"roll", "Group Loot"}, {"skin", "Skinning"},
     {"fishing", "Fishing"}, {"container", "Containers"}, {"scroll", "Comprehend Scroll"}, {"disenchant", "Disenchanting"},
-    {"quest", "Quests"}, {"object", "Objects"}, {"other", "Other Loot"},
+    {"quest", "Quests"}, {"object", "Objects"}, {"craft", "Crafting"}, {"vendor", "Vendor Sales"}, {"other", "Other Loot"},
 }
 local function category(id, rec)
     if not id then return "other" end
     if id == -1 then return "fishing" end
+    if id == -6 then return "craft" end
+    if id == -7 then return "vendor" end
     if id == -2 or (id < 0 and (-id) % 1 == 0.125) then return "disenchant" end
     if id == -5 then return "playercorpse" end
     if id > 0 then return "corpse" end
@@ -242,7 +249,13 @@ function Report.Build(scope, archived, grouped, search)
     end
 
     for npcID, rec in pairs(snapshot.mobs) do
-        local entries, itemValue = buildEntries(rec.items, rec.unclaimed, rec.coin, state, showUnclaimed)
+        local cat = category(npcID, rec)
+        local commerce = cat == "craft" or cat == "vendor"
+        local entryState = commerce and {anyUnpriced=false, metadata=state.metadata} or state
+        local entries, itemValue = buildEntries(rec.items, rec.unclaimed, rec.coin, entryState, showUnclaimed)
+        if commerce then
+            for _, entry in ipairs(entries) do entry.commerce = cat end
+        end
         -- Corpses and identifiable named containers have observed drop samples.
         -- Fractional source IDs (objects, quests and skinning), fishing and
         -- disenchanting intentionally do not expose drop-rate tooltips.
@@ -274,7 +287,7 @@ function Report.Build(scope, archived, grouped, search)
         if not hideQuest then
         sections[#sections + 1] = {
             npcID = npcID,
-            category = category(npcID, rec),
+            category = cat,
             name = sourceName(npcID, rec),
             unnamed = knownName(npcID, rec) == nil,
             kills = rec.kills or 0,
@@ -306,7 +319,16 @@ function Report.Build(scope, archived, grouped, search)
 
     local totals = Ledger.Totals(scope, snapshot)
     local itemValue = 0
-    for _, sec in ipairs(sections) do itemValue = itemValue + sec.itemValue end
+    local craftedValue, vendorProceeds = 0, 0
+    for _, sec in ipairs(sections) do
+        if sec.category == "craft" then
+            craftedValue = craftedValue + sec.itemValue
+        elseif sec.category == "vendor" then
+            vendorProceeds = vendorProceeds + sec.itemValue
+        else
+            itemValue = itemValue + sec.itemValue
+        end
+    end
 
     local other = snapshot.unattributed
     local otherEntries, otherValue = buildEntries(other.items, other.unclaimed, other.coin, state, showUnclaimed)
@@ -335,6 +357,8 @@ function Report.Build(scope, archived, grouped, search)
             itemCount = totals.itemCount,
             itemValue = itemValue,
             total = itemValue + totals.coin,
+            craftedValue = craftedValue,
+            vendorProceeds = vendorProceeds,
         },
     }
 
