@@ -1,3 +1,6 @@
+## v0.4.177
+- Simplify solo mob tooltip label to Kill; retain mixed-data warning.
+
 ## v0.4.176
 - Prevent tracker window jumps during bottom-right resizing by preserving its top-left anchor and cursor offset.
 
