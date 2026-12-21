@@ -1,3 +1,8 @@
+## v0.4.178
+- Add optional vendor vs normal disenchant or Arcane Salvager equipment valuation, excluding direct equipment auction prices. Use Disenchant Buddy outcomes and net material auction prices; preserve other pricing and all loot records.
+- Reprice open Bestiary and tracker on settings/auction price changes.
+- Refresh the disenchant sampling test fixture and add valuation regressions.
+
 ## v0.4.177
 - Simplify solo mob tooltip label to Kill; retain mixed-data warning.
 
