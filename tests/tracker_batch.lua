@@ -103,6 +103,12 @@ end
 LOOT_ITEM_SELF="You receive loot: %s."
 LOOT_ROLL_YOU_WON="You won: %s."
 T.CompilePatterns()
+-- The vendor observer uses this exact direct-receipt parser, not normal
+-- loot or roll messages. Verify both observed single and stack forms.
+local kind,link,qty=T.ClassifyLootMessage("You receive item: |Hitem:21228|h[Test Item]|h")
+assert(kind=="pendingOwn" and link=="|Hitem:21228|h[Test Item]|h" and qty==1)
+kind,link,qty=T.ClassifyLootMessage("You receive item: |Hitem:21228|h[Test Item]|hx20")
+assert(kind=="pendingOwn" and qty==20)
 state.rollReceipts={}
 state.pendingItems={{itemKey="21228:0",qty=1,npcID=42,t=now}}
 T.OnChatLoot("You receive loot: |Hitem:21228|h[Test Item]|h.")

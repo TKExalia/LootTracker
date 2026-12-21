@@ -10,6 +10,14 @@ local LL = {
     RegisterEvent=function(e,fn) events[e]=events[e] or {}; table.insert(events[e],fn) end,
     On=function() end, Fire=function() end, Print=function() end,
     Tracker={Trace=function(fmt,...) traces[#traces+1]=string.format(fmt,...) end,
+        ClassifyLootMessage=function(text)
+            if type(text) ~= "string" then return nil end
+            local link,tail=text:match("^You receive item: (%d+)(.*)$")
+            if link then
+                local qty=tonumber(tail:match("^x(%d+)$"))
+                if qty or tail=="" then return "pendingOwn",link,qty or 1 end
+            end
+        end,
         SnapshotBags=function()
             if not bags then return nil end
             local copy={}
@@ -163,4 +171,59 @@ assert(L.Snapshot("session").mobs[-9].actions==42)
 local archive=S.Restart("Vendor purchase test")
 assert(archive.vendorSpent==3730 and spent()==0 and spent("alltime")==3810)
 assert(LL.Report.Build("session",archive).totals.vendorSpent==3730)
-print("vendor purchase confirmation, exclusions, exact net totals, scopes and archives passed")
+-- Live v0.4.187 trace: 81c discounted Fine Thread, receipt event
+-- and exact wallet debit, followed by closing the merchant. The bag
+-- enumeration shows no matching change (actual reason was not captured).
+offers[1].price=81
+money=128029
+fire("MERCHANT_SHOW")
+buy(1,1); debit(81)
+fire("CHAT_MSG_LOOT","You receive item: 2321")
+fire("MERCHANT_CLOSED")
+assert(money==127948 and spent()==81,"live receipt must confirm the exact 81c purchase")
+local confirmed=spent()
+-- Chat before the post-hook (stacked purchase), debit after. Do not need
+-- a usable bag snapshot, as long as the wallet is independently readable.
+local old=bags; bags=nil
+fire("MERCHANT_SHOW")
+fire("CHAT_MSG_LOOT","You receive item: 2321x20")
+buy(1,20); debit(1620)
+assert(spent()==confirmed+1620)
+bags=old; fire("MERCHANT_CLOSED")
+confirmed=spent()
+-- A receipt alongside unrelated inventory changes can independently
+-- establish delivery. Exact wallet and full requested quantity still required.
+fire("MERCHANT_SHOW")
+buy(1,2); add("other","100:0",1); debit(162)
+fire("CHAT_MSG_LOOT","You receive item: 2321")
+assert(spent()==confirmed)
+fire("CHAT_MSG_LOOT","You receive item: 2321")
+assert(spent()==confirmed+162)
+fire("MERCHANT_CLOSED")
+confirmed=spent()
+-- Receipt without request, wrong item or quantity, or mismatched debit.
+fire("MERCHANT_SHOW")
+debit(81); fire("CHAT_MSG_LOOT","You receive item: 2321"); advance(2)
+buy(1,1); debit(81); fire("CHAT_MSG_LOOT","You receive item: 3371"); advance(2)
+buy(1,2); debit(162); fire("CHAT_MSG_LOOT","You receive item: 2321"); advance(2)
+buy(1,1); debit(82); fire("CHAT_MSG_LOOT","You receive item: 2321"); advance(2)
+buy(1,1); debit(81); fire("CHAT_MSG_LOOT","You receive loot: 2321"); advance(2)
+buy(1,1); hooks.BuybackItem(1); debit(81); fire("CHAT_MSG_LOOT","You receive item: 2321"); advance(2)
+buy(1,1); hooks.RepairAllItems(); debit(81); fire("CHAT_MSG_LOOT","You receive item: 2321"); advance(2)
+assert(spent()==confirmed)
+-- A delayed receipt from a bag-confirmed purchase must not be reused.
+buy(1,1); debit(81); add("thread","2321:0",1)
+confirmed=confirmed+81
+assert(spent()==confirmed)
+buy(1,1); debit(81)
+fire("CHAT_MSG_LOOT","You receive item: 2321") -- belongs to previous bag-confirmed transaction
+assert(spent()==confirmed)
+fire("CHAT_MSG_LOOT","You receive item: 2321")
+assert(spent()==confirmed+81)
+confirmed=spent()
+-- Clear evidence at competing acquisition boundaries.
+buy(1,1); fire("MAIL_SHOW"); debit(81); fire("CHAT_MSG_LOOT","You receive item: 2321")
+assert(spent()==confirmed)
+fire("MERCHANT_SHOW"); buy(1,1); fire("LOOT_OPENED"); debit(81); fire("CHAT_MSG_LOOT","You receive item: 2321")
+assert(spent()==confirmed)
+print("vendor purchase confirmation, live receipt, exclusions, exact net totals, scopes and archives passed")

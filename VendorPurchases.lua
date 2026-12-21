@@ -1,6 +1,6 @@
 -- Observe existing merchant buys; never invoke protected shopping actions.
 -- Require a gold-only offer, fresh secure purchase intent, exact wallet
--- debit and matching net additions to carried inventory. Confirmation can
+-- debit and a matching direct item receipt or net bag addition. Confirmation can
 -- arrive in either order, including before the secure post-hook.
 local _, LL = ...
 local Items, Ledger = LL.Items, LL.Ledger
@@ -19,18 +19,22 @@ local function clock()
 end
 
 local function snapshot()
-    local ok, result = pcall(function()
-        local money = LL.Plain(GetMoney())
+    local ok, money = pcall(function() return LL.Plain(GetMoney()) end)
+    if not ok or not integer(money, 0) then return nil end
+    -- Inventory enumeration can lag or be incomplete on the Forever client.
+    -- Keep the independently readable wallet; only use bag evidence if the
+    -- entire observation was readable.
+    local read, counts = pcall(function()
         local bags = LL.Tracker and LL.Tracker.SnapshotBags and LL.Tracker.SnapshotBags()
-        if not integer(money, 0) or not bags then return nil end
-        local counts = {}
+        if not bags then return nil end
+        local out = {}
         for _, item in pairs(bags) do
             if type(item.key) ~= "string" or not integer(item.count, 1) then return nil end
-            counts[item.key] = (counts[item.key] or 0) + item.count
+            out[item.key] = (out[item.key] or 0) + item.count
         end
-        return {money=money, counts=counts}
+        return out
     end)
-    return ok and result or nil
+    return {money=money, counts=read and counts or nil}
 end
 
 local function quote(index, requested)
@@ -67,6 +71,7 @@ end
 local function changed(a,b)
     if not a or not b then return a ~= b end
     if a.money ~= b.money then return true end
+    if not a.counts or not b.counts then return a.counts ~= b.counts end
     for key, count in pairs(a.counts) do if b.counts[key] ~= count then return true end end
     for key, count in pairs(b.counts) do if a.counts[key] ~= count then return true end end
     return false
@@ -74,12 +79,12 @@ end
 
 local function reset(m, current)
     m.baseline, m.latest = current, current
-    m.requests, m.invalid, m.started = {}, nil, nil
+    m.requests, m.receipts, m.invalid, m.started = {}, {}, nil, nil
+    m.bagsIncomplete = not current or not current.counts
     m.ticket = (m.ticket or 0) + 1
 end
 
-local function confirm(m, current)
-    if m.invalid or not m.baseline or not current or #m.requests == 0 then return false end
+local function requestGroups(m)
     local groups, total = {}, 0
     for _, request in ipairs(m.requests) do
         local row = groups[request.key]
@@ -90,23 +95,61 @@ local function confirm(m, current)
         row.qty, row.copper = row.qty + request.qty, row.copper + request.copper
         total = total + request.copper
     end
-    local before = m.baseline
-    if before.money - current.money ~= total then return false end
-    -- Exact additions (including existing stacks); unrelated inventory
-    -- changes or losses can make an overlapping transaction ambiguous.
-    for key, count in pairs(before.counts) do
-        if (current.counts[key] or 0)-count ~= (groups[key] and groups[key].qty or 0) then return false end
+    return groups,total
+end
+
+local function exactReceipts(groups, receipts)
+    for key,row in pairs(groups) do if receipts[key] ~= row.qty then return false end end
+    for key in pairs(receipts) do if not groups[key] then return false end end
+    return true
+end
+
+local function exactBags(m,current,groups)
+    if m.bagsIncomplete or not m.baseline.counts or not current.counts then return false end
+    local before, after = m.baseline.counts, current.counts
+    -- The inventory-only fallback still requires exact net additions with
+    -- no unrelated changes. Direct client receipts can independently prove
+    -- a delivered purchase even if another item moved or the bag data lagged.
+    for key, count in pairs(before) do
+        if (after[key] or 0)-count ~= (groups[key] and groups[key].qty or 0) then return false end
     end
-    for key, count in pairs(current.counts) do
-        if count-(before.counts[key] or 0) ~= (groups[key] and groups[key].qty or 0) then return false end
+    for key, count in pairs(after) do
+        if count-(before[key] or 0) ~= (groups[key] and groups[key].qty or 0) then return false end
     end
     for key, row in pairs(groups) do
-        if (current.counts[key] or 0)-(before.counts[key] or 0) ~= row.qty then return false end
+        if (after[key] or 0)-(before[key] or 0) ~= row.qty then return false end
+    end
+    return true
+end
+
+-- Remember the as-yet unobserved chat receipts of bag-confirmed buys.
+-- A late receipt must not be reused as evidence for the next request.
+local function pruneDebt(m)
+    local now = clock()
+    for i=#m.receiptDebt,1,-1 do
+        if m.receiptDebt[i].expires < now then table.remove(m.receiptDebt,i) end
+    end
+end
+
+local function confirm(m, current)
+    if m.invalid or not m.baseline or not current or #m.requests == 0 then return false end
+    local groups,total = requestGroups(m)
+    if m.baseline.money-current.money ~= total then return false end
+    local receipt = exactReceipts(groups,m.receipts)
+    if not receipt and not exactBags(m,current,groups) then return false end
+    pruneDebt(m)
+    if not receipt then
+        for key,row in pairs(groups) do
+            local outstanding = row.qty-(m.receipts[key] or 0)
+            if outstanding > 0 then
+                m.receiptDebt[#m.receiptDebt+1] = {key=key,qty=outstanding,expires=clock()+2}
+            end
+        end
     end
     reset(m,current) -- consume evidence before emitting ledger events
     for _, row in pairs(groups) do
         if Ledger.RecordVendorPurchase(row.key,row.name,row.link,row.qty,row.copper) then
-            trace("vendor purchase: %s x%d = %d copper", row.name or row.key,row.qty,row.copper)
+            trace("vendor purchase: %s x%d = %d copper (evidence=%s)", row.name or row.key,row.qty,row.copper,receipt and "receipt" or "bags")
         end
     end
     return true
@@ -114,11 +157,18 @@ end
 
 local function expire(m)
     local current = snapshot()
-    if m.latest and current and current.money > m.latest.money then m.invalid = true end
+    if not current or not m.latest or current.money > m.latest.money then m.invalid = true end
+    if not current or not current.counts then m.bagsIncomplete = true end
     if confirm(m,current) then return end
     if #m.requests > 0 or m.invalid then
         local debit = current and m.baseline and m.baseline.money-current.money
-        trace("vendor purchase: unmatched (requests=%d debit=%s invalid=%s)", #m.requests,tostring(debit),tostring(m.invalid))
+        trace("vendor purchase: unmatched (requests=%d debit=%s invalid=%s bagsIncomplete=%s)", #m.requests,tostring(debit),tostring(m.invalid),tostring(m.bagsIncomplete))
+        for key,row in pairs(requestGroups(m)) do
+            local before = m.baseline and m.baseline.counts
+            local after = current and current.counts
+            trace("vendor purchase evidence: %s expected=%d receipt=%d bags=%s->%s",
+                key,row.qty,m.receipts[key] or 0,tostring(before and (before[key] or 0)),tostring(after and (after[key] or 0)))
+        end
     end
     reset(m,current)
 end
@@ -135,6 +185,7 @@ local function observe(force)
         if #m.requests == 0 then reset(m,current); return end
         m.invalid = true
     end
+    if not current or not current.counts then m.bagsIncomplete = true end
     m.latest = current
     if confirm(m,current) then return end
     if not activity then return end
@@ -169,6 +220,31 @@ local function onBuy(index, qty)
     observe(true)
 end
 
+local function onReceipt(_, text)
+    local m = merchant
+    if not m or not LL.Tracker or not LL.Tracker.ClassifyLootMessage then return end
+    local kind,link,qty = LL.Tracker.ClassifyLootMessage(text)
+    -- The live merchant emits the direct "You receive item:" pattern.
+    -- Ordinary loot, roll announcements and crafted outputs are not buys.
+    if kind ~= "pendingOwn" or not integer(qty,1) then return end
+    local id,suffix = Items.ParseLink(link)
+    if not integer(id,1) then return end
+    local key = Items.Key(id,suffix)
+    pruneDebt(m)
+    for i=#m.receiptDebt,1,-1 do
+        local debt = m.receiptDebt[i]
+        if debt.key == key then
+            local take = math.min(debt.qty,qty)
+            debt.qty,qty = debt.qty-take,qty-take
+            if debt.qty == 0 then table.remove(m.receiptDebt,i) end
+            if qty == 0 then return end
+        end
+    end
+    m.receipts[key] = (m.receipts[key] or 0)+qty
+    trace("vendor purchase receipt: %s x%d",key,qty)
+    observe(true)
+end
+
 local function incompatible()
     if merchant then merchant.invalid = true; observe(true) end
 end
@@ -188,9 +264,11 @@ end
 optional("MERCHANT_SHOW",function()
     installHooks()
     local current = snapshot()
-    merchant = {baseline=current,latest=current,requests={}}
-    trace("vendor purchase baseline: wallet=%s hook=%s",tostring(current and current.money),tostring(installed.BuyMerchantItem))
+    merchant = {receiptDebt={}}
+    reset(merchant,current)
+    trace("vendor purchase baseline: wallet=%s hook=%s bags=%s",tostring(current and current.money),tostring(installed.BuyMerchantItem),tostring(current and current.counts ~= nil))
 end)
+optional("CHAT_MSG_LOOT",onReceipt)
 optional("PLAYER_MONEY",function() observe(false) end)
 optional("BAG_UPDATE_DELAYED",function() observe(false) end)
 optional("MERCHANT_UPDATE",function() observe(false) end)
@@ -203,6 +281,6 @@ end)
 optional("MERCHANT_CLOSED",function()
     if merchant then expire(merchant); merchant = nil end
 end)
-for _, event in ipairs({"AUCTION_HOUSE_SHOW","MAIL_SHOW","PLAYER_LOGOUT"}) do
+for _, event in ipairs({"AUCTION_HOUSE_SHOW","MAIL_SHOW","TRADE_SHOW","LOOT_OPENED","QUEST_DETAIL","QUEST_COMPLETE","PLAYER_LOGOUT"}) do
     optional(event,function() merchant = nil end)
 end

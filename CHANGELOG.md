@@ -1,3 +1,7 @@
+## v0.4.188
+- Confirm merchant purchases using the exact direct item receipt when bag enumeration is stale or incomplete, still requiring a matching purchase request and exact gold debit.
+- Guard delayed receipt deduplication, competing acquisition windows and mismatched payments. Log the specific expected, received and observed bag quantities when a purchase cannot be confirmed.
+
 ## v0.4.187
 - Add Vendor Purchases as a separate negative-value category, using confirmed gold-only merchant purchases, exact paid copper and inventory additions. Include it in scope totals, gold/hour, history, item tooltips and category visibility.
 - Guard secure purchase observations and skip ambiguous or unsupported transactions; do not classify repairs, buybacks, unrelated wallet activity or extended-currency offers as purchases.
