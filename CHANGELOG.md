@@ -1,3 +1,9 @@
+## v0.4.181
+- Count actual vendor proceeds only for the quantity proven to have been acquired in the selected ledger scope. Consume the corresponding original estimated value, preserving gross loot/drop history and preventing double counting.
+- Show how many vendor sales count toward the selected scope and the total gross receipts on hover. Include unsold crafted output at its estimated gross value, before reagent costs.
+- Track receipt GUID quantities and conservative mixed-stack sales; unlinked or historical sales remain visible but do not inflate earnings.
+- Add regressions for one newly crafted item sold alongside eight pre-session items, mixed stacks, and scoped totals.
+
 ## v0.4.180
 - Add separate Crafting and Vendor Sales categories in all ledger scopes. Track actual craft output quantities and merchant sale quantities/copper; use gross estimated output value for crafting and observed copper for vendor rows.
 - Keep both categories out of farming item totals and gold/hour to avoid counting transformed or sold loot twice.
