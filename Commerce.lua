@@ -1,0 +1,189 @@
+-- Commerce: positively identified crafting results and verified merchant
+-- sales. Both are separate from farming earnings: inventory conversions
+-- must not add a second copy of the original loot's value.
+local _, LL = ...
+local Commerce = {}
+LL.Commerce = Commerce
+local Items, Ledger = LL.Items, LL.Ledger
+
+local function trace(fmt, ...)
+    if LL.Tracker and LL.Tracker.Trace then LL.Tracker.Trace(fmt, ...) end
+end
+local function integer(value, minimum)
+    return type(value) == "number" and value >= minimum and value < math.huge and value % 1 == 0
+end
+
+-- The client sends the actual output rather than the recipe's nominal yield.
+-- No chat/cast inference: prevents conjured food, reagent purchases, failed
+-- casts and a second chat notification from becoming crafting receipts.
+function Commerce.OnCraftResult(data)
+    data = LL.PlainTable(data)
+    if not data or LL.Plain(data.isEnchant) == true or LL.Plain(data.firstCraftReward) == true then return end
+    local id, qty = LL.Plain(data.itemID), LL.Plain(data.quantity)
+    local link = LL.Plain(data.hyperlink)
+    if not integer(qty, 1) then return end
+    local linkID, suffix, name = Items.ParseLink(link)
+    if linkID then
+        if integer(id, 1) and id ~= linkID then return end
+        id = linkID
+    end
+    if not integer(id, 1) then return end
+    if not linkID then
+        local info = Items.Info(id)
+        link, name = info and info.link, info and info.name
+    end
+    local key = Items.Key(id, suffix or 0)
+    if Ledger.RecordCraft(key, name, link, qty) then
+        trace("crafted %s x%d (%s)", tostring(name or key), qty, key)
+    end
+end
+
+-- Buyback entries are ordered oldest to newest. Prices are for the whole
+-- sold stack. Capture all rows atomically; incomplete data isn't evidence.
+local function snapshot()
+    if not (GetNumBuybackItems and GetBuybackItemInfo and GetBuybackItemLink and GetMoney) then return nil end
+    local ok, result = pcall(function()
+        local count, money = LL.Plain(GetNumBuybackItems()), LL.Plain(GetMoney())
+        if not integer(count, 0) or not integer(money, 0) then return nil end
+        local rows, bagCounts = {}, {}
+        local countItem = C_Item and C_Item.GetItemCount or GetItemCount
+        for i=1,count do
+            local name, _, copper, qty = GetBuybackItemInfo(i)
+            name, copper, qty = LL.Plain(name), LL.Plain(copper), LL.Plain(qty)
+            local link = LL.Plain(GetBuybackItemLink(i))
+            local id, suffix, linkName = Items.ParseLink(link)
+            if not id or not integer(copper, 1) or not integer(qty, 1) then return nil end
+            rows[i] = {id=id, key=Items.Key(id,suffix), name=name or linkName, link=link, qty=qty, copper=copper}
+            if countItem and bagCounts[id] == nil then
+                local success, amount = pcall(countItem, id, false, false)
+                if success and integer(LL.Plain(amount), 0) then bagCounts[id] = LL.Plain(amount) end
+            end
+        end
+        return {rows=rows, money=money, bagCounts=bagCounts}
+    end)
+    return ok and result or nil
+end
+
+local function same(a,b)
+    return a and b and a.key == b.key and a.qty == b.qty and a.copper == b.copper
+end
+
+local function unchanged(a,b)
+    if #a ~= #b then return false end
+    for i=1,#a do if not same(a[i],b[i]) then return false end end
+    return true
+end
+
+-- Confirm queue append/eviction against the exact wallet increase. A
+-- full unchanged queue (identical repeated sales) is only evidence if
+-- the matching item count also decreased and MERCHANT_UPDATE occurred.
+-- Do not infer sales from money alone, or count a buyback/purchase.
+function Commerce.ConfirmedSales(before, after, merchantUpdate, limit)
+    if not before or not after then return nil end
+    local old, new = before.rows, after.rows
+    local gain = after.money - before.money
+    if gain <= 0 then return nil end
+    limit = integer(limit, 1) and limit or 12
+    local identical = unchanged(old,new)
+    local sum = 0
+    for k=1,#new do
+        local retained = #new-k
+        sum = sum + new[retained+1].copper
+        if sum > gain then break end
+        if sum == gain and retained <= #old and (retained == #old or #new == limit) then
+            local match = true
+            for i=1,retained do
+                if not same(old[#old-retained+i], new[i]) then match=false; break end
+            end
+            if match then
+                local sales, counts = {}, {}
+                for i=retained+1,#new do
+                    local row = new[i]
+                    sales[#sales+1] = row
+                    counts[row.id] = (counts[row.id] or 0) + row.qty
+                end
+                if identical then
+                    if not merchantUpdate then return nil end
+                    for id, qty in pairs(counts) do
+                        local previous, current = before.bagCounts[id], after.bagCounts[id]
+                        if previous == nil or current == nil or previous-current < qty then return nil end
+                    end
+                end
+                return sales
+            end
+        end
+    end
+    return nil
+end
+
+local merchant
+local function settle(m, readAgain)
+    if merchant ~= m then return end
+    if readAgain then m.latest = snapshot() end
+    local current, previous = m.latest, m.baseline
+    m.queued = nil
+    m.ticket = (m.ticket or 0) + 1
+    local sales = Commerce.ConfirmedSales(previous,current,m.updated,MAX_BUYBACK_ITEMS)
+    m.updated = nil
+    m.baseline = current
+    if not sales then
+        if previous and current and current.money > previous.money then
+            trace("vendor gain %d: buyback evidence did not match", current.money-previous.money)
+        end
+        return
+    end
+    for _, row in ipairs(sales) do
+        if Ledger.RecordSale(row.key,row.name,row.link,row.qty,row.copper) then
+            trace("vendor sale: %s x%d = %d", row.name or row.key, row.qty, row.copper)
+        end
+    end
+end
+
+function Commerce.OnMerchantShow()
+    merchant = {baseline=snapshot()}
+    merchant.latest = merchant.baseline
+    trace("vendor tracking baseline: %s", merchant.baseline and tostring(#merchant.baseline.rows) or "unavailable")
+end
+
+function Commerce.OnMerchantChange(isMerchantUpdate)
+    local m = merchant
+    if not m then return end
+    m.latest = snapshot()
+    if isMerchantUpdate then m.updated = true end
+    -- Commit already-complete transactions before the next auto-sell can
+    -- evict their buyback rows. Wait only when the evidence is incomplete.
+    if Commerce.ConfirmedSales(m.baseline,m.latest,m.updated,MAX_BUYBACK_ITEMS) then
+        settle(m,false)
+        return
+    end
+    if m.queued then return end
+    m.queued = true
+    m.ticket = (m.ticket or 0) + 1
+    local ticket = m.ticket
+    -- Gold, inventory and buyback updates can arrive in different orders.
+    -- Merge the burst; closing first uses the last merchant-open snapshot.
+    if C_Timer and C_Timer.After then
+        C_Timer.After(0.15,function()
+            if merchant == m and m.ticket == ticket then settle(m,true) end
+        end)
+    else
+        settle(m,false)
+    end
+end
+
+function Commerce.OnMerchantClosed()
+    local m = merchant
+    if not m then return end
+    if m.queued then settle(m,false) end
+    merchant = nil
+end
+
+local function optional(event, fn)
+    local ok = pcall(LL.RegisterEvent,event,fn)
+    if not ok then trace("commerce event unavailable: %s",event) end
+end
+optional("TRADE_SKILL_ITEM_CRAFTED_RESULT",function(_,data) Commerce.OnCraftResult(data) end)
+optional("MERCHANT_SHOW",Commerce.OnMerchantShow)
+optional("MERCHANT_UPDATE",function() Commerce.OnMerchantChange(true) end)
+optional("PLAYER_MONEY",function() Commerce.OnMerchantChange(false) end)
+optional("MERCHANT_CLOSED",Commerce.OnMerchantClosed)
