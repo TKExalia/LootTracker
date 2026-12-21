@@ -1,3 +1,8 @@
+## v0.4.180
+- Add separate Crafting and Vendor Sales categories in all ledger scopes. Track actual craft output quantities and merchant sale quantities/copper; use gross estimated output value for crafting and observed copper for vendor rows.
+- Keep both categories out of farming item totals and gold/hour to avoid counting transformed or sold loot twice.
+- Add commerce event and archive/total regression coverage.
+
 ## v0.4.179
 - Respect item binding in all price modes: no direct auction value for nontransferable loot. In DE/Salvager modes, bound equipment requires Enchanting on the current character; transferable equipment remains eligible.
 - Reprice when Disenchant is learned or unlearned; show ineligible valuation reasons in /lt debugprice.
