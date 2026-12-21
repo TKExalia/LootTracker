@@ -323,7 +323,7 @@ local function buildCanvas()
     canvas.priceChecks = {}
     local previous = priceTitle
     for _, option in ipairs({
-        {"auction", "Vendor or auction", "Use the highest vendor or auction price, as before."},
+        {"auction", "Vendor or auction", "Use the highest vendor or auction price for transferable loot."},
         {"disenchant", "Vendor or disenchant", "Ignore the equipment's auction price. Use the higher of vendor proceeds and normal expected disenchant proceeds."},
         {"salvager", "Vendor or Arcane Salvager", "Use the higher of vendor proceeds and expected disenchant proceeds with the estimated Arcane Salvager bonus, even when the buff is inactive."},
     }) do
@@ -339,7 +339,7 @@ local function buildCanvas()
         previous = check
     end
     local priceNote = W.CreateLabel(canvas, "GameFontHighlightSmall",
-        "Disenchant modes cover uncommon, rare and epic weapons and armor. Estimated proceeds use Disenchant Buddy and material auction prices after a 5% cut. If a DE estimate is unavailable, use vendor value. Other loot keeps normal pricing.", "LEFT")
+        "Disenchant modes cover uncommon, rare and epic weapons and armor. Bind-on-pickup gear can only use DE value if this character knows Disenchant. Nontransferable items never use direct auction prices. Estimates use Disenchant Buddy and material auction prices after a 5% cut; missing estimates fall back to vendor.", "LEFT")
     priceNote:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 4, -12)
     priceNote:SetPoint("RIGHT", canvas, "RIGHT", -16, 0)
     priceNote:SetWordWrap(true)
