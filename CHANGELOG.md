@@ -1,3 +1,7 @@
+## v0.4.185
+- Fix rapid merchant sale bursts where inventory changes and wallet payments arrive separately: preserve the original baseline and click evidence until the burst settles, instead of discarding incomplete transactions at a fixed deadline.
+- Reconcile immediately when complete, otherwise use a bounded quiet window. Expand mismatch diagnostics and add a regression that fails on v0.4.184.
+
 ## v0.4.184
 - Track confirmed commodity buyouts in a separate Auction Purchases category, using the requested quantity, accepted server quote, success event and exact wallet debit.
 - Show actual spent copper and average paid per item, including session, zone, rolling hour and character/account lifetime history. Exclude purchases from loot counts, gross earnings and gold/hour.

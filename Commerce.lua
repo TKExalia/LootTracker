@@ -83,13 +83,18 @@ local function clock()
     return LL.Clock and LL.Clock() or LL.Now()
 end
 
+-- A rapid sell burst may span several seconds while the client delivers
+-- individual bag/wallet changes independently.
+local QUIET_SECONDS, MAX_BURST_SECONDS = 1.5, 8
+local USE_SECONDS = MAX_BURST_SECONDS + 2
+
 local function matchesUses(groups, uses)
     if not uses then return false end
     local now = clock()
     for _, group in ipairs(groups) do
         for _, lost in ipairs(group.identities or {}) do
             local use = uses[lost.guid]
-            if not use or use.key ~= group.key or use.beforeQty ~= lost.beforeQty or now - use.at > 2 then return false end
+            if not use or use.key ~= group.key or use.beforeQty ~= lost.beforeQty or now - use.at > USE_SECONDS then return false end
         end
         if not group.identities or #group.identities == 0 then return false end
     end
@@ -200,11 +205,45 @@ function Commerce.MatchSold(before, after, sales)
 end
 
 local merchant
+
+local function bagsEqual(a, b)
+    if not a or not b then return a == b end
+    for guid, item in pairs(a) do
+        local current = b[guid]
+        if not current or current.key ~= item.key or current.count ~= item.count then return false end
+    end
+    for guid in pairs(b) do if not a[guid] then return false end end
+    return true
+end
+
+local function changed(a, b)
+    if not a or not b then return a ~= b end
+    if a.money ~= b.money or not unchanged(a.rows, b.rows) or not bagsEqual(a.bags, b.bags) then return true end
+    for id, count in pairs(a.bagCounts) do if b.bagCounts[id] ~= count then return true end end
+    for id, count in pairs(b.bagCounts) do if a.bagCounts[id] ~= count then return true end end
+    return false
+end
+
+local function lossSummary(before, after, uses)
+    if not before.bags or not after.bags then return "unavailable" end
+    local lost, clicked = 0, 0
+    for guid, item in pairs(before.bags) do
+        local current = after.bags[guid]
+        local qty = item.count - (current and current.key == item.key and current.count or 0)
+        if qty > 0 then
+            lost = lost + qty
+            local use = uses and uses[guid]
+            if use and use.key == item.key and use.beforeQty == item.count then clicked = clicked + qty end
+        end
+    end
+    return string.format("%d lost/%d with use", lost, clicked)
+end
+
 local function settle(m, readAgain)
     if merchant ~= m then return end
     if readAgain then m.latest = snapshot() end
     local current, previous = m.latest, m.baseline
-    m.queued = nil
+    m.queued, m.started = nil, nil
     m.ticket = (m.ticket or 0) + 1
     local sales = Commerce.ConfirmedSales(previous,current,m.updated,MAX_BUYBACK_ITEMS,m.uses)
     local hadUpdate, useCount, uses = m.updated, 0, m.uses
@@ -226,7 +265,7 @@ local function settle(m, readAgain)
         if previous and current and current.money > previous.money then
             trace("vendor gain %d: buyback evidence did not match (rows=%d->%d limit=%s update=%s uses=%d bags=%s)",
                 current.money-previous.money, #previous.rows, #current.rows, tostring(MAX_BUYBACK_ITEMS),
-                tostring(hadUpdate), useCount, tostring(previous.bags ~= nil and current.bags ~= nil))
+                tostring(hadUpdate), useCount, lossSummary(previous,current,uses))
         end
         return
     end
@@ -247,10 +286,12 @@ function Commerce.OnMerchantShow()
     trace("vendor tracking baseline: %s", merchant.baseline and tostring(#merchant.baseline.rows) or "unavailable")
 end
 
-function Commerce.OnMerchantChange(isMerchantUpdate)
+function Commerce.OnMerchantChange(isMerchantUpdate, itemUse)
     local m = merchant
     if not m then return end
+    local prior = m.latest
     m.latest = snapshot()
+    local activity = itemUse or isMerchantUpdate or changed(prior,m.latest)
     if isMerchantUpdate then m.updated = true end
     -- Commit already-complete transactions before the next auto-sell can
     -- evict their buyback rows. Wait only when the evidence is incomplete.
@@ -259,14 +300,26 @@ function Commerce.OnMerchantChange(isMerchantUpdate)
         local _, complete = Commerce.MatchSold(m.baseline,m.latest,sales)
         if complete then settle(m,false); return end
     end
-    if m.queued then return end
+    -- Do not reset the baseline while a rapid sequence is still arriving.
+    -- Example: three items have disappeared but only two payments arrived.
+    -- A fixed deadline from the first event would throw away both the
+    -- remaining payment and click identities. Restart the quiet timer on
+    -- meaningful progress, with a hard bound to avoid carrying evidence
+    -- across unrelated merchant actions indefinitely.
+    local now = clock()
+    if not m.started then m.started = now end
+    local remaining = MAX_BURST_SECONDS - (now-m.started)
+    if remaining <= 0 then settle(m,true); return end
+    if m.queued and not activity then return end
+    if not m.queued and not activity and not changed(m.baseline,m.latest) then
+        m.started = nil
+        return
+    end
     m.queued = true
     m.ticket = (m.ticket or 0) + 1
     local ticket = m.ticket
-    -- Gold, inventory and buyback updates can arrive in different orders.
-    -- Merge the burst; closing first uses the last merchant-open snapshot.
     if C_Timer and C_Timer.After then
-        C_Timer.After(0.45,function()
+        C_Timer.After(math.min(QUIET_SECONDS,remaining),function()
             if merchant == m and m.ticket == ticket then settle(m,true) end
         end)
     else
@@ -283,7 +336,7 @@ function Commerce.OnMerchantItemUse(guid, key)
     if not prior or prior.key ~= key then return end
     m.uses = m.uses or {}
     m.uses[guid] = {key=key, beforeQty=prior.count, at=clock()}
-    Commerce.OnMerchantChange(false)
+    Commerce.OnMerchantChange(false,true)
 end
 
 function Commerce.OnMerchantClosed()

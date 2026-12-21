@@ -245,3 +245,74 @@ fire("PLAYER_MONEY"); tick()
 assert(harnessSales.count==19 and harnessSales.creditedQty==3)
 fire("MERCHANT_CLOSED")
 print("full buyback queue, stale count, missing merchant event and rapid click regressions passed")
+
+-- v0.4.184 live log: six harnesses sold into a full identical buyback
+-- queue; first two and last recorded, middle three rejected. Replay a
+-- plausible interleaving consistent with that log: bag losses can lead
+-- the wallet payments, and click intents for later sales arrive before
+-- the previous ones settle. Use a real simulated timer clock, not tick()
+-- after each transaction (that would conceal the original fixed deadline).
+local wall, timed = 0, {}
+LL.Clock=function() return wall end
+C_Timer.After=function(delay,fn) timed[#timed+1]={at=wall+delay,fn=fn} end
+local function advance(dt)
+    local target=wall+dt
+    while true do
+        local i, nextAt
+        for j, timer in ipairs(timed) do
+            if timer.at<=target and (not nextAt or timer.at<nextAt) then i,nextAt=j,timer.at end
+        end
+        if not i then break end
+        local timer=table.remove(timed,i)
+        wall=timer.at; timer.fn()
+    end
+    wall=target
+end
+LL.CharDB.session={mobs={},unattributed={coin=0,items={},unclaimed={}}}
+MAX_BUYBACK_ITEMS=nil
+bags,rows,bagCounts={}, {}, {[4455]=6}
+for i=1,12 do rows[i]={id=4455,qty=1,price=3096} end
+for i=1,6 do
+    local guid="burst-"..i
+    bags[guid]={key=harnessKey,count=1}
+    fire("TRADE_SKILL_ITEM_CRAFTED_RESULT",{itemID=4455,quantity=1,hyperlink="item:4455",itemGUID=guid})
+end
+fire("MERCHANT_SHOW")
+local function click(i)
+    local guid="burst-"..i
+    C.OnMerchantItemUse(guid,harnessKey)
+    bags[guid]=nil
+    fire("BAG_UPDATE_DELAYED")
+end
+local function pay()
+    money=money+3096
+    fire("PLAYER_MONEY")
+end
+click(1); advance(0.1); pay()
+advance(0.7); click(2); advance(0.1); pay()
+advance(0.6); click(3)
+advance(0.35); click(4); pay() -- 2 bag losses, 1 payment; cannot settle yet
+advance(0.35); click(5); pay() -- 3 bag losses, 2 payments; still incomplete
+advance(0.4); pay()           -- 3 matching losses and all 3 payments
+advance(0.6); click(6); advance(0.2); pay()
+advance(2)
+local burst=L.Snapshot("session").mobs[-7].items[harnessKey]
+assert(burst.count==6 and burst.creditedQty==6 and burst.saleCopper==6*3096)
+assert(burst.creditedCopper==6*3096 and LL.Report.Build("session").totals.total==6*3096)
+assert(L.Snapshot("session").mobs[-6].items[harnessKey].consumed==6)
+-- Unrelated wallet gain + a failed click must expire rather than leaking
+-- into a later sale. Keep both tests under the real timer scheduler.
+bags["burst-failed"]={key=harnessKey,count=1}
+fire("BAG_UPDATE_DELAYED"); advance(2)
+C.OnMerchantItemUse("burst-failed",harnessKey); pay()
+advance(2)
+assert(burst.count==6)
+-- A much later click on another item still reconciles independently.
+bags["burst-final"]={key=harnessKey,count=1}
+fire("BAG_UPDATE_DELAYED"); advance(2)
+C.OnMerchantItemUse("burst-final",harnessKey)
+bags["burst-final"]=nil; fire("BAG_UPDATE_DELAYED"); pay()
+advance(2)
+assert(burst.count==7 and burst.creditedQty==6)
+fire("MERCHANT_CLOSED")
+print("interleaved multi-sale burst and quiet-window regression tests passed")
