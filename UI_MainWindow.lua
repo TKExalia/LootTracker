@@ -122,6 +122,14 @@ end
 local function showHeaderTooltip(frame)
     local sec = frame.section
     if not sec then return end
+    if sec.category == "auction" then
+        GameTooltip:SetOwner(frame, "ANCHOR_RIGHT")
+        GameTooltip:SetText(sec.name, 1, 1, 1)
+        GameTooltip:AddDoubleLine("Confirmed gold spent", LL.FormatMoney(sec.value), 1, 1, 1, 1, 0.35, 0.35)
+        GameTooltip:AddLine("Separate from loot value and gold/hour.", 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+        return
+    end
     local scope = lastScope or "session"
     local snapshot = displayedHistoryEntry and displayedHistoryEntry.snapshot or LL.Ledger.Snapshot(scope)
     local current, unit, count, partial = LL.Report.SourceAverage(sec, snapshot)
@@ -223,6 +231,8 @@ local function initHeader(frame, data)
                 texture = "Interface\\Icons\\Trade_BlackSmithing"
             elseif id == -7 then
                 texture = "Interface\\Icons\\INV_Misc_Coin_02"
+            elseif id == -8 then
+                texture = "Interface\\Icons\\INV_Misc_Bag_10"
             elseif id == -1 then
                 texture = "Interface\\Icons\\Trade_Fishing"
             elseif id == -2 or (id and id < 0 and (-id) % 1 == 0.125) then
@@ -280,16 +290,17 @@ local function initHeader(frame, data)
     local count = sec.actions or ((sec.group == "corpse" or (sec.npcID and sec.npcID > 0)) and sec.kills)
     local suffix = count and (" x " .. count) or ""
     if count and sec.category == "craft" then suffix = count .. " crafted"
-    elseif count and sec.category == "vendor" then suffix = string.format("%d/%d counted", sec.creditedQty or 0, count) end
+    elseif count and sec.category == "vendor" then suffix = string.format("%d/%d counted", sec.creditedQty or 0, count)
+    elseif count and sec.category == "auction" then suffix = count .. " bought" end
     local seconds = lastReport and lastReport.totals.activeSeconds
-    if count and seconds and seconds >= 60 and sec.category ~= "craft" and sec.category ~= "vendor" then
+    if count and seconds and seconds >= 60 and sec.category ~= "craft" and sec.category ~= "vendor" and sec.category ~= "auction" then
         suffix = suffix .. string.format(" (%.0f/hr)", count * 3600 / seconds)
     end
     local displayName = sec.name
     frame.name:SetText((sec.unnamed and GREY or "") .. displayName .. "|r")
     frame.name:SetWordWrap(false)
     if W.IsModern() then frame.name:SetTextColor(unpack(W.THEME.text)) end
-    frame.value:SetText(LL.FormatMoney(sec.value))
+    frame.value:SetText(sec.category == "auction" and ("|cffff5555-" .. LL.FormatMoney(sec.value) .. "|r") or LL.FormatMoney(sec.value))
     frame.kills:ClearAllPoints()
     frame.kills:SetText(GREY .. suffix .. "|r")
     if count then
@@ -351,10 +362,14 @@ local function showEntryTooltip(button)
             GameTooltip:AddDoubleLine("Looted by others", "x" .. entry.count, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7)
             GameTooltip:AddLine(GREY .. "Not counted toward your total|r")
         else
-            local quantityLabel = entry.commerce == "craft" and "Crafted" or entry.commerce == "vendor" and "Sold" or "Looted"
+            local quantityLabel = entry.commerce == "craft" and "Crafted" or entry.commerce == "vendor" and "Sold" or entry.commerce == "auction" and "Bought" or "Looted"
             GameTooltip:AddDoubleLine(quantityLabel, "x" .. entry.count, 1, 1, 1, 1, 1, 1)
             if (entry.consumed or 0) > 0 then GameTooltip:AddDoubleLine("Consumed (excluded from value)", "x" .. entry.consumed) end
-            if entry.commerce == "vendor" then
+            if entry.commerce == "auction" then
+                GameTooltip:AddDoubleLine("Average price paid", LL.FormatMoney(entry.unitPrice or 0), 1, 1, 1, 1, 1, 1)
+                GameTooltip:AddDoubleLine("Gold spent", LL.FormatMoney(entry.purchaseCopper or 0), 1, 1, 1, 1, 0.35, 0.35)
+                GameTooltip:AddLine(GREY .. "Not included in loot value or gold/hour.|r", nil, nil, nil, true)
+            elseif entry.commerce == "vendor" then
                 GameTooltip:AddDoubleLine("Gold received", LL.FormatMoney(entry.saleCopper or 0), 1, 1, 1, 1, 1, 1)
                 GameTooltip:AddDoubleLine("Counted in this scope (" .. (entry.creditedQty or 0) .. "/" .. entry.count .. ")", LL.FormatMoney(entry.value), 1, 1, 1, 1, 1, 1)
                 GameTooltip:AddLine(GREY .. "Only confirmed sales of items obtained in this scope count toward its total.|r", nil, nil, nil, true)
@@ -417,7 +432,7 @@ local function showEntryTooltip(button)
             addStats(dropScopeLabel(scope), entry, lifetime)
             if lifetime then addStats(dropScopeLabel("alltime"), lifetime) end
         end
-        GameTooltip:AddLine(GREY .. "Right-click for loot options|r")
+        GameTooltip:AddLine(GREY .. (entry.commerce == "auction" and "Right-click for purchase options|r" or "Right-click for loot options|r"))
     end
     GameTooltip:Show()
 end
@@ -436,7 +451,7 @@ local function onEntryClick(button, mouseButton)
             LL.Ledger.RemoveScoped(targets, npcID, entry)
         end)
     end }}
-    if entry.kind == "item" then
+    if entry.kind == "item" and entry.commerce ~= "auction" then
         entries[#entries+1] = { text = "Filter this item", func = function()
             W.Confirm("FILTER_ITEM", string.format("Stop tracking %s and hide it everywhere?", entry.name or entry.itemKey), function()
                 LL.Ledger.Filter(entry.itemKey, entry.name, entry.link)

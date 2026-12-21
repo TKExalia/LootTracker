@@ -18,4 +18,5 @@ jobs:
       - run: lua5.1 tests/tracker_batch.lua
       - run: lua5.1 tests/commerce.lua
       - run: lua5.1 tests/auction_diagnostics.lua
+      - run: lua5.1 tests/auction_purchases.lua
       - run: find . -maxdepth 1 -name '*.lua' -exec luac5.1 -p {} \;

@@ -1,3 +1,9 @@
+## v0.4.184
+- Track confirmed commodity buyouts in a separate Auction Purchases category, using the requested quantity, accepted server quote, success event and exact wallet debit.
+- Show actual spent copper and average paid per item, including session, zone, rolling hour and character/account lifetime history. Exclude purchases from loot counts, gross earnings and gold/hour.
+- Keep item filters from hiding real expenditure; category visibility remains reversible. Failed/ambiguous purchases, mail receipts, merchant purchases, noncommodity buyouts, bids, deposits and refunds are not counted yet.
+- Replay the two verified Forever commodity transactions and negative cases in automated tests.
+
 ## v0.4.183
 - Fix missed merchant sales when the buyback queue becomes full of identical items, including when aggregate item counts lag or the merchant-update event is absent. Require exact matching wallet and inventory evidence, supported by a merchant event or a matching bag-use GUID.
 - Retain fresh pending click evidence across rapid sales; add diagnostics for unmatched wallet increases and regressions reproducing repeated Raptor Hide Harness sales and scope-specific proceeds.

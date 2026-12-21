@@ -24,7 +24,9 @@ local function itemEntry(itemKey, rec, unclaimed, state)
     local link = rec.link
     local unitPrice, label
     if not unclaimed then
-        if rec.saleCopper ~= nil and (rec.count or 0) > 0 then
+        if rec.purchaseCopper ~= nil and (rec.count or 0) > 0 then
+            unitPrice, label = math.floor(rec.purchaseCopper / rec.count + 0.5), "average paid"
+        elseif rec.saleCopper ~= nil and (rec.count or 0) > 0 then
             unitPrice, label = math.floor(rec.saleCopper / rec.count + 0.5), "vendor sale"
         else
             unitPrice, label = Pricing.GetBestPrice(itemKey, link)
@@ -48,7 +50,8 @@ local function itemEntry(itemKey, rec, unclaimed, state)
         unitPrice = unitPrice,
         priceLabel = label,
         consumed = unclaimed and 0 or (rec.consumed or 0),
-        value = unclaimed and 0 or (rec.saleCopper ~= nil and (rec.creditedCopper or 0) or ((unitPrice or 0) * math.max(0, (rec.count or 0) - (rec.consumed or 0)))),
+        value = unclaimed and 0 or (rec.purchaseCopper ~= nil and rec.purchaseCopper or (rec.saleCopper ~= nil and (rec.creditedCopper or 0) or ((unitPrice or 0) * math.max(0, (rec.count or 0) - (rec.consumed or 0))))),
+        purchaseCopper = rec.purchaseCopper,
         saleCopper = rec.saleCopper,
         creditedQty = rec.creditedQty or 0,
         unclaimed = unclaimed,
@@ -72,6 +75,9 @@ local function sortEntries(entries)
 end
 
 local function visibleItem(key, rec)
+    -- Actual expenditure is not a loot valuation, and filtering a drop
+    -- must not erase money already spent on that item.
+    if rec.purchaseCopper ~= nil then return true end
     if Ledger.IsFiltered(key) then return false end
     if LL.DB.settings.hideQuestItems then
         local info = Items.Info(rec.link or key)
@@ -114,13 +120,14 @@ Report.GroupOptions = {
 Report.CategoryOptions = {
     {"corpse", "Corpses"}, {"playercorpse", "Player Corpses"}, {"roll", "Group Loot"}, {"skin", "Skinning"},
     {"fishing", "Fishing"}, {"container", "Containers"}, {"scroll", "Comprehend Scroll"}, {"disenchant", "Disenchanting"},
-    {"quest", "Quests"}, {"object", "Objects"}, {"craft", "Crafting"}, {"vendor", "Vendor Sales"}, {"other", "Other Loot"},
+    {"quest", "Quests"}, {"object", "Objects"}, {"craft", "Crafting"}, {"vendor", "Vendor Sales"}, {"auction", "Auction Purchases"}, {"other", "Other Loot"},
 }
 local function category(id, rec)
     if not id then return "other" end
     if id == -1 then return "fishing" end
     if id == -6 then return "craft" end
     if id == -7 then return "vendor" end
+    if id == -8 then return "auction" end
     if id == -2 or (id < 0 and (-id) % 1 == 0.125) then return "disenchant" end
     if id == -5 then return "playercorpse" end
     if id > 0 then return "corpse" end
@@ -251,8 +258,8 @@ function Report.Build(scope, archived, grouped, search)
 
     for npcID, rec in pairs(snapshot.mobs) do
         local cat = category(npcID, rec)
-        local commerce = cat == "craft" or cat == "vendor"
-        local entryState = cat == "vendor" and {anyUnpriced=false, metadata=state.metadata} or state
+        local commerce = cat == "craft" or cat == "vendor" or cat == "auction"
+        local entryState = (cat == "vendor" or cat == "auction") and {anyUnpriced=false, metadata=state.metadata} or state
         local entries, itemValue = buildEntries(rec.items, rec.unclaimed, rec.coin, entryState, showUnclaimed)
         local creditedQty, grossSaleCopper = 0, 0
         if commerce then
@@ -327,9 +334,11 @@ function Report.Build(scope, archived, grouped, search)
 
     local totals = Ledger.Totals(scope, snapshot)
     local itemValue = 0
-    local craftedValue, vendorProceeds, grossVendorProceeds = 0, 0, 0
+    local craftedValue, vendorProceeds, grossVendorProceeds, auctionSpent = 0, 0, 0, 0
     for _, sec in ipairs(sections) do
-        if sec.category == "vendor" then
+        if sec.category == "auction" then
+            auctionSpent = auctionSpent + sec.itemValue
+        elseif sec.category == "vendor" then
             vendorProceeds = vendorProceeds + sec.itemValue
             grossVendorProceeds = grossVendorProceeds + (sec.grossSaleCopper or 0)
         else
@@ -368,6 +377,7 @@ function Report.Build(scope, archived, grouped, search)
             craftedValue = craftedValue,
             vendorProceeds = vendorProceeds,
             grossVendorProceeds = grossVendorProceeds,
+            auctionSpent = auctionSpent,
         },
     }
 

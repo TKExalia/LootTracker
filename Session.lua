@@ -132,7 +132,10 @@ function Session.BuildHistoryEntry(label)
         entry.itemValue = report.totals.itemValue or 0
         -- Value-sorted view regardless of the user's current sort setting.
         local sections = {}
-        for i, sec in ipairs(report.sections) do sections[i] = sec end
+        entry.auctionSpent = report.totals.auctionSpent or 0
+        for _, sec in ipairs(report.sections) do
+            if sec.category ~= "auction" then sections[#sections+1] = sec end
+        end
         table.sort(sections, function(a, b)
             if a.value ~= b.value then return a.value > b.value end
             return (a.kills or 0) > (b.kills or 0)
@@ -142,7 +145,9 @@ function Session.BuildHistoryEntry(label)
     else
         local sections = {}
         for npcID, rec in pairs(s.mobs) do
-            sections[#sections + 1] = { npcID = npcID, name = rec.name, value = rec.coin or 0, kills = rec.kills or 0, entries = {} }
+            if npcID ~= -8 then
+                sections[#sections + 1] = { npcID = npcID, name = rec.name, value = rec.coin or 0, kills = rec.kills or 0, entries = {} }
+            end
         end
         table.sort(sections, function(a, b)
             if a.kills ~= b.kills then return a.kills > b.kills end

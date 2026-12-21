@@ -1,6 +1,6 @@
--- Auction House expenditure evidence gathering. Diagnostic only: a gold
--- change, click or auction notification on its own is NOT a purchase.
--- Never write to the ledger or perform an auction action from this module.
+-- Auction House event diagnostics. The separate commodity accounting
+-- state machine receives the same observed wallet and event evidence.
+-- Never perform an auction action from this module.
 local _, LL = ...
 local open, closedAt, previousMoney
 local POST_CLOSE_SECONDS = 5
@@ -52,6 +52,7 @@ local function observe(label, ...)
     end
     LL.Tracker.Trace("AH %.3f %s [%s] wallet=%s delta=%s copper",
         t or 0, label, table.concat(args, " | "), scalar(money), scalar(delta))
+    if LL.AuctionPurchases then LL.AuctionPurchases.Observe(label, t, money, ...) end
 end
 
 -- Secure post-hooks only observe calls already made by the client/user.
