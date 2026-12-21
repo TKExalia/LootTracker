@@ -1,3 +1,8 @@
+## v0.4.187
+- Add Vendor Purchases as a separate negative-value category, using confirmed gold-only merchant purchases, exact paid copper and inventory additions. Include it in scope totals, gold/hour, history, item tooltips and category visibility.
+- Guard secure purchase observations and skip ambiguous or unsupported transactions; do not classify repairs, buybacks, unrelated wallet activity or extended-currency offers as purchases.
+- Correct the purchase item tooltip to describe the net-value deduction and add merchant expenditure regressions.
+
 ## v0.4.186
 - Deduct confirmed Auction House expenditure from the displayed total and gold/hour in every scope, including the compact strip, history and slash reports. Preserve gross value, counted vendor proceeds and loot counts; negative balances and rates are displayed correctly.
 - Update archived-session summaries without mutating old history or deducting costs twice; preserve category and source-search filtering behavior. Give the two money columns more room in timed scope headers.

@@ -28,6 +28,7 @@ function UI.PrintHistoryEntry(entry)
         LL.FormatMoney(entry.coin or 0), LL.FormatMoney(entry.itemValue or 0), dateText(entry.startTime), dateText(entry.endTime)))
     local spent = LL.Session.HistoryAuctionSpent(entry)
     if spent > 0 then LL.Print("  Auction House spent: " .. LL.FormatMoney(spent)) end
+    if (entry.vendorSpent or 0) > 0 then LL.Print("  Vendor spent: " .. LL.FormatMoney(entry.vendorSpent)) end
     if entry.topMobs and #entry.topMobs > 0 then
         local parts = {}
         for _, m in ipairs(entry.topMobs) do

@@ -287,7 +287,7 @@ local function buildCanvas()
     categoryPanel[#categoryPanel+1] = combineTitle
     filterTitle:SetPoint("TOPLEFT", groupTitle, "TOPLEFT", 0, 0)
     local filterDesc = W.CreateLabel(canvas, "GameFontHighlightSmall",
-        "Right-click an item in the ledger to filter it. Filtered loot is never tracked and is hidden from history. Actual auction expenditure is unaffected.", "LEFT")
+        "Right-click an item in the ledger to filter it. Filtered loot is never tracked and is hidden from history. Actual purchase expenditure is unaffected.", "LEFT")
     filterDesc:SetPoint("TOPLEFT", filterTitle, "BOTTOMLEFT", 0, -4)
     filterDesc:SetPoint("RIGHT", canvas, "RIGHT", -16, 0)
     filterDesc:SetWordWrap(true)

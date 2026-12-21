@@ -555,18 +555,21 @@ end
 -- Conversion activities have their own source records. Crafted output is
 -- estimated until sold; only verified sales of items originally acquired in
 -- each scope contribute actual copper to that scope's value.
-local CRAFT_SOURCE, SALE_SOURCE, PURCHASE_SOURCE = -6, -7, -8
+local CRAFT_SOURCE, SALE_SOURCE, PURCHASE_SOURCE, VENDOR_PURCHASE_SOURCE = -6, -7, -8, -9
+function Ledger.IsPurchaseSource(id)
+    return id == PURCHASE_SOURCE or id == VENDOR_PURCHASE_SOURCE
+end
 function Ledger.IsCommerceSource(id)
-    return id == CRAFT_SOURCE or id == SALE_SOURCE or id == PURCHASE_SOURCE
+    return id == CRAFT_SOURCE or id == SALE_SOURCE or Ledger.IsPurchaseSource(id)
 end
 
 -- Purchased inventory is not a loot acquisition. Retain its exact paid
 -- copper independently of loot filters, inventory GUIDs and valuation.
-function Ledger.RecordAuctionPurchase(itemKey, name, link, qty, copper)
+local function recordPurchase(source, label, itemKey, name, link, qty, copper)
     if type(itemKey) ~= "string" or type(qty) ~= "number" or qty <= 0 or qty >= math.huge or qty % 1 ~= 0
         or type(copper) ~= "number" or copper <= 0 or copper >= math.huge or copper % 1 ~= 0 then return false end
     for _, container in ipairs({scopes()}) do
-        local rec = mobIn(container, PURCHASE_SOURCE, "Auction Purchases")
+        local rec = mobIn(container, source, label)
         rec.actions = (rec.actions or 0) + qty
         addItem(rec.items, itemKey, name, link, qty)
         local entry = rec.items[itemKey]
@@ -574,6 +577,13 @@ function Ledger.RecordAuctionPurchase(itemKey, name, link, qty, copper)
     end
     LL.Fire("LEDGER_CHANGED")
     return true
+end
+
+function Ledger.RecordAuctionPurchase(itemKey, name, link, qty, copper)
+    return recordPurchase(PURCHASE_SOURCE, "Auction Purchases", itemKey, name, link, qty, copper)
+end
+function Ledger.RecordVendorPurchase(itemKey, name, link, qty, copper)
+    return recordPurchase(VENDOR_PURCHASE_SOURCE, "Vendor Purchases", itemKey, name, link, qty, copper)
 end
 
 local function recordCommerce(id, label, itemKey, name, link, qty, guid)
@@ -679,7 +689,7 @@ function Ledger.CounterText(sec)
     local n = sec.actions
     if id == CRAFT_SOURCE then return (n or 0) .. " crafted" end
     if id == SALE_SOURCE then return (n or 0) .. " sold" end
-    if id == PURCHASE_SOURCE then return (n or 0) .. " bought" end
+    if Ledger.IsPurchaseSource(id) then return (n or 0) .. " bought" end
     if id == -1 then return n and (n .. (n == 1 and " catch" or " catches")) or "Catches not yet counted" end
     if id and id < 0 and (-id) % 1 == 0.25 then return n and (n .. " skinned") or "Skinning actions not yet counted" end
     if id and id < 0 and (-id) % 1 == 0.75 then return n and (n .. " completed") or "Quest rewards" end
@@ -881,7 +891,7 @@ function Ledger.RemoveScoped(targets, npcID, entry)
                     local items = entry.unclaimed and rec.unclaimed or rec.items
                     if items then
                         local removed = items[entry.itemKey]
-                        if npcID == PURCHASE_SOURCE and removed then
+                        if Ledger.IsPurchaseSource(npcID) and removed then
                             rec.actions = math.max(0, (rec.actions or 0)-(removed.count or 0))
                         end
                         items[entry.itemKey] = nil
@@ -975,7 +985,7 @@ function Ledger.Totals(scope, snapshot)
     local container = snapshot or scopeTable(scope)
     local totals = { kills = 0, coin = container.unattributed.coin or 0, itemCount = 0 }
     for id, rec in pairs(container.mobs) do
-        if id ~= SALE_SOURCE and id ~= PURCHASE_SOURCE then
+        if id ~= SALE_SOURCE and not Ledger.IsPurchaseSource(id) then
             totals.kills = totals.kills + (rec.kills or 0)
             totals.coin = totals.coin + (rec.coin or 0)
             for key, entry in pairs(rec.items) do

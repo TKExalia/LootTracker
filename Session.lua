@@ -135,8 +135,9 @@ function Session.BuildHistoryEntry(label)
         -- Value-sorted view regardless of the user's current sort setting.
         local sections = {}
         entry.auctionSpent = report.totals.auctionSpent or 0
+        entry.vendorSpent = report.totals.vendorSpent or 0
         for _, sec in ipairs(report.sections) do
-            if sec.category ~= "auction" then sections[#sections+1] = sec end
+            if not LL.Report.IsPurchaseCategory(sec.category) then sections[#sections+1] = sec end
         end
         table.sort(sections, function(a, b)
             if a.value ~= b.value then return a.value > b.value end
@@ -147,7 +148,7 @@ function Session.BuildHistoryEntry(label)
     else
         local sections = {}
         for npcID, rec in pairs(s.mobs) do
-            if npcID ~= -8 then
+            if not LL.Ledger.IsPurchaseSource(npcID) then
                 sections[#sections + 1] = { npcID = npcID, name = rec.name, value = rec.coin or 0, kills = rec.kills or 0, entries = {} }
             end
         end
@@ -158,7 +159,7 @@ function Session.BuildHistoryEntry(label)
         entry.topMobs = topMobs(sections, 5)
     end
     entry.grossTotal = entry.grossTotal or entry.itemValue + entry.coin
-    entry.total = entry.grossTotal - (entry.auctionSpent or 0)
+    entry.total = entry.grossTotal - (entry.auctionSpent or 0) - (entry.vendorSpent or 0)
     return entry
 end
 
@@ -284,10 +285,10 @@ function Session.CombineHistory(scope, selected)
     local report = LL.Report.Build(scope, entry)
     entry.kills, entry.coin, entry.itemValue, entry.total =
         report.totals.kills, report.totals.coin, report.totals.itemValue, report.totals.total
-    entry.grossTotal, entry.auctionSpent = report.totals.grossTotal, report.totals.auctionSpent
+    entry.grossTotal, entry.auctionSpent, entry.vendorSpent = report.totals.grossTotal, report.totals.auctionSpent, report.totals.vendorSpent
     local sections = {}
     for _, sec in ipairs(report.sections) do
-        if sec.category ~= "auction" then sections[#sections+1] = sec end
+        if not LL.Report.IsPurchaseCategory(sec.category) then sections[#sections+1] = sec end
     end
     entry.topMobs, entry.topItems = topMobs(sections, 5), topItems(sections, 10)
     table.insert(history, 1, entry)

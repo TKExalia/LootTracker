@@ -15,13 +15,13 @@ local function printReport(scope)
     end
     LL.Print(scope == "session" and "This session:" or "All time:")
     for _, sec in ipairs(report.sections) do
-        LL.Print(string.format("|cffffffff%s|r - %s - %s", sec.name, LL.Ledger.CounterText(sec), (sec.category == "auction" and "-" or "") .. LL.FormatMoney(sec.value)))
+        LL.Print(string.format("|cffffffff%s|r - %s - %s", sec.name, LL.Ledger.CounterText(sec), (LL.Report.IsPurchaseCategory(sec.category) and "-" or "") .. LL.FormatMoney(sec.value)))
         for _, e in ipairs(sec.entries) do
             if e.kind == "coin" then
                 LL.Print("    Coin " .. LL.FormatMoney(e.value))
             elseif e.unclaimed then
                 LL.Print(string.format("    %s%dx %s (others)|r", GREY, e.count, e.name))
-            elseif e.commerce == "auction" then
+            elseif LL.Report.IsPurchaseCategory(e.commerce) then
                 LL.Print(string.format("    %dx %s - spent %s", e.count, e.link or e.name, LL.FormatMoney(e.purchaseCopper or 0)))
             elseif e.commerce == "vendor" then
                 LL.Print(string.format("    %dx %s - received %s; counted %s (%d/%d)", e.count, e.link or e.name, LL.FormatMoney(e.saleCopper or 0), LL.FormatMoney(e.value), e.creditedQty or 0, e.count))
@@ -40,6 +40,7 @@ local function printReport(scope)
         LL.Print(string.format("Total %s (%d kills, %d items)", LL.FormatMoney(t.total), t.kills, t.itemCount))
     end
     if (t.auctionSpent or 0) > 0 then LL.Print("Auction House spent: " .. LL.FormatMoney(t.auctionSpent) .. " (deducted from total)") end
+    if (t.vendorSpent or 0) > 0 then LL.Print("Vendor spent: " .. LL.FormatMoney(t.vendorSpent) .. " (deducted from total)") end
     if report.anyUnpriced then LL.Print(GREY .. "Some items have no price yet.|r") end
 end
 
@@ -50,6 +51,7 @@ local function printStatus()
     local rate = seconds >= 60 and LL.FormatMoney(t.total / (seconds / 3600)) or "--"
     LL.Print(string.format("%s - %s/hr - %d kills - %s total", LL.FormatDuration(seconds), rate, t.kills, LL.FormatMoney(t.total)))
     if (t.auctionSpent or 0) > 0 then LL.Print("Auction House spent: " .. LL.FormatMoney(t.auctionSpent)) end
+    if (t.vendorSpent or 0) > 0 then LL.Print("Vendor spent: " .. LL.FormatMoney(t.vendorSpent)) end
 end
 
 local function printDebug()

@@ -120,7 +120,7 @@ Report.GroupOptions = {
 Report.CategoryOptions = {
     {"corpse", "Corpses"}, {"playercorpse", "Player Corpses"}, {"roll", "Group Loot"}, {"skin", "Skinning"},
     {"fishing", "Fishing"}, {"container", "Containers"}, {"scroll", "Comprehend Scroll"}, {"disenchant", "Disenchanting"},
-    {"quest", "Quests"}, {"object", "Objects"}, {"craft", "Crafting"}, {"vendor", "Vendor Sales"}, {"auction", "Auction Purchases"}, {"other", "Other Loot"},
+    {"quest", "Quests"}, {"object", "Objects"}, {"craft", "Crafting"}, {"vendor", "Vendor Sales"}, {"auction", "Auction Purchases"}, {"vendorpurchase", "Vendor Purchases"}, {"other", "Other Loot"},
 }
 local function category(id, rec)
     if not id then return "other" end
@@ -128,6 +128,7 @@ local function category(id, rec)
     if id == -6 then return "craft" end
     if id == -7 then return "vendor" end
     if id == -8 then return "auction" end
+    if id == -9 then return "vendorpurchase" end
     if id == -2 or (id < 0 and (-id) % 1 == 0.125) then return "disenchant" end
     if id == -5 then return "playercorpse" end
     if id > 0 then return "corpse" end
@@ -232,6 +233,10 @@ local function sourceName(id, rec)
     return name
 end
 
+function Report.IsPurchaseCategory(cat)
+    return cat == "auction" or cat == "vendorpurchase"
+end
+
 function Report.Build(scope, archived, grouped, search)
     scope = scope or "session"
     local settings = LL.DB.settings
@@ -258,8 +263,9 @@ function Report.Build(scope, archived, grouped, search)
 
     for npcID, rec in pairs(snapshot.mobs) do
         local cat = category(npcID, rec)
-        local commerce = cat == "craft" or cat == "vendor" or cat == "auction"
-        local entryState = (cat == "vendor" or cat == "auction") and {anyUnpriced=false, metadata=state.metadata} or state
+        local purchase = Report.IsPurchaseCategory(cat)
+        local commerce = cat == "craft" or cat == "vendor" or purchase
+        local entryState = (cat == "vendor" or purchase) and {anyUnpriced=false, metadata=state.metadata} or state
         local entries, itemValue = buildEntries(rec.items, rec.unclaimed, rec.coin, entryState, showUnclaimed)
         local creditedQty, grossSaleCopper = 0, 0
         if commerce then
@@ -334,10 +340,12 @@ function Report.Build(scope, archived, grouped, search)
 
     local totals = Ledger.Totals(scope, snapshot)
     local itemValue = 0
-    local craftedValue, vendorProceeds, grossVendorProceeds, auctionSpent = 0, 0, 0, 0
+    local craftedValue, vendorProceeds, grossVendorProceeds, auctionSpent, vendorSpent = 0, 0, 0, 0, 0
     for _, sec in ipairs(sections) do
         if sec.category == "auction" then
             auctionSpent = auctionSpent + sec.itemValue
+        elseif sec.category == "vendorpurchase" then
+            vendorSpent = vendorSpent + sec.itemValue
         elseif sec.category == "vendor" then
             vendorProceeds = vendorProceeds + sec.itemValue
             grossVendorProceeds = grossVendorProceeds + (sec.grossSaleCopper or 0)
@@ -374,11 +382,12 @@ function Report.Build(scope, archived, grouped, search)
             itemCount = totals.itemCount,
             itemValue = itemValue,
             grossTotal = itemValue + totals.coin + vendorProceeds,
-            total = itemValue + totals.coin + vendorProceeds - auctionSpent,
+            total = itemValue + totals.coin + vendorProceeds - auctionSpent - vendorSpent,
             craftedValue = craftedValue,
             vendorProceeds = vendorProceeds,
             grossVendorProceeds = grossVendorProceeds,
             auctionSpent = auctionSpent,
+            vendorSpent = vendorSpent,
         },
     }
 
