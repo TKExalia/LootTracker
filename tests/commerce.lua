@@ -177,3 +177,71 @@ assert(session.mobs[124].items["30:0"].consumed==2)
 assert(session.mobs[125].items["30:0"].consumed==1)
 assert(LL.Report.Build("session").totals.total==3396)
 print("session-only proceeds, historical inventory and mixed-stack regressions passed")
+
+-- Live 2026-12-21 incident: a merchant already had ten buyback entries.
+-- After two harnesses filled it, identical sales no longer produced a
+-- distinct list or reliable aggregate item count / MERCHANT_UPDATE.
+-- Freshly crafted items have exactly matching craft-result and bag GUIDs.
+LL.CharDB.session={mobs={},unattributed={coin=0,items={},unclaimed={}}}
+local harnessKey="4455:0"
+MAX_BUYBACK_ITEMS=12
+bags,rows,bagCounts={}, {}, {[4455]=17}
+for i=1,10 do rows[i]={id=11,qty=1,price=50} end
+for i=1,17 do
+    local guid="harness-"..i
+    bags[guid]={key=harnessKey,count=1}
+    -- Only the last three items were crafted during this session.
+    if i>14 then
+        fire("TRADE_SKILL_ITEM_CRAFTED_RESULT",{itemID=4455,quantity=1,hyperlink="item:4455",itemGUID=guid})
+    end
+end
+fire("MERCHANT_SHOW")
+for i=1,17 do
+    local guid="harness-"..i
+    -- Simulate ordinary right-clicks via the existing post-hook. In
+    -- some cases money/bag updates precede that post-hook instead.
+    if i%2==1 then C.OnMerchantItemUse(guid,harnessKey) end
+    bags[guid]=nil
+    if #rows==12 then table.remove(rows,1) end
+    rows[#rows+1]={id=4455,qty=1,price=3096}
+    money=money+3096
+    fire("PLAYER_MONEY")
+    fire("BAG_UPDATE_DELAYED")
+    if i%2==0 then C.OnMerchantItemUse(guid,harnessKey) end
+    -- Deliberately never update the stale bagCounts or send MERCHANT_UPDATE.
+    tick()
+end
+local replay=L.Snapshot("session")
+local harnessSales=replay.mobs[-7].items[harnessKey]
+assert(harnessSales.count==17 and harnessSales.saleCopper==17*3096)
+assert(harnessSales.creditedQty==3 and harnessSales.creditedCopper==3*3096)
+assert(replay.mobs[-6].items[harnessKey].consumed==3)
+assert(LL.Report.Build("session").totals.total==3*3096)
+-- An unrelated wallet increase, even a vendor-price amount, is not a
+-- sale without a corresponding bag loss and merchant event or exact use.
+bags["untracked-harness"]={key=harnessKey,count=1}
+fire("BAG_UPDATE_DELAYED"); tick()
+C.OnMerchantItemUse("untracked-harness",harnessKey)
+money=money+3096
+fire("PLAYER_MONEY"); tick()
+assert(harnessSales.count==17)
+-- Bag loss plus money with no matching use or merchant update is also
+-- insufficient when the buyback list has not changed.
+bags["untracked-harness"]=nil
+money=money+3096
+fire("PLAYER_MONEY"); tick()
+assert(harnessSales.count==17)
+-- Two clicks before the first sale result; preserve the second fresh
+-- intent across the immediate confirmation of the first.
+bags["rapid-a"]={key=harnessKey,count=1}
+bags["rapid-b"]={key=harnessKey,count=1}
+fire("BAG_UPDATE_DELAYED"); tick()
+C.OnMerchantItemUse("rapid-a",harnessKey)
+C.OnMerchantItemUse("rapid-b",harnessKey)
+bags["rapid-a"]=nil; money=money+3096
+fire("PLAYER_MONEY")
+bags["rapid-b"]=nil; money=money+3096
+fire("PLAYER_MONEY"); tick()
+assert(harnessSales.count==19 and harnessSales.creditedQty==3)
+fire("MERCHANT_CLOSED")
+print("full buyback queue, stale count, missing merchant event and rapid click regressions passed")

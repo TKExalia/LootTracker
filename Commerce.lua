@@ -77,11 +77,30 @@ local function unchanged(a,b)
     return true
 end
 
--- Confirm queue append/eviction against the exact wallet increase. A
--- full unchanged queue (identical repeated sales) is only evidence if
--- the matching item count also decreased and MERCHANT_UPDATE occurred.
--- Do not infer sales from money alone, or count a buyback/purchase.
-function Commerce.ConfirmedSales(before, after, merchantUpdate, limit)
+-- A sell click is supporting evidence only: require an exact matching
+-- inventory loss, not just a call (which can fail or act on another item).
+local function clock()
+    return LL.Clock and LL.Clock() or LL.Now()
+end
+
+local function matchesUses(groups, uses)
+    if not uses then return false end
+    local now = clock()
+    for _, group in ipairs(groups) do
+        for _, lost in ipairs(group.identities or {}) do
+            local use = uses[lost.guid]
+            if not use or use.key ~= group.key or use.beforeQty ~= lost.beforeQty or now - use.at > 2 then return false end
+        end
+        if not group.identities or #group.identities == 0 then return false end
+    end
+    return #groups > 0
+end
+
+-- Confirm queue append/eviction against the exact wallet increase. Once
+-- identical items fill the buyback list, it can remain visually unchanged.
+-- A merchant event or exact matching item-use GUIDs, plus matching bag
+-- losses, provides independent evidence even if GetItemCount is stale.
+function Commerce.ConfirmedSales(before, after, merchantUpdate, limit, uses)
     if not before or not after then return nil end
     local old, new = before.rows, after.rows
     local gain = after.money - before.money
@@ -93,7 +112,7 @@ function Commerce.ConfirmedSales(before, after, merchantUpdate, limit)
         local retained = #new-k
         sum = sum + new[retained+1].copper
         if sum > gain then break end
-        if sum == gain and retained <= #old and (retained == #old or #new == limit) then
+        if sum == gain and retained <= #old and (retained == #old or #new == limit or (identical and uses)) then
             local match = true
             for i=1,retained do
                 if not same(old[#old-retained+i], new[i]) then match=false; break end
@@ -106,10 +125,21 @@ function Commerce.ConfirmedSales(before, after, merchantUpdate, limit)
                     counts[row.id] = (counts[row.id] or 0) + row.qty
                 end
                 if identical then
-                    if not merchantUpdate then return nil end
-                    for id, qty in pairs(counts) do
-                        local previous, current = before.bagCounts[id], after.bagCounts[id]
-                        if previous == nil or current == nil or previous-current < qty then return nil end
+                    if before.bags and after.bags then
+                        local groups, complete = Commerce.MatchSold(before, after, sales)
+                        -- An exact use + loss is stronger than aggregate item
+                        -- counts (the latter may lag behind bag updates).
+                        if not complete or not (matchesUses(groups, uses) or (merchantUpdate and #new == limit)) then
+                            return nil
+                        end
+                    else
+                        -- Preserve the older fallback ONLY when GUID snapshots
+                        -- are unavailable, not when they contradict a sale.
+                        if not merchantUpdate or #new ~= limit then return nil end
+                        for id, qty in pairs(counts) do
+                            local previous, current = before.bagCounts[id], after.bagCounts[id]
+                            if previous == nil or current == nil or previous-current ~= qty then return nil end
+                        end
                     end
                 end
                 return sales
@@ -176,12 +206,27 @@ local function settle(m, readAgain)
     local current, previous = m.latest, m.baseline
     m.queued = nil
     m.ticket = (m.ticket or 0) + 1
-    local sales = Commerce.ConfirmedSales(previous,current,m.updated,MAX_BUYBACK_ITEMS)
-    m.updated = nil
+    local sales = Commerce.ConfirmedSales(previous,current,m.updated,MAX_BUYBACK_ITEMS,m.uses)
+    local hadUpdate, useCount, uses = m.updated, 0, m.uses
+    for _ in pairs(uses or {}) do useCount = useCount + 1 end
+    m.updated, m.uses = nil, nil
     m.baseline = current
+    -- Rapid separate transactions can have several click intents before
+    -- the first confirmation. Preserve only fresh, still-unchanged items.
+    if sales and current.bags and uses then
+        for guid, use in pairs(uses) do
+            local item = current.bags[guid]
+            if item and item.key == use.key and item.count == use.beforeQty and clock()-use.at <= 2 then
+                m.uses = m.uses or {}
+                m.uses[guid] = use
+            end
+        end
+    end
     if not sales then
         if previous and current and current.money > previous.money then
-            trace("vendor gain %d: buyback evidence did not match", current.money-previous.money)
+            trace("vendor gain %d: buyback evidence did not match (rows=%d->%d limit=%s update=%s uses=%d bags=%s)",
+                current.money-previous.money, #previous.rows, #current.rows, tostring(MAX_BUYBACK_ITEMS),
+                tostring(hadUpdate), useCount, tostring(previous.bags ~= nil and current.bags ~= nil))
         end
         return
     end
@@ -209,7 +254,7 @@ function Commerce.OnMerchantChange(isMerchantUpdate)
     if isMerchantUpdate then m.updated = true end
     -- Commit already-complete transactions before the next auto-sell can
     -- evict their buyback rows. Wait only when the evidence is incomplete.
-    local sales = Commerce.ConfirmedSales(m.baseline,m.latest,m.updated,MAX_BUYBACK_ITEMS)
+    local sales = Commerce.ConfirmedSales(m.baseline,m.latest,m.updated,MAX_BUYBACK_ITEMS,m.uses)
     if sales then
         local _, complete = Commerce.MatchSold(m.baseline,m.latest,sales)
         if complete then settle(m,false); return end
@@ -221,12 +266,24 @@ function Commerce.OnMerchantChange(isMerchantUpdate)
     -- Gold, inventory and buyback updates can arrive in different orders.
     -- Merge the burst; closing first uses the last merchant-open snapshot.
     if C_Timer and C_Timer.After then
-        C_Timer.After(0.15,function()
+        C_Timer.After(0.45,function()
             if merchant == m and m.ticket == ticket then settle(m,true) end
         end)
     else
         settle(m,false)
     end
+end
+
+-- Called by the existing secure bag-use post-hook. It never records a
+-- sale itself. Keep only uses of a known item in the current baseline,
+-- and re-check if events happened synchronously before the post-hook.
+function Commerce.OnMerchantItemUse(guid, key)
+    local m = merchant
+    local prior = m and m.baseline and m.baseline.bags and m.baseline.bags[guid]
+    if not prior or prior.key ~= key then return end
+    m.uses = m.uses or {}
+    m.uses[guid] = {key=key, beforeQty=prior.count, at=clock()}
+    Commerce.OnMerchantChange(false)
 end
 
 function Commerce.OnMerchantClosed()

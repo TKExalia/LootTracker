@@ -1,3 +1,7 @@
+## v0.4.183
+- Fix missed merchant sales when the buyback queue becomes full of identical items, including when aggregate item counts lag or the merchant-update event is absent. Require exact matching wallet and inventory evidence, supported by a merchant event or a matching bag-use GUID.
+- Retain fresh pending click evidence across rapid sales; add diagnostics for unmatched wallet increases and regressions reproducing repeated Raptor Hide Harness sales and scope-specific proceeds.
+
 ## v0.4.182
 - Add read-only Auction House diagnostics for purchase requests, price quotes, completion/failure notifications, bids, posting, and exact wallet changes.
 - Capture restricted/missing APIs safely and suppress automatic search/scan events. No expenditure or earnings totals are changed until the live purchase event sequence is verified.

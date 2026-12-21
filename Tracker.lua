@@ -1350,6 +1350,10 @@ if hooksecurefunc and C_Container and C_Container.UseContainerItem then
             if success then guid = LL.Plain(value) end
         end
         local name = type(link) == "string" and link:match("%[(.-)%]") or nil
+        if state.merchantOpen and guid and LL.Commerce and LL.Commerce.OnMerchantItemUse then
+            local itemID, suffix = Items.ParseLink(link)
+            if itemID then LL.Commerce.OnMerchantItemUse(guid, Items.Key(itemID, suffix)) end
+        end
         Tracker.ResolvePendingGuids("item use")
         local now = LL.Clock()
         state.usedItems = state.usedItems or {}
