@@ -48,8 +48,9 @@ local function itemEntry(itemKey, rec, unclaimed, state)
         unitPrice = unitPrice,
         priceLabel = label,
         consumed = unclaimed and 0 or (rec.consumed or 0),
-        value = unclaimed and 0 or (rec.saleCopper or ((unitPrice or 0) * math.max(0, (rec.count or 0) - (rec.consumed or 0)))),
+        value = unclaimed and 0 or (rec.saleCopper ~= nil and (rec.creditedCopper or 0) or ((unitPrice or 0) * math.max(0, (rec.count or 0) - (rec.consumed or 0)))),
         saleCopper = rec.saleCopper,
+        creditedQty = rec.creditedQty or 0,
         unclaimed = unclaimed,
         icon = metadata.icon,
         quality = info and info.quality or 1,
@@ -251,10 +252,15 @@ function Report.Build(scope, archived, grouped, search)
     for npcID, rec in pairs(snapshot.mobs) do
         local cat = category(npcID, rec)
         local commerce = cat == "craft" or cat == "vendor"
-        local entryState = commerce and {anyUnpriced=false, metadata=state.metadata} or state
+        local entryState = cat == "vendor" and {anyUnpriced=false, metadata=state.metadata} or state
         local entries, itemValue = buildEntries(rec.items, rec.unclaimed, rec.coin, entryState, showUnclaimed)
+        local creditedQty, grossSaleCopper = 0, 0
         if commerce then
-            for _, entry in ipairs(entries) do entry.commerce = cat end
+            for _, entry in ipairs(entries) do
+                entry.commerce = cat
+                creditedQty = creditedQty + (entry.creditedQty or 0)
+                grossSaleCopper = grossSaleCopper + (entry.saleCopper or 0)
+            end
         end
         -- Corpses and identifiable named containers have observed drop samples.
         -- Fractional source IDs (objects, quests and skinning), fishing and
@@ -288,6 +294,8 @@ function Report.Build(scope, archived, grouped, search)
         sections[#sections + 1] = {
             npcID = npcID,
             category = cat,
+            creditedQty = creditedQty,
+            grossSaleCopper = grossSaleCopper,
             name = sourceName(npcID, rec),
             unnamed = knownName(npcID, rec) == nil,
             kills = rec.kills or 0,
@@ -319,14 +327,14 @@ function Report.Build(scope, archived, grouped, search)
 
     local totals = Ledger.Totals(scope, snapshot)
     local itemValue = 0
-    local craftedValue, vendorProceeds = 0, 0
+    local craftedValue, vendorProceeds, grossVendorProceeds = 0, 0, 0
     for _, sec in ipairs(sections) do
-        if sec.category == "craft" then
-            craftedValue = craftedValue + sec.itemValue
-        elseif sec.category == "vendor" then
+        if sec.category == "vendor" then
             vendorProceeds = vendorProceeds + sec.itemValue
+            grossVendorProceeds = grossVendorProceeds + (sec.grossSaleCopper or 0)
         else
             itemValue = itemValue + sec.itemValue
+            if sec.category == "craft" then craftedValue = craftedValue + sec.itemValue end
         end
     end
 
@@ -353,12 +361,13 @@ function Report.Build(scope, archived, grouped, search)
         anyUnpriced = state.anyUnpriced,
         totals = {
             kills = totals.kills,
-            coin = totals.coin,
+            coin = totals.coin + vendorProceeds,
             itemCount = totals.itemCount,
             itemValue = itemValue,
-            total = itemValue + totals.coin,
+            total = itemValue + totals.coin + vendorProceeds,
             craftedValue = craftedValue,
             vendorProceeds = vendorProceeds,
+            grossVendorProceeds = grossVendorProceeds,
         },
     }
 
