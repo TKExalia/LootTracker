@@ -311,6 +311,22 @@ local function allScopes(includeLifetime)
     return out
 end
 
+local function guidQuantity(value)
+    if value == true then return 1 end
+    return type(value) == "number" and value > 0 and value or 0
+end
+
+local function addGuid(entry, guid, qty)
+    entry.guids = entry.guids or {}
+    local total = guidQuantity(entry.guids[guid]) + qty
+    entry.guids[guid] = total == 1 and true or total
+end
+
+local function subtractGuid(entry, guid, qty)
+    local remaining = guidQuantity(entry.guids[guid]) - qty
+    entry.guids[guid] = remaining > 1 and remaining or remaining == 1 and true or nil
+end
+
 local function merge(dst, src, preserveGuids)
     for _, field in ipairs({"kills", "coin", "actions", "dropSamples", "coinSamples", "coinHits", "coinObserved"}) do
         if src[field] then dst[field] = (dst[field] or 0) + src[field] end
@@ -352,10 +368,18 @@ local function merge(dst, src, preserveGuids)
             e.name, e.link = item.name or e.name, item.link or e.link
             e.count = e.count + item.count
             e.consumed = (e.consumed or 0) + (item.consumed or 0)
-            if item.saleCopper ~= nil then e.saleCopper = (e.saleCopper or 0) + item.saleCopper end
+            if item.saleCopper ~= nil then
+                e.saleCopper = (e.saleCopper or 0) + item.saleCopper
+                e.creditedCopper = (e.creditedCopper or 0) + (item.creditedCopper or 0)
+                e.creditedQty = (e.creditedQty or 0) + (item.creditedQty or 0)
+            end
             if preserveGuids and field == "items" and item.guids then
                 e.guids = e.guids or {}
-                for guid in pairs(item.guids) do e.guids[guid] = true end
+                for guid, quantity in pairs(item.guids) do
+                    -- The same GUID can receive additional units of a stack.
+                    local n = guidQuantity(quantity)
+                    if n > 0 then addGuid(e, guid, n) end
+                end
             end
             dst[field][key] = e
         end
@@ -525,36 +549,110 @@ function Ledger.RecordContainerSample(npcID, name, observedItems)
     LL.Fire("LEDGER_CHANGED")
 end
 
--- Conversion activities are logged alongside loot, but are not new farming
--- income. Keeping them in their own source records preserves all scopes and
--- the existing archive/reset/filter machinery without double counting.
+-- Conversion activities have their own source records. Crafted output is
+-- estimated until sold; only verified sales of items originally acquired in
+-- each scope contribute actual copper to that scope's value.
 local CRAFT_SOURCE, SALE_SOURCE = -6, -7
 function Ledger.IsCommerceSource(id)
     return id == CRAFT_SOURCE or id == SALE_SOURCE
 end
 
-local function recordCommerce(id, label, itemKey, name, link, qty, copper)
+local function recordCommerce(id, label, itemKey, name, link, qty, guid)
     if type(qty) ~= "number" or qty <= 0 or qty % 1 ~= 0 or Ledger.IsFiltered(itemKey) then return false end
     for _, container in ipairs({scopes()}) do
         local rec = mobIn(container, id, label)
         rec.actions = (rec.actions or 0) + qty
         addItem(rec.items, itemKey, name, link, qty)
-        if copper ~= nil then
-            local entry = rec.items[itemKey]
-            entry.saleCopper = (entry.saleCopper or 0) + copper
-        end
+        if guid then addGuid(rec.items[itemKey], guid, qty) end
     end
     LL.Fire("LEDGER_CHANGED")
     return true
 end
 
-function Ledger.RecordCraft(itemKey, name, link, qty)
-    return recordCommerce(CRAFT_SOURCE, "Crafting", itemKey, name, link, qty)
+function Ledger.RecordCraft(itemKey, name, link, qty, guid)
+    return recordCommerce(CRAFT_SOURCE, "Crafting", itemKey, name, link, qty, guid)
 end
 
-function Ledger.RecordSale(itemKey, name, link, qty, copper)
+-- Count only units proven to have been acquired in this scope. A mixed
+-- stack may contain untracked units: consume at most the minimum tracked
+-- quantity that must have left the bags, not an arbitrary item-key match.
+local function consumeSoldIn(containers, key, identities)
+    local consumed = 0
+    for _, sold in ipairs(identities or {}) do
+        local candidates, tracked = {}, 0
+        local function candidate(rec, id)
+            local entry = rec.items and rec.items[key]
+            if entry and entry.guids and entry.guids[sold.guid] then
+                local quantity = math.min(guidQuantity(entry.guids[sold.guid]),
+                    math.max(0, entry.count-(entry.consumed or 0)))
+                if quantity > 0 then
+                    tracked = tracked + quantity
+                    candidates[#candidates+1] = {entry=entry, qty=quantity, time=rec.lastUpdate or 0, id=id}
+                end
+            end
+        end
+        for _, container in ipairs(containers) do
+            candidate(container.unattributed, 0)
+            for id, rec in pairs(container.mobs) do
+                if id ~= SALE_SOURCE then candidate(rec, id) end
+            end
+        end
+        if tracked <= sold.beforeQty then
+            local remaining = math.max(0, sold.qty - (sold.beforeQty - tracked))
+            -- Whole-stack sales consume every tracked unit; partial sales
+            -- allocate only the proven minimum across sources, oldest first.
+            table.sort(candidates,function(a,b)
+                if a.time == b.time then return a.id < b.id end
+                return a.time < b.time
+            end)
+            for _, c in ipairs(candidates) do
+                local take = math.min(c.qty, remaining)
+                if take > 0 then
+                    subtractGuid(c.entry, sold.guid, take)
+                    c.entry.consumed = (c.entry.consumed or 0) + take
+                    consumed = consumed + take
+                    remaining = remaining - take
+                end
+                if remaining == 0 then break end
+            end
+        end
+    end
+    return consumed
+end
+
+function Ledger.RecordSale(itemKey, name, link, qty, copper, identities)
+    if type(qty) ~= "number" or qty <= 0 or qty % 1 ~= 0 or Ledger.IsFiltered(itemKey) then return false end
     if type(copper) ~= "number" or copper <= 0 or copper >= math.huge or copper % 1 ~= 0 then return false end
-    return recordCommerce(SALE_SOURCE, "Vendor Sales", itemKey, name, link, qty, copper)
+    local valid, soldTotal, seen = {}, 0, {}
+    for _, sold in ipairs(identities or {}) do
+        if type(sold.guid) == "string" and not seen[sold.guid]
+            and type(sold.qty) == "number" and sold.qty > 0 and sold.qty % 1 == 0
+            and type(sold.beforeQty) == "number" and sold.beforeQty >= sold.qty and sold.beforeQty % 1 == 0 then
+            seen[sold.guid] = true
+            soldTotal = soldTotal + sold.qty
+            valid[#valid+1] = sold
+        end
+    end
+    if soldTotal > qty then valid = {} end
+    local containers = {scopes()}
+    local sessionQty
+    for index, container in ipairs(containers) do
+        -- The rolling hour's prior acquisitions live in separate buckets,
+        -- but sale proceeds belong in the current transaction's bucket.
+        local originals = index == 4 and recent() or {container}
+        local matched = consumeSoldIn(originals, itemKey, valid)
+        local rec = mobIn(container, SALE_SOURCE, "Vendor Sales")
+        rec.actions = (rec.actions or 0) + qty
+        addItem(rec.items, itemKey, name, link, qty)
+        local entry = rec.items[itemKey]
+        entry.saleCopper = (entry.saleCopper or 0) + copper
+        entry.creditedQty = (entry.creditedQty or 0) + matched
+        entry.creditedCopper = (entry.creditedCopper or 0) + math.floor(copper * matched / qty + 0.5)
+        if index == 2 then sessionQty = matched end
+    end
+    invalidateHour()
+    LL.Fire("LEDGER_CHANGED")
+    return true, sessionQty
 end
 
 function Ledger.CounterText(sec)
@@ -585,9 +683,9 @@ function Ledger.RecordItem(npcID, itemKey, name, link, qty, guid)
         addItem(rec.items, itemKey, name, link, qty)
         local entry = rec.items[itemKey]
         receipt[#receipt + 1] = { container = container, entry = entry }
-        if guid and qty == 1 and not container.permanentZone then
-            entry.guids = entry.guids or {}
-            entry.guids[guid] = true
+        if guid and not container.permanentZone then
+            addGuid(entry, guid, qty)
+            receipt[#receipt].attachedGuid = guid
         end
     end
     LL.Fire("LEDGER_CHANGED")
@@ -621,9 +719,11 @@ function Ledger.MoveReceipt(receipt, fromID, toID, itemKey, qty, unclaimed, guid
                 addItem(target, itemKey, entry.name, entry.link, qty)
                 local newEntry = target[itemKey]
                 if guid and entry.guids and entry.guids[guid] then
-                    entry.guids[guid] = nil
-                    newEntry.guids = newEntry.guids or {}
-                    newEntry.guids[guid] = true
+                    local count = math.min(qty, guidQuantity(entry.guids[guid]))
+                    if count > 0 then
+                        subtractGuid(entry, guid, count)
+                        addGuid(newEntry, guid, count)
+                    end
                 end
                 entry.count = entry.count - qty
                 if entry.count == 0 then source[field][itemKey] = nil end
@@ -636,7 +736,8 @@ function Ledger.MoveReceipt(receipt, fromID, toID, itemKey, qty, unclaimed, guid
 end
 
 -- A removed hour bucket, reset scope, or old zone is never written again.
-function Ledger.AttachGuid(npcID, key, guid, receipt)
+function Ledger.AttachGuid(npcID, key, guid, receipt, qty)
+    qty = qty or 1
     if not guid or type(receipt) ~= "table" then return false end
     local valid = { [LL.DB] = true, [LL.CharDB.session] = true, [characterLifetime()] = true }
     local currentZone = zone()
@@ -648,9 +749,9 @@ function Ledger.AttachGuid(npcID, key, guid, receipt)
         if valid[container] then
             local rec = npcID and container.mobs[npcID] or (not npcID and container.unattributed)
             if rec and rec.items[key] == entry then
-                entry.guids = entry.guids or {}
-                if not entry.guids[guid] then
-                    entry.guids[guid] = true
+                if not ref.attachedGuid then
+                    addGuid(entry, guid, qty)
+                    ref.attachedGuid = guid
                     changed = true
                 end
             end
@@ -670,7 +771,7 @@ function Ledger.Consume(guid)
         local function consume(rec)
             for _, entry in pairs(rec.items or {}) do
                 if entry.guids and entry.guids[guid] then
-                    entry.guids[guid] = nil
+                    subtractGuid(entry, guid, 1)
                     entry.consumed = math.min(entry.count, (entry.consumed or 0) + 1)
                     changed = true
                     return true
@@ -848,7 +949,7 @@ function Ledger.Totals(scope, snapshot)
     local container = snapshot or scopeTable(scope)
     local totals = { kills = 0, coin = container.unattributed.coin or 0, itemCount = 0 }
     for id, rec in pairs(container.mobs) do
-        if not Ledger.IsCommerceSource(id) then
+        if id ~= SALE_SOURCE then
             totals.kills = totals.kills + (rec.kills or 0)
             totals.coin = totals.coin + (rec.coin or 0)
             for key, entry in pairs(rec.items) do
