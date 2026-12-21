@@ -2,11 +2,12 @@ local now=100
 local attached={}
 local notices=0
 local bag={}
+local stackCounts, attachedQuantity={},{}
 function date() return "12:00:00" end
-C_Container={GetContainerNumSlots=function(b) return b==0 and #bag or 0 end,GetContainerItemInfo=function(b,s) return {itemID=21228,hyperlink="trunk",stackCount=1} end}
+C_Container={GetContainerNumSlots=function(b) return b==0 and #bag or 0 end,GetContainerItemInfo=function(b,s) return {itemID=21228,hyperlink="trunk",stackCount=stackCounts[bag[s]] or 1} end}
 ItemLocation={CreateFromBagAndSlot=function(_,b,s) return s end}
 C_Item={GetItemGUID=function(s) return bag[s] end}
-local LL={DB={settings={otherLootAlerts=true}},Clock=function() return now end,Now=function() return now end,Plain=function(x) return x end,PlainTable=function(x) return x end,RegisterEvent=function() end,Print=function() notices=notices+1 end,Items={ParseLink=function() return 21228,0 end,Key=function() return "21228:0" end},Guid={},Ledger={AttachGuid=function(id,key,guid,receipt) attached[guid]=receipt end}}
+local LL={DB={settings={otherLootAlerts=true}},Clock=function() return now end,Now=function() return now end,Plain=function(x) return x end,PlainTable=function(x) return x end,RegisterEvent=function() end,Print=function() notices=notices+1 end,Items={ParseLink=function() return 21228,0 end,Key=function() return "21228:0" end},Guid={},Ledger={AttachGuid=function(id,key,guid,receipt,qty) attached[guid]=receipt; attachedQuantity[guid]=qty or 1 end}}
 assert(loadfile("Tracker.lua"))("LootTracker",LL)
 local T=LL.Tracker
 local state=T._state
@@ -27,6 +28,14 @@ attached={}; baseline={old={key="21228:0",count=1}}; state.bagBefore=baseline
 state.guidPending={pending(a),pending(b,42)}
 T.ResolvePendingGuids("mixed source")
 assert(not next(attached) and #state.guidPending==2)
+-- A uniquely identifiable increase to an existing stack is an exact receipt.
+local stackBaseline={old={key="21228:0",count=2}}
+state.bagBefore=stackBaseline
+state.guidPending={{key="21228:0",npcID=42,before=stackBaseline,receipt=a,qty=3,expires=102}}
+bag={"old"}; stackCounts.old=5
+T.ResolvePendingGuids("stack increase")
+assert(attached.old==a and attachedQuantity.old==3 and #state.guidPending==0)
+attached={}; stackCounts={}; bag={"old","new1","new2"}; state.bagBefore=baseline
 T.Trace("first receipt")
 T.CaptureOtherLoot("Eel",1)
 local saved=LL.DB.settings.otherLootIncident
