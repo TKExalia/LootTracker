@@ -113,7 +113,14 @@ local function zone()
         if not previous and candidate and candidate.key == key and not candidate.finished
             and not candidate.combined and candidate.snapshot and populated(candidate.snapshot)
             and not candidate.resumeDeclined then
-            LL.Fire("ZONE_RESUME_AVAILABLE", z, candidate)
+            if LL.DB.settings.autoMergeZoneSessions ~= false then
+                -- Accept the same eligible fragment as the existing popup.
+                -- zoneLoot already points to z, so the merge's zone() lookup
+                -- cannot trigger another transition.
+                Ledger.ResumeZone(z, candidate)
+            else
+                LL.Fire("ZONE_RESUME_AVAILABLE", z, candidate)
+            end
         end
     end
     z.lastResumeTime = z.lastResumeTime or LL.Now()

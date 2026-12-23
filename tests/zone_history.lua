@@ -2,7 +2,7 @@
 local now, name, kind, map = 10000, "Elwynn Forest", "none", 0
 local listeners = {}
 local LL = {
-    DB = {mobs={},unattributed={coin=0,items={},unclaimed={}},settings={},filters={}},
+    DB = {mobs={},unattributed={coin=0,items={},unclaimed={}},settings={autoMergeZoneSessions=false},filters={}},
     CharDB = {history={}},
     Now = function() return now end,
     Plain = function(x) return x end,
@@ -152,3 +152,79 @@ assert(offeredLive==LL.CharDB.zoneLoot)
 assert(L.ResumeZone(offeredLive,offeredRecord))
 assert(count(LL.CharDB.zoneLoot,89)==1)
 print("zone resume regression tests passed")
+
+-- The default is exactly the same eligible merge as manually accepting
+-- the re-entry popup, including existing saved settings without the key.
+LL.CharDB.zoneLoot=nil
+LL.CharDB.zoneHistory={}
+S.Start()
+LL.DB.settings.autoMergeZoneSessions=nil
+offeredLive,offeredRecord=nil,nil
+travel("Auto Resume","none",0)
+loot(90)
+L.RecordAuctionPurchase("hide","Hide",nil,60,13200)
+L.RecordVendorPurchase("thread","Thread",nil,1,81)
+local start=LL.CharDB.zoneLoot.startTime
+travel("Empty Transit","none",0)
+local oldFragment=L.ZoneHistory()[1]
+local previousSeconds=oldFragment.activeSeconds
+local historyEvents=0
+LL.On("HISTORY_CHANGED", function() historyEvents=historyEvents+1 end)
+travel("Auto Resume","none",0)
+local autoLive=LL.CharDB.zoneLoot
+assert(not offeredLive and #L.ZoneHistory()==0 and historyEvents==1)
+assert(count(autoLive,90)==1 and autoLive.startTime==start and autoLive.activeSeconds==previousSeconds)
+assert(autoLive.mobs[-8].items.hide.purchaseCopper==13200)
+assert(autoLive.mobs[-9].items.thread.purchaseCopper==81)
+assert(S.Get().mobs[-8].items.hide.purchaseCopper==13200)
+assert(LL.DB.mobs[-8].items.hide.purchaseCopper==13200)
+assert(not L.ResumeZone(autoLive,oldFragment))
+assert(L.Zone()==autoLive and count(autoLive,90)==1 and historyEvents==1)
+loot(90)
+travel("Empty Transit","none",0)
+travel("Auto Resume","none",0)
+assert(count(LL.CharDB.zoneLoot,90)==2 and count(S.Get(),90)==2 and count(LL.DB,90)==2)
+assert(#L.ZoneHistory()==0 and historyEvents==2 and not offeredLive)
+
+-- Explicitly enabled auto-merge applies to dungeon fragments too, but
+-- confirmed resets remain independent.
+LL.DB.settings.autoMergeZoneSessions=true
+travel("Auto Dungeon","party",600)
+loot(91)
+travel("Empty Transit","none",0)
+travel("Auto Dungeon","party",600)
+assert(count(LL.CharDB.zoneLoot,91)==1 and not offeredLive)
+L.OnDungeonReset("Auto Dungeon")
+travel("Auto Dungeon","party",600)
+assert(count(LL.CharDB.zoneLoot,91)==0 and L.ZoneHistory()[1].finished)
+
+-- A manually declined fragment must not become eligible after enabling.
+LL.DB.settings.autoMergeZoneSessions=false
+travel("Declined Zone","none",0)
+loot(92)
+travel("Empty Transit","none",0)
+travel("Declined Zone","none",0)
+assert(offeredLive==LL.CharDB.zoneLoot)
+local declined=offeredRecord
+L.DeclineZoneResume(offeredLive,declined)
+offeredLive,offeredRecord=nil,nil
+LL.DB.settings.autoMergeZoneSessions=true
+travel("Empty Transit","none",0)
+travel("Declined Zone","none",0)
+assert(count(LL.CharDB.zoneLoot,92)==0 and declined.resumeDeclined and not offeredLive)
+-- Only the existing latest matching fragment is eligible, not a more
+-- distant, combined, or finished record.
+travel("Combined Zone","none",0)
+loot(93)
+travel("Empty Transit","none",0)
+L.ZoneHistory()[1].combined=true
+travel("Combined Zone","none",0)
+assert(count(LL.CharDB.zoneLoot,93)==0 and L.ZoneHistory()[1].combined)
+travel("Older Zone","none",0)
+loot(94)
+travel("Different Zone","none",0)
+loot(95)
+travel("Older Zone","none",0)
+assert(count(LL.CharDB.zoneLoot,94)==0 and L.ZoneHistory()[1].label=="Different Zone")
+assert(not offeredLive)
+print("automatic zone resume regressions passed")

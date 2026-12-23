@@ -1,3 +1,7 @@
+## v0.4.189
+- Automatically merge eligible previous zone and dungeon sessions on re-entry by default. Disable Auto-merge previous zone sessions in General settings to restore the Merge session / New session popup.
+- Preserve the existing eligibility rules and keep confirmed resets, manually declined and combined records separate. Add automatic-resume regression coverage.
+
 ## v0.4.188
 - Confirm merchant purchases using the exact direct item receipt when bag enumeration is stale or incomplete, still requiring a matching purchase request and exact gold debit.
 - Guard delayed receipt deduplication, competing acquisition windows and mismatched payments. Log the specific expected, received and observed bag quantities when a purchase cannot be confirmed.
