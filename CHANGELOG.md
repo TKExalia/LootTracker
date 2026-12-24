@@ -1,3 +1,8 @@
+## v0.4.193
+- Combine independent bundled and personal solo observations in Bestiary and world mob estimates, weighting by actual samples, rather than switching at 100 personal kills.
+- Check complete cumulative item and coin distributions for possible overlap with the original export; retain personal-only estimates where likely duplicated. Label combined estimates and show sample breakdown in Bestiary hover.
+- Shared observations never enter personal history, proceeds, gold/hour or exports. Add weighted distribution, overlap and incomplete/empty observation regressions.
+
 ## v0.4.192
 - Bundle the first reviewed source dataset: 164 Crazed Ancient and 172 Withered Ancient solo loot samples. Value the observed drop distribution at current prices in Bestiary and world mob tooltips.
 - Use explicitly labelled bundled estimates until the selected personal scope has 100 solo samples, with a default-on General setting to disable the fallback. Never add bundled loot or sample counts to personal history, earnings or exports.

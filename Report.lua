@@ -429,15 +429,84 @@ local function bundledMobs()
     return LL.BundledSamples and LL.BundledSamples.mobs or EMPTY
 end
 
--- Pick one independent estimate. An exported account may already contain
--- these exact bundled samples, so adding counts would overstate confidence.
+-- Only verified solo observations have compatible denominators. A mixed
+-- claimed-loot record must never enter a shared farming estimate.
+local function completeSolo(rec)
+    local n = rec and rec.kills
+    if type(n) ~= "number" or n <= 0 or rec.dropSamples ~= n or rec.quantitySamples ~= n
+        or rec.coinSamples ~= n or rec.coin ~= (rec.coinObserved or 0) then return false end
+    for _, field in ipairs({"items","dropHits","quantityHits","dropQuantity","quantityMin","quantityMax"}) do
+        if type(rec[field]) ~= "table" then return false end
+    end
+    for key, item in pairs(rec.items) do
+        local hits, qty = rec.quantityHits[key], rec.dropQuantity[key]
+        local low, high = rec.quantityMin[key], rec.quantityMax[key]
+        if type(hits) ~= "number" or hits <= 0 or hits > n or rec.dropHits[key] ~= hits
+            or type(qty) ~= "number" or qty ~= item.count or type(low) ~= "number" or type(high) ~= "number" or low <= 0 or high < low
+            or qty < low*hits or qty > high*hits then return false end
+    end
+    for _, field in ipairs({"dropHits","quantityHits","dropQuantity","quantityMin","quantityMax"}) do
+        for key in pairs(rec[field]) do if not rec.items[key] then return false end end
+    end
+    local hits = rec.coinHits or 0
+    return hits >= 0 and hits <= n and (hits == 0 and rec.coin == 0
+        or hits > 0 and rec.coinMin and rec.coinMax and rec.coinMin > 0
+        and rec.coinMax >= rec.coinMin and rec.coin >= hits*rec.coinMin and rec.coin <= hits*rec.coinMax)
+end
+
+-- Legacy exports carry no contributor ID. Check whether the account's
+-- complete distribution could contain the entire reviewed snapshot. This
+-- includes every item, coin range and feasible residual count, not just
+-- the number of kills. It also recognises subsequent cumulative samples.
+-- This is conservative evidence of possible overlap, not proof of identity.
+local function containsDistribution(hits, total, low, high, oldHits, oldTotal, oldLow, oldHigh, extra)
+    local h, q = hits-oldHits, total-oldTotal
+    if h < 0 or h > extra or q < 0 then return false end
+    if oldHits > 0 and (not low or not high or low > oldLow or high < oldHigh) then return false end
+    if h == 0 then
+        return q == 0 and low == oldLow and high == oldHigh
+    end
+    return low and high and q >= h*low and q <= h*high
+end
+
+local function possiblyContains(rec, bundled)
+    if not completeSolo(rec) or rec.kills < bundled.kills then return false end
+    local extra = rec.kills-bundled.kills
+    if not containsDistribution(rec.coinHits or 0,rec.coin,rec.coinMin,rec.coinMax,
+        bundled.coinHits or 0,bundled.coin,bundled.coinMin,bundled.coinMax,extra) then return false end
+    for key in pairs(bundled.items) do
+        if not rec.items[key] then return false end
+    end
+    for key in pairs(rec.items) do
+        if not containsDistribution(rec.quantityHits[key],rec.dropQuantity[key],rec.quantityMin[key],rec.quantityMax[key],
+            bundled.quantityHits[key] or 0,bundled.dropQuantity[key] or 0,bundled.quantityMin[key],bundled.quantityMax[key],extra) then return false end
+    end
+    return true
+end
+
+-- Merge into a detached view only, so accumulated quantities, hit counts,
+-- ranges and denominators are weighted by the actual number of samples.
+-- Never write shared observations to the personal ledger or export.
 function Report.MonsterRecord(id, mobs, solo)
     local personal = solo[id]
     local bundled = bundledMobs()[id]
-    if bundled and (not personal or (personal.kills or 0) < (LL.BundledSamples.minimumSamples or 100)) then
-        return bundled, "bundled"
+    if bundled then
+        if completeSolo(personal) then
+            local account = Ledger.FarmingMobs("accountLifetime")[id]
+            if possiblyContains(account, bundled) or (personal ~= account and possiblyContains(personal, bundled)) then
+                return personal, "solo", personal.kills, 0, true
+            end
+            local blank = {items={},unclaimed={},coin=0}
+            local merged = Ledger.MergeSnapshots({
+                {mobs={[id]=bundled},unattributed=blank},
+                {mobs={[id]=personal},unattributed=blank},
+            }).mobs[id]
+            merged.classification = bundled.classification
+            return merged, "combined", personal.kills, bundled.kills
+        end
+        return bundled, "bundled", 0, bundled.kills
     end
-    if personal then return personal, "solo" end
+    if personal then return personal, "solo", personal.kills, 0 end
     return mobs[id], "mixed"
 end
 
@@ -446,6 +515,7 @@ function Report.Bestiary(scope, search, sort, minimum, classification, zoneKey)
     local query = (search or ""):lower()
     local mobs = Ledger.Mobs(scope)
     local solo = Ledger.FarmingMobs(scope)
+    local shared = bundledMobs()
     local locations
     if zoneKey then
         local record = Ledger.BestiaryLocations()[zoneKey]
@@ -453,12 +523,13 @@ function Report.Bestiary(scope, search, sort, minimum, classification, zoneKey)
     end
     local ids = {}
     for id in pairs(mobs) do ids[id] = true end
-    for id in pairs(bundledMobs()) do ids[id] = true end
+    for id in pairs(solo) do ids[id] = true end
+    for id in pairs(shared) do ids[id] = true end
     for id in pairs(ids) do
-        local rec, origin = Report.MonsterRecord(id, mobs, solo)
-        local mixed, bundled = origin == "mixed", origin == "bundled"
+        local rec, origin, personalSamples, bundledSamples, possibleOverlap = Report.MonsterRecord(id, mobs, solo)
+        local mixed, bundled, combined = origin == "mixed", origin == "bundled", origin == "combined"
         local kills = rec.kills or 0
-        local class = (LL.DB.npcClassifications or EMPTY)[id] or (bundled and rec.classification) or "unknown"
+        local class = (LL.DB.npcClassifications or EMPTY)[id] or (shared[id] and shared[id].classification) or "unknown"
         if id > 0 and (not locations or locations[id]) and kills >= math.max(1, minimum or 1) and (not classification or classification == "all" or classification == class) then
             local name = sourceName(id, rec)
             local match = name:lower():find(query, 1, true)
@@ -486,7 +557,7 @@ function Report.Bestiary(scope, search, sort, minimum, classification, zoneKey)
             if match then
                 sortEntries(entries)
                 local value, _, _, incomplete = Report.MonsterAverage(rec, prices)
-                out[#out+1]={id=id,name=name,mixed=mixed,bundled=bundled,classification=class,kills=kills,coin=(rec.coin or 0)/kills,value=value,entries=entries,incomplete=incomplete}
+                out[#out+1]={id=id,name=name,mixed=mixed,bundled=bundled,combined=combined,personalSamples=personalSamples,bundledSamples=bundledSamples,possibleOverlap=possibleOverlap,classification=class,kills=kills,coin=(rec.coin or 0)/kills,value=value,entries=entries,incomplete=incomplete}
             end
         end
     end

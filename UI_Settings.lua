@@ -203,7 +203,7 @@ local function buildCanvas()
         end)
     canvas.mobTooltipCharacterCheck:SetPoint("TOPLEFT", canvas.mobTooltipCheck, "BOTTOMLEFT", 0, -4)
     canvas.bundledSamplesCheck = W.CreateCheckbox(canvas, "Use bundled farming estimates",
-        "Use reviewed shared loot estimates in the Bestiary and world tooltips until you have 100 solo samples for that monster. Does not add to your loot history or earnings.", function(checked)
+        "Combine reviewed shared loot estimates with your solo samples, unless your account appears to contain the bundled observations. Does not add to your loot history or earnings.", function(checked)
             settings().useBundledSamples = checked
             LL.Fire("SETTINGS_CHANGED")
         end)

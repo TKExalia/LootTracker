@@ -81,7 +81,7 @@ local function details(m)
             end)
         end
     end
-    window.heading:SetText(m and (m.name.."  |  "..(classes[m.classification] or "Unknown").."  |  "..m.kills..(m.bundled and " bundled samples" or m.mixed and " mixed kills" or " solo samples")) or "No matching monsters")
+    window.heading:SetText(m and (m.name.."  |  "..(classes[m.classification] or "Unknown").."  |  "..m.kills..(m.combined and " combined samples" or m.bundled and " bundled samples" or m.mixed and " mixed kills" or " solo samples")) or "No matching monsters")
     window.summary:SetText(m and ("Value/kill: "..money(m.value)..(m.incomplete and " *" or "")) or "")
     local entries = m and m.entries or {}
     for i,e in ipairs(entries) do
@@ -153,11 +153,17 @@ local function refresh()
         b.name:SetText(m.name)
         local zones = byNPC[m.id] or {}
         local zoneName = record and record.label or zones[1] or "Unknown zone"
-        b.zone:SetText((m.bundled and "Bundled - " or "") .. zoneName .. (#zones > 1 and (" +"..(#zones-1)) or ""))
+        b.zone:SetText((m.combined and "Combined - " or m.bundled and "Bundled - " or "") .. zoneName .. (#zones > 1 and (" +"..(#zones-1)) or ""))
         b:SetScript("OnEnter",function(self)
             GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
             GameTooltip:SetText(m.name)
-            if m.bundled then GameTooltip:AddLine("Bundled estimate ("..m.kills.." solo samples)",0.8,0.8,0.8) end
+            if m.combined then
+                GameTooltip:AddLine(m.personalSamples.." personal + "..m.bundledSamples.." bundled solo samples",0.8,0.8,0.8)
+            elseif m.bundled then
+                GameTooltip:AddLine("Bundled estimate ("..m.kills.." solo samples)",0.8,0.8,0.8)
+            elseif m.possibleOverlap then
+                GameTooltip:AddLine("Possible overlap with bundled data; using personal samples.",0.8,0.8,0.8)
+            end
             if #zones == 0 then GameTooltip:AddLine("No recorded location",0.7,0.7,0.7) end
             for _, name in ipairs(zones) do GameTooltip:AddLine(name,1,1,1) end
             GameTooltip:Show()

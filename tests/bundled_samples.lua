@@ -50,20 +50,47 @@ assert(#E.Build(LL.DB).monsters==0)
 LL.DB.mobs[3834]={name="Crazed Ancient",kills=200,coin=200,items={},unclaimed={}}
 assert(find(rows(),3834).bundled)
 local function personal()
-    L.RecordSoloSample(3834,"Crazed Ancient",{["765:0"]=1},1000,
-        {{itemKey="765:0",name="Personal Item",qty=1}})
+    L.RecordSoloSample(3834,"Crazed Ancient",{["765:0"]=3,["999:0"]=2},1000,
+        {{itemKey="765:0",name="Personal Item",qty=3},{itemKey="999:0",name="New Item",qty=2}})
 end
-for i=1,99 do personal() end
-assert(find(rows(),3834).kills==164 and find(rows(),3834).bundled)
+-- Weight counts by observations, not the mean of the two averages.
+for i=1,36 do personal() end
+local combined=find(rows(),3834)
+assert(combined.kills==200 and combined.combined and not combined.bundled and not combined.mixed)
+assert(combined.personalSamples==36 and combined.bundledSamples==164)
+assert(close(combined.value,(13837+36000+(69+36*5)*20)/200))
+assert(combined.classification=="normal")
+local ce=item(combined,"765:0")
+assert(ce.count==110 and close(ce.rate,38/200) and close(ce.average,110/38)
+    and ce.minimum==1 and ce.maximum==3 and close(ce.perKill,110*20/200))
+local ne=item(combined,"999:0")
+assert(ne.count==72 and close(ne.rate,36/200) and ne.minimum==2 and ne.maximum==2)
+local onlyBundled=item(combined,"11151:0")
+assert(onlyBundled.count==2 and close(onlyBundled.rate,2/200))
+local coins
+for _,e in ipairs(combined.entries) do if e.kind=="coin" then coins=e end end
+assert(coins.rate==1 and coins.minimum==21 and coins.maximum==1000 and close(coins.average,(13837+36000)/200))
+assert(find(rows("characterLifetime"),3834).kills==200)
+assert(#rows(nil,nil,200)==1)
 LL.DB.settings.useBundledSamples=false
 local off=rows()
-assert(#off==1 and off[1].kills==99 and not off[1].bundled and not off[1].mixed)
+assert(#off==1 and off[1].kills==36 and not off[1].bundled and not off[1].combined and not off[1].mixed)
 LL.DB.settings.useBundledSamples=true
-personal()
+for i=37,100 do personal() end
 local own=find(rows(),3834)
-assert(own.kills==100 and not own.bundled and not own.mixed and own.value==1020)
+assert(own.kills==264 and own.combined and close(own.value,(13837+100000+(69+500)*20)/264))
 assert(db[3834].kills==164 and db[3834].coin==13837)
 assert(#E.Build(LL.DB).monsters==1 and E.Build(LL.DB).monsters[1].samples==100 and E.Build(LL.DB).monsters[1].coin.total==100000)
+assert(R.Build("session").totals.total==0 and LL.DB.soloFarming.mobs[3834].kills==100)
+-- Zero-coin, zero-item complete observations count in the denominator.
+L.RecordSoloSample(3919,"Withered Ancient",{},0,{})
+local empty=find(rows(),3919)
+assert(empty.combined and empty.kills==173 and close(empty.value,(12477+70*20)/173))
+-- Incompatible denominators cannot be pooled.
+LL.DB.soloFarming.mobs[3919].quantitySamples=0
+assert(find(rows(),3919).bundled)
+LL.DB.soloFarming.mobs[3919]=nil
+LL.CharDB.soloFarming.mobs[3919]=nil
 -- The tooltip picks exactly the same record as the Bestiary.
 local handler, lines
 Enum={TooltipDataType={Unit=1}}
@@ -74,8 +101,40 @@ load("UI_UnitTooltip")
 lines={};handler(GameTooltip,{guid="3919"})
 assert(#lines==1 and lines[1][1]=="Kill (bundled)" and lines[1][2]:find("(172)",1,true))
 lines={};handler(GameTooltip,{guid="3834"})
-assert(#lines==1 and lines[1][1]=="Kill" and lines[1][2]=="1020 (100)")
+assert(#lines==1 and lines[1][1]=="Kill (combined)" and lines[1][2]==tostring(math.floor(own.value+0.5)).." (264)")
+-- Reproduce the original contributor's account and a smaller character
+-- subset. The bundled snapshot is not independent in either scope.
+local function copy(t)
+    if type(t)~="table" then return t end
+    local out={}
+    for k,v in pairs(t) do out[k]=copy(v) end
+    return out
+end
+LL.DB.soloFarming.mobs[3834]=copy(db[3834])
+local contributor=find(rows(),3834)
+assert(contributor.kills==164 and contributor.possibleOverlap and not contributor.combined)
+assert(close(contributor.value,(13837+69*20)/164))
+local char=find(rows("characterLifetime"),3834)
+assert(char.kills==100 and char.possibleOverlap and not char.combined)
+-- The same cumulative export plus fresh observations remains overlapping.
+personal()
+contributor=find(rows(),3834)
+assert(contributor.kills==165 and contributor.possibleOverlap and not contributor.combined)
+assert(close(contributor.value,(13837+1000+(69+5)*20)/165))
+assert(E.Build(LL.DB).monsters[1].samples==165)
+lines={};handler(GameTooltip,{guid="3834"})
+assert(#lines==1 and lines[1][1]=="Kill" and lines[1][2]:find("(165)",1,true))
+-- A character with no observations can still use the shared estimate.
+LL.CharDB.soloFarming.mobs[3834]=nil
+assert(find(rows("characterLifetime"),3834).bundled)
+-- Same kill count alone is not evidence of overlap.
+LL.DB.soloFarming.mobs[3834]=copy(db[3834])
+LL.DB.soloFarming.mobs[3834].coin=13838
+LL.DB.soloFarming.mobs[3834].coinObserved=13838
+assert(find(rows(),3834).combined and find(rows(),3834).kills==328)
+-- Bundled data is unchanged by both the merge and all subsequent receipts.
+assert(db[3834].kills==164 and db[3834].coin==13837 and db[3834].items["765:0"].count==2)
 LL.DB.settings.useBundledSamples=false
 lines={};handler(GameTooltip,{guid="3919"})
 assert(#lines==0)
-print("bundled sample fallback, dynamic pricing, exact counts, filters, tooltip agreement and ledger/export isolation passed")
+print("weighted bundled samples, overlap protection, dynamic pricing, filters, tooltip agreement and ledger/export isolation passed")
