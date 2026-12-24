@@ -112,6 +112,12 @@ local function topItems(sections, n)
     return out
 end
 
+local function saveVendorAccounting(entry, totals)
+    entry.vendorProceeds = totals.vendorProceeds
+    entry.creditedVendorProceeds = totals.creditedVendorProceeds
+    entry.grossVendorProceeds = totals.grossVendorProceeds
+end
+
 function Session.BuildHistoryEntry(label)
     local s = Session.Get()
     local totals = LL.Ledger.Totals("session")
@@ -136,6 +142,7 @@ function Session.BuildHistoryEntry(label)
         local sections = {}
         entry.auctionSpent = report.totals.auctionSpent or 0
         entry.vendorSpent = report.totals.vendorSpent or 0
+        saveVendorAccounting(entry, report.totals)
         for _, sec in ipairs(report.sections) do
             if not LL.Report.IsPurchaseCategory(sec.category) then sections[#sections+1] = sec end
         end
@@ -177,9 +184,19 @@ function Session.HistoryAuctionSpent(entry)
     return spent
 end
 
+-- Older cached summaries don't preserve the exact visible gross/credited
+-- split. Keep their original valuation rather than guessing historic filters.
+-- Detailed archive views always re-evaluate the snapshot in Report.Build.
+function Session.HistoryVendorAdjustment(entry)
+    if entry.vendorProceeds == nil or entry.creditedVendorProceeds == nil or entry.grossVendorProceeds == nil then return 0 end
+    local amount = LL.DB.settings.countAllVendorSales == true and entry.grossVendorProceeds or entry.creditedVendorProceeds
+    return amount-entry.vendorProceeds
+end
+
 function Session.HistoryTotal(entry)
-    if entry.grossTotal ~= nil then return entry.total or 0 end
-    return (entry.total or 0) - Session.HistoryAuctionSpent(entry)
+    local total = entry.total or 0
+    if entry.grossTotal == nil then total = total - Session.HistoryAuctionSpent(entry) end
+    return total + Session.HistoryVendorAdjustment(entry)
 end
 
 -- Persistent per-character provenance; imported records retain their original IDs.
@@ -286,6 +303,7 @@ function Session.CombineHistory(scope, selected)
     entry.kills, entry.coin, entry.itemValue, entry.total =
         report.totals.kills, report.totals.coin, report.totals.itemValue, report.totals.total
     entry.grossTotal, entry.auctionSpent, entry.vendorSpent = report.totals.grossTotal, report.totals.auctionSpent, report.totals.vendorSpent
+    saveVendorAccounting(entry, report.totals)
     local sections = {}
     for _, sec in ipairs(report.sections) do
         if not LL.Report.IsPurchaseCategory(sec.category) then sections[#sections+1] = sec end

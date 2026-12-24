@@ -25,7 +25,7 @@ function UI.PrintHistoryEntry(entry)
         tostring(entry.customName or entry.label), LL.FormatDuration(entry.activeSeconds or 0), entry.kills or 0,
         (entry.kills or 0) == 1 and "kill" or "kills", LL.FormatMoney(LL.Session.HistoryTotal(entry)), gph(entry)))
     LL.Print(string.format("  Coin %s  |cff777777·|r  Items %s  |cff777777·|r  %s to %s",
-        LL.FormatMoney(entry.coin or 0), LL.FormatMoney(entry.itemValue or 0), dateText(entry.startTime), dateText(entry.endTime)))
+        LL.FormatMoney((entry.coin or 0) + LL.Session.HistoryVendorAdjustment(entry)), LL.FormatMoney(entry.itemValue or 0), dateText(entry.startTime), dateText(entry.endTime)))
     local spent = LL.Session.HistoryAuctionSpent(entry)
     if spent > 0 then LL.Print("  Auction House spent: " .. LL.FormatMoney(spent)) end
     if (entry.vendorSpent or 0) > 0 then LL.Print("  Vendor spent: " .. LL.FormatMoney(entry.vendorSpent)) end
@@ -134,6 +134,7 @@ function UI.RebuildHistory()
 end
 
 LL.On("HISTORY_CHANGED", refresh)
+LL.On("SETTINGS_CHANGED", refresh)
 
 -- Dedicated multi-selection window; clicking rows never dismisses it.
 local combination, combinationRows = nil, {}

@@ -67,6 +67,7 @@ local function refreshToggles()
     canvas.mobTooltipCheck:SetChecked(settings().mobLootTooltip ~= false)
     canvas.mobTooltipCharacterCheck:SetChecked(settings().mobTooltipCharacterOnly == true)
     canvas.bundledSamplesCheck:SetChecked(settings().useBundledSamples ~= false)
+    canvas.allVendorSalesCheck:SetChecked(settings().countAllVendorSales == true)
     canvas.hideZeroQuests:SetChecked(settings().hideZeroQuests == true)
     canvas.hideQuestItems:SetChecked(settings().hideQuestItems == true)
     canvas.loginSessionCheck:SetChecked(settings().newSessionOnLogin ~= false)
@@ -188,6 +189,13 @@ local function buildCanvas()
         "Automatically resume eligible unfinished zone or dungeon sessions instead of asking Merge session or New session. Confirmed resets and declined sessions stay separate.",
         function(checked) settings().autoMergeZoneSessions = checked end)
     canvas.autoMergeZoneCheck:SetPoint("TOPLEFT", canvas.loginSessionCheck, "BOTTOMLEFT", 0, -4)
+    canvas.allVendorSalesCheck = W.CreateCheckbox(canvas, "Count all vendor sales",
+        "Include all confirmed visible vendor proceeds in totals and gold/hour, even from items obtained before the selected scope. Off: count only sales linked to acquisitions in that scope. Unlinked acquisitions or sales across sessions may be double-counted.",
+        function(checked)
+            settings().countAllVendorSales = checked
+            LL.Fire("SETTINGS_CHANGED")
+        end)
+    canvas.allVendorSalesCheck:SetPoint("TOPLEFT", canvas.autoMergeZoneCheck, "BOTTOMLEFT", 0, -4)
     canvas.mobTooltipCheck = W.CreateCheckbox(canvas, "Show mob loot averages in world tooltips",
         "Show lifetime loot value per recorded kill or skin.", function(checked)
             settings().mobLootTooltip = checked
@@ -252,7 +260,7 @@ local function buildCanvas()
         refresh()
         return apply, caption
     end
-    local sessionLimit = historyLimit("sessionHistoryLimit", "Session limit", LL.Session.History, canvas.autoMergeZoneCheck)
+    local sessionLimit = historyLimit("sessionHistoryLimit", "Session limit", LL.Session.History, canvas.allVendorSalesCheck)
     historyLimit("zoneHistoryLimit", "Zone history limit", LL.Ledger.ZoneHistory, sessionLimit)
     local groupTitle = W.CreateLabel(canvas, "GameFontNormal", "Categories (display only)", "LEFT")
     groupTitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -66)
@@ -366,7 +374,7 @@ local function buildCanvas()
     local pricingButton = W.CreateButton(canvas, "Pricing", 100, 22)
     pricingButton:SetPoint("LEFT", filtersButton, "RIGHT", 4, 0)
     local generalPanel = {canvas.minimapCheck, canvas.unclaimedCheck, canvas.portraitCheck, canvas.skinRow, canvas.fadeCheck, canvas.opacityLabel, canvas.opacitySlider,
-        canvas.characterCheck, canvas.dungeonRunsCheck, canvas.loginSessionCheck, canvas.autoMergeZoneCheck, canvas.mobTooltipCheck, canvas.mobTooltipCharacterCheck, canvas.bundledSamplesCheck, appearanceTitle, trackingTitle, tooltipTitle,
+        canvas.characterCheck, canvas.dungeonRunsCheck, canvas.loginSessionCheck, canvas.autoMergeZoneCheck, canvas.allVendorSalesCheck, canvas.mobTooltipCheck, canvas.mobTooltipCharacterCheck, canvas.bundledSamplesCheck, appearanceTitle, trackingTitle, tooltipTitle,
         resetAll, resetNote}
     for _, widget in ipairs(canvas.historyWidgets or {}) do generalPanel[#generalPanel+1] = widget end
     local function selectPanel(panel)

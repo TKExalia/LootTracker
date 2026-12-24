@@ -316,3 +316,72 @@ advance(2)
 assert(burst.count==7 and burst.creditedQty==6)
 fire("MERCHANT_CLOSED")
 print("interleaved multi-sale burst and quiet-window regression tests passed")
+
+-- Optional gross receipts mode: two items from the previous session, one
+-- from the current session, then a confirmed but unlinked inventory sale.
+-- Tracking/consumption must remain independent of the display setting.
+LL.DB={mobs={},unattributed={coin=0,items={},unclaimed={}},filters={},settings={collapsed={}}}
+LL.CharDB={history={}}
+LL.On=function() end
+assert(loadfile("Session.lua"))("LootTracker",LL)
+local S=LL.Session
+S.Start()
+L.RecordItem(123,"50:0","Old gear","item:50",2,"earlier")
+S.Start()
+L.RecordItem(123,"50:0","New gear","item:50",1,"new")
+L.RecordSale("50:0","Gear","item:50",3,300,{{guid="earlier",qty=2,beforeQty=2},{guid="new",qty=1,beforeQty=1}})
+L.RecordCoin(123,10)
+L.RecordAuctionPurchase("51:0","Auction mat","item:51",1,40)
+L.RecordVendorPurchase("52:0","Vendor mat","item:52",1,30)
+now=now+1800
+local R=LL.Report
+local function salesSection(report)
+    for _,sec in ipairs(report.sections) do if sec.category=="vendor" then return sec end end
+end
+local off=R.Build("session")
+assert(off.totals.total==40 and off.totals.goldPerHour==80)
+assert(off.totals.creditedVendorProceeds==100 and off.totals.grossVendorProceeds==300)
+assert(salesSection(off).countedQty==1)
+LL.DB.settings.countAllVendorSales=true
+local on=R.Build("session")
+assert(on.totals.total==240 and on.totals.goldPerHour==480 and on.totals.vendorProceeds==300)
+local sec=salesSection(on)
+assert(sec.creditedQty==1 and sec.countedQty==3 and sec.countAllVendorSales and sec.itemValue==300)
+assert(sec.entries[1].countedQty==3 and sec.entries[1].creditedQty==1 and sec.entries[1].value==300)
+assert(on.totals.itemValue==0 and on.totals.itemCount==1)
+L.RecordSale("53:0","Unlinked gear","item:53",1,50)
+on=R.Build("session")
+assert(on.totals.total==290 and on.totals.goldPerHour==580)
+assert(on.totals.vendorProceeds==350 and on.totals.creditedVendorProceeds==100)
+assert(R.Build("session",nil,false,"vendor sales").totals.total==350)
+for _,scope in ipairs({"zone","hour","accountLifetime","characterLifetime"}) do
+    assert(R.Build(scope).totals.total==290)
+end
+local live=L.Snapshot("session")
+assert(live.mobs[123].items["50:0"].consumed==1)
+assert(live.mobs[-7].items["50:0"].creditedCopper==100)
+assert(live.mobs[-7].items["53:0"].creditedCopper==0)
+-- Category filters still work and do not rewrite stored receipts.
+LL.DB.settings.show_vendor=false
+assert(R.Build("session").totals.total==-60)
+LL.DB.settings.show_vendor=true
+S.Restart("Gross sales test")
+local archived=S.History()[1]
+assert(archived.total==290 and S.HistoryTotal(archived)==290)
+assert(R.Build("session",archived).totals.total==290)
+assert(R.Build("session").totals.total==0)
+LL.DB.settings.countAllVendorSales=false
+assert(R.Build("session",archived).totals.total==40)
+assert(S.HistoryVendorAdjustment(archived)==-250 and S.HistoryTotal(archived)==40 and archived.total==290)
+assert(S.HistoryTotal({total=40,grossTotal=110,coin=110})==40)
+LL.DB.settings.countAllVendorSales=true
+assert(S.HistoryTotal(archived)==290)
+-- Store an archive in the opposite mode too, then toggle it on.
+L.RecordSale("54:0","Earlier item","item:54",1,77)
+LL.DB.settings.countAllVendorSales=false
+S.Restart("Credited sales test")
+local older=S.History()[1]
+assert(older.total==0 and S.HistoryTotal(older)==0)
+LL.DB.settings.countAllVendorSales=true
+assert(S.HistoryTotal(older)==77 and R.Build("session",older).totals.total==77)
+print("optional all-vendor-proceeds, existing receipts, scope totals, gold/hour and reversible archive regressions passed")

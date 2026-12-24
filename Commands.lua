@@ -24,7 +24,7 @@ local function printReport(scope)
             elseif LL.Report.IsPurchaseCategory(e.commerce) then
                 LL.Print(string.format("    %dx %s - spent %s", e.count, e.link or e.name, LL.FormatMoney(e.purchaseCopper or 0)))
             elseif e.commerce == "vendor" then
-                LL.Print(string.format("    %dx %s - received %s; counted %s (%d/%d)", e.count, e.link or e.name, LL.FormatMoney(e.saleCopper or 0), LL.FormatMoney(e.value), e.creditedQty or 0, e.count))
+                LL.Print(string.format("    %dx %s - received %s; counted %s (%d/%d)", e.count, e.link or e.name, LL.FormatMoney(e.saleCopper or 0), LL.FormatMoney(e.value), e.countedQty or 0, e.count))
             elseif e.unitPrice then
                 LL.Print(string.format("    %dx %s - %s each (%s) = %s", e.count, e.link or e.name, LL.FormatMoney(e.unitPrice), e.priceLabel, LL.FormatMoney(e.value)))
             else

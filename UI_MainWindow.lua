@@ -301,7 +301,7 @@ local function initHeader(frame, data)
     local suffix = count and (" x " .. count) or ""
     if sec.nodeCount then suffix = count .. (count == 1 and " node" or " nodes")
     elseif count and sec.category == "craft" then suffix = count .. " crafted"
-    elseif count and sec.category == "vendor" then suffix = string.format("%d/%d counted", sec.creditedQty or 0, count)
+    elseif count and sec.category == "vendor" then suffix = sec.countAllVendorSales and (count .. " sold") or string.format("%d/%d counted", sec.countedQty or 0, count)
     elseif count and LL.Report.IsPurchaseCategory(sec.category) then suffix = count .. " bought" end
     local seconds = lastReport and lastReport.totals.activeSeconds
     if count and seconds and seconds >= 60 and sec.category ~= "craft" and sec.category ~= "vendor" and not LL.Report.IsPurchaseCategory(sec.category) then
@@ -382,8 +382,10 @@ local function showEntryTooltip(button)
                 GameTooltip:AddLine(GREY .. "Deducted from total value and gold/hour.|r", nil, nil, nil, true)
             elseif entry.commerce == "vendor" then
                 GameTooltip:AddDoubleLine("Gold received", LL.FormatMoney(entry.saleCopper or 0), 1, 1, 1, 1, 1, 1)
-                GameTooltip:AddDoubleLine("Counted in this scope (" .. (entry.creditedQty or 0) .. "/" .. entry.count .. ")", LL.FormatMoney(entry.value), 1, 1, 1, 1, 1, 1)
-                GameTooltip:AddLine(GREY .. "Only confirmed sales of items obtained in this scope count toward its total.|r", nil, nil, nil, true)
+                GameTooltip:AddDoubleLine("Counted in this scope (" .. (entry.countedQty or 0) .. "/" .. entry.count .. ")", LL.FormatMoney(entry.value), 1, 1, 1, 1, 1, 1)
+                GameTooltip:AddLine(GREY .. (entry.countAllVendorSales
+                    and "All confirmed visible sales count, including earlier inventory. Unlinked acquisitions may be double-counted."
+                    or "Only confirmed sales of items obtained in this scope count toward its total.") .. "|r", nil, nil, nil, true)
             elseif entry.unitPrice then
                 GameTooltip:AddDoubleLine("Unit price", LL.FormatMoney(entry.unitPrice) .. " " .. GREY .. "(" .. tostring(entry.priceLabel) .. ")|r", 1, 1, 1, 1, 1, 1)
                 GameTooltip:AddDoubleLine(entry.commerce == "craft" and "Remaining output value" or "Total", LL.FormatMoney(entry.value), 1, 1, 1, 1, 1, 1)

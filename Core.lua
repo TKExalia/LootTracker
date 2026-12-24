@@ -120,6 +120,7 @@ LL.DEFAULTS = {
         newSessionOnLogin = true,
         autoMergeZoneSessions = true,
         useBundledSamples = true,
+        countAllVendorSales = false,
         sortMode = "recent",
         equipmentPricing = "auction",
         compact = false,

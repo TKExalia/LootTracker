@@ -1,3 +1,8 @@
+## v0.4.194
+- Add default-off General setting Count all vendor sales, to include confirmed receipts from older inventory in net totals and gold/hour in every scope. The existing acquisition-only accounting remains the default.
+- Immediately revalue already recorded sales, preserve confirmed payments and GUID-based acquisition consumption, and show the correct counted quantities on vendor rows, tooltips and slash reports.
+- Detailed archive views obey the option; new cached history summaries retain both vendor subtotals for reversible accounting. Old cached summaries stay unchanged. Add regression coverage for earlier inventory, known and unlinked sales, purchases, scopes and archive toggles.
+
 ## v0.4.193
 - Combine independent bundled and personal solo observations in Bestiary and world mob estimates, weighting by actual samples, rather than switching at 100 personal kills.
 - Check complete cumulative item and coin distributions for possible overlap with the original export; retain personal-only estimates where likely duplicated. Label combined estimates and show sample breakdown in Bestiary hover.

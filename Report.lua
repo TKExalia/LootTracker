@@ -41,6 +41,10 @@ local function itemEntry(itemKey, rec, unclaimed, state)
         state.metadata[query] = metadata
     end
     local info = metadata.info
+    local saleCopper = rec.saleCopper
+    local creditedCopper = rec.creditedCopper or 0
+    local countAllSales = not unclaimed and saleCopper ~= nil and state.countAllVendorSales == true
+    local saleValue = countAllSales and saleCopper or creditedCopper
     return {
         kind = "item",
         itemKey = itemKey,
@@ -50,10 +54,13 @@ local function itemEntry(itemKey, rec, unclaimed, state)
         unitPrice = unitPrice,
         priceLabel = label,
         consumed = unclaimed and 0 or (rec.consumed or 0),
-        value = unclaimed and 0 or (rec.purchaseCopper ~= nil and rec.purchaseCopper or (rec.saleCopper ~= nil and (rec.creditedCopper or 0) or ((unitPrice or 0) * math.max(0, (rec.count or 0) - (rec.consumed or 0))))),
+        value = unclaimed and 0 or (rec.purchaseCopper ~= nil and rec.purchaseCopper or (saleCopper ~= nil and saleValue or ((unitPrice or 0) * math.max(0, (rec.count or 0) - (rec.consumed or 0))))),
         purchaseCopper = rec.purchaseCopper,
         saleCopper = rec.saleCopper,
         creditedQty = rec.creditedQty or 0,
+        creditedCopper = creditedCopper,
+        countedQty = countAllSales and (rec.count or 0) or (rec.creditedQty or 0),
+        countAllVendorSales = countAllSales,
         unclaimed = unclaimed,
         icon = metadata.icon,
         quality = info and info.quality or 1,
@@ -267,13 +274,15 @@ function Report.Build(scope, archived, grouped, search)
         local cat = category(npcID, rec)
         local purchase = Report.IsPurchaseCategory(cat)
         local commerce = cat == "craft" or cat == "vendor" or purchase
-        local entryState = (cat == "vendor" or purchase) and {anyUnpriced=false, metadata=state.metadata} or state
+        local entryState = (cat == "vendor" or purchase) and {anyUnpriced=false, metadata=state.metadata, countAllVendorSales=cat == "vendor" and settings.countAllVendorSales == true} or state
         local entries, itemValue = buildEntries(rec.items, rec.unclaimed, rec.coin, entryState, showUnclaimed)
-        local creditedQty, grossSaleCopper = 0, 0
+        local creditedQty, countedQty, creditedSaleCopper, grossSaleCopper = 0, 0, 0, 0
         if commerce then
             for _, entry in ipairs(entries) do
                 entry.commerce = cat
                 creditedQty = creditedQty + (entry.creditedQty or 0)
+                countedQty = countedQty + (entry.countedQty or 0)
+                creditedSaleCopper = creditedSaleCopper + (entry.creditedCopper or 0)
                 grossSaleCopper = grossSaleCopper + (entry.saleCopper or 0)
             end
         end
@@ -310,6 +319,9 @@ function Report.Build(scope, archived, grouped, search)
             npcID = npcID,
             category = cat,
             creditedQty = creditedQty,
+            countedQty = countedQty,
+            creditedSaleCopper = creditedSaleCopper,
+            countAllVendorSales = entryState.countAllVendorSales,
             grossSaleCopper = grossSaleCopper,
             name = sourceName(npcID, rec),
             unnamed = knownName(npcID, rec) == nil,
@@ -343,7 +355,7 @@ function Report.Build(scope, archived, grouped, search)
 
     local totals = Ledger.Totals(scope, snapshot)
     local itemValue = 0
-    local craftedValue, vendorProceeds, grossVendorProceeds, auctionSpent, vendorSpent = 0, 0, 0, 0, 0
+    local craftedValue, vendorProceeds, creditedVendorProceeds, grossVendorProceeds, auctionSpent, vendorSpent = 0, 0, 0, 0, 0, 0
     for _, sec in ipairs(sections) do
         if sec.category == "auction" then
             auctionSpent = auctionSpent + sec.itemValue
@@ -351,6 +363,7 @@ function Report.Build(scope, archived, grouped, search)
             vendorSpent = vendorSpent + sec.itemValue
         elseif sec.category == "vendor" then
             vendorProceeds = vendorProceeds + sec.itemValue
+            creditedVendorProceeds = creditedVendorProceeds + (sec.creditedSaleCopper or 0)
             grossVendorProceeds = grossVendorProceeds + (sec.grossSaleCopper or 0)
         else
             itemValue = itemValue + sec.itemValue
@@ -388,6 +401,7 @@ function Report.Build(scope, archived, grouped, search)
             total = itemValue + totals.coin + vendorProceeds - auctionSpent - vendorSpent,
             craftedValue = craftedValue,
             vendorProceeds = vendorProceeds,
+            creditedVendorProceeds = creditedVendorProceeds,
             grossVendorProceeds = grossVendorProceeds,
             auctionSpent = auctionSpent,
             vendorSpent = vendorSpent,
