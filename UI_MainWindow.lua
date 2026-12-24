@@ -138,6 +138,12 @@ local function showHeaderTooltip(frame)
     GameTooltip:SetOwner(frame, "ANCHOR_RIGHT")
     GameTooltip:SetText(sec.name, 1, 1, 1)
     GameTooltip:AddLine("Average loot value per " .. unit, 0.8, 0.8, 0.8)
+    if sec.nodeCount then
+        GameTooltip:AddLine("Unique observed nodes (repeated taps count once).", 0.8, 0.8, 0.8, true)
+        if sec.goldPerHour then
+            GameTooltip:AddDoubleLine("Value / hour", LL.FormatMoney(math.floor(sec.goldPerHour + 0.5)), 1, 1, 1, 1, 1, 1)
+        end
+    end
     local function add(label, value, n, missing, compare)
         local red, green, blue = 1, 1, 1
         if compare and value and lifetime and not missing and not lifePartial then
@@ -221,10 +227,12 @@ local function initHeader(frame, data)
             local id = sec.npcID
             local texture
             if sec.group then
-                local icons = {roll = "Interface\\LFGFrame\\LFG-Eye", corpse = W.SKULL_ICON, skin = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01", quest = "Interface\\AddOns\\" .. LL.ADDON_NAME .. "\\Textures\\QuestMarker.tga", object = "Interface\\Icons\\INV_Misc_Bag_10", container = "Interface\\Icons\\INV_Misc_Bag_10", scroll = LL.Items.Icon(211780) or "Interface\\Icons\\INV_Scroll_03"}
+                local icons = {roll = "Interface\\LFGFrame\\LFG-Eye", corpse = W.SKULL_ICON, skin = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01", quest = "Interface\\AddOns\\" .. LL.ADDON_NAME .. "\\Textures\\QuestMarker.tga", object = "Interface\\Icons\\INV_Misc_Bag_10", mining = "Interface\\Icons\\Trade_Mining", container = "Interface\\Icons\\INV_Misc_Bag_10", scroll = LL.Items.Icon(211780) or "Interface\\Icons\\INV_Scroll_03"}
                 texture = icons[sec.group]
             elseif sec.isOther then
                 texture = "Interface\\Icons\\INV_Misc_QuestionMark"
+            elseif sec.category == "mining" then
+                texture = "Interface\\Icons\\Trade_Mining"
             elseif sec.category == "scroll" then
                 texture = LL.Items.Icon(-id-1000) or "Interface\\Icons\\INV_Scroll_03"
             elseif id == -6 then
@@ -289,9 +297,10 @@ local function initHeader(frame, data)
 
     frame.name:ClearAllPoints()
     frame.name:SetPoint("LEFT", left, 0)
-    local count = sec.actions or ((sec.group == "corpse" or (sec.npcID and sec.npcID > 0)) and sec.kills)
+    local count = sec.nodeCount or sec.actions or ((sec.group == "corpse" or (sec.npcID and sec.npcID > 0)) and sec.kills)
     local suffix = count and (" x " .. count) or ""
-    if count and sec.category == "craft" then suffix = count .. " crafted"
+    if sec.nodeCount then suffix = count .. (count == 1 and " node" or " nodes")
+    elseif count and sec.category == "craft" then suffix = count .. " crafted"
     elseif count and sec.category == "vendor" then suffix = string.format("%d/%d counted", sec.creditedQty or 0, count)
     elseif count and LL.Report.IsPurchaseCategory(sec.category) then suffix = count .. " bought" end
     local seconds = lastReport and lastReport.totals.activeSeconds

@@ -114,13 +114,13 @@ end
 
 Report.GroupOptions = {
     {"corpse", "Corpses"}, {"skin", "Skinning"},
-    {"quest", "Quests"}, {"object", "Objects"},
+    {"quest", "Quests"}, {"object", "Objects"}, {"mining", "Mining"},
     {"container", "Containers"}, {"scroll", "Comprehend Scroll"}, {"roll", "Group Loot"}, {"disenchant", "Disenchanting"},
 }
 Report.CategoryOptions = {
     {"corpse", "Corpses"}, {"playercorpse", "Player Corpses"}, {"roll", "Group Loot"}, {"skin", "Skinning"},
     {"fishing", "Fishing"}, {"container", "Containers"}, {"scroll", "Comprehend Scroll"}, {"disenchant", "Disenchanting"},
-    {"quest", "Quests"}, {"object", "Objects"}, {"craft", "Crafting"}, {"vendor", "Vendor Sales"}, {"auction", "Auction Purchases"}, {"vendorpurchase", "Vendor Purchases"}, {"other", "Other Loot"},
+    {"quest", "Quests"}, {"object", "Objects"}, {"mining", "Mining"}, {"craft", "Crafting"}, {"vendor", "Vendor Sales"}, {"auction", "Auction Purchases"}, {"vendorpurchase", "Vendor Purchases"}, {"other", "Other Loot"},
 }
 local function category(id, rec)
     if not id then return "other" end
@@ -137,6 +137,7 @@ local function category(id, rec)
     if id == -4 or fraction == 0.25 then return "skin" end
     if fraction == 0.75 then return "quest" end
     if fraction == 0.5 then return "object" end
+    if fraction == 0.375 then return "mining" end
     if id == -3 or (id < -1000 and id > -1000000000) then
         local name = (rec and rec.name) or (LL.DB.npcNames and LL.DB.npcNames[id])
         if name and name:match("^Scroll:") then return "scroll" end
@@ -152,7 +153,7 @@ local function groupSections(sections, settings)
             if not g then
                 local name
                 for _, opt in ipairs(Report.GroupOptions) do if opt[1] == cat then name = opt[2] end end
-                g = {group = cat, name = name, kills = 0, actions = cat ~= "corpse" and cat ~= "roll" and 0 or nil,
+                g = {group = cat, name = name, kills = 0, nodeCount = cat == "mining" and 0 or nil, actions = cat ~= "corpse" and cat ~= "roll" and 0 or nil,
                     coin = 0, itemValue = 0, value = 0, lastUpdate = 0, entries = {}, index = {},
                     collapsed = settings.collapsed["group_" .. cat] == true}
                 groups[cat] = g
@@ -160,6 +161,7 @@ local function groupSections(sections, settings)
             end
             g.kills = g.kills + sec.kills
             if g.actions then g.actions = g.actions + (sec.actions or 0) end
+            if g.nodeCount then g.nodeCount = g.nodeCount + (sec.nodeCount or 0) end
             g.coin = g.coin + sec.coin
             g.itemValue = g.itemValue + sec.itemValue
             g.value = g.value + sec.value
@@ -193,14 +195,14 @@ function Report.SourceAverage(section, snapshot)
     local id, group = section.npcID, section.group
     if section.isOther or group == "roll" or (id and id <= -1000000000) then return nil end
     local cat = group or (id and category(id, snapshot.mobs[id]))
-    local label = ({corpse="kill", playercorpse="corpse", skin="skin", quest="quest", object="object", container="opening", scroll="comprehension"})[cat]
+    local label = ({corpse="kill", playercorpse="corpse", skin="skin", quest="quest", object="object", mining="node", container="opening", scroll="comprehension"})[cat]
     if id == -1 then label = "catch" elseif cat == "disenchant" then label = "disenchant" end
     if not label then return nil end
     local count, value, incomplete = 0, 0, false
     local records = group and snapshot.mobs or (id and {[id]=snapshot.mobs[id]} or {})
     for npcID, rec in pairs(records) do
         if (group and category(npcID, rec) == group) or (not group and npcID == id) then
-            count = count + (cat == "corpse" and (rec.kills or 0) or (rec.actions or 0))
+            count = count + (cat == "corpse" and (rec.kills or 0) or cat == "mining" and (rec.nodeCount or 0) or (rec.actions or 0))
             value = value + (rec.coin or 0)
             for key, item in pairs(rec.items or {}) do
                 if visibleItem(key, item) then
@@ -313,6 +315,7 @@ function Report.Build(scope, archived, grouped, search)
             unnamed = knownName(npcID, rec) == nil,
             kills = rec.kills or 0,
             actions = rec.actions,
+            nodeCount = cat == "mining" and (rec.nodeCount or 0) or nil,
             coin = rec.coin or 0,
             itemValue = itemValue,
             value = itemValue + (rec.coin or 0),
@@ -398,6 +401,9 @@ function Report.Build(scope, archived, grouped, search)
             local hours = seconds / 3600
             result.totals.goldPerHour = result.totals.total / hours
             result.totals.killsPerHour = totals.kills / hours
+            for _, sec in ipairs(sections) do
+                if sec.nodeCount then sec.goldPerHour = sec.value / hours end
+            end
         end
     end
 

@@ -1,3 +1,8 @@
+## v0.4.190
+- Track confirmed Mining separately from generic Objects, preserving individual vein names and collected quantities. Add Mining visibility and combine controls, a mining icon, unique node count, average value per node and source value/hour.
+- Deduplicate repeated taps by exact node GUID in every scope, rolling hour and historical merges. Learn mining object types from verified casts, without guessing from loot names or rewriting older records.
+- Add a regression replay of the Copper Vein log and ambiguous gathering cases. Herbalism awaits a confirmed live gathering trace.
+
 ## v0.4.189
 - Automatically merge eligible previous zone and dungeon sessions on re-entry by default. Disable Auto-merge previous zone sessions in General settings to restore the Merge session / New session popup.
 - Preserve the existing eligibility rules and keep confirmed resets, manually declined and combined records separate. Add automatic-resume regression coverage.

@@ -334,7 +334,18 @@ local function subtractGuid(entry, guid, qty)
     entry.guids[guid] = remaining > 1 and remaining or remaining == 1 and true or nil
 end
 
+-- Node identities are observations, not inventory GUIDs. Union them even
+-- for detached reports and historical merges so a multi-tap vein is one node.
+local function addNode(rec, guid)
+    rec.nodeGuids = rec.nodeGuids or {}
+    if not rec.nodeGuids[guid] then
+        rec.nodeGuids[guid] = true
+        rec.nodeCount = (rec.nodeCount or 0) + 1
+    end
+end
+
 local function merge(dst, src, preserveGuids)
+    for guid in pairs(src.nodeGuids or {}) do addNode(dst, guid) end
     for _, field in ipairs({"kills", "coin", "actions", "dropSamples", "coinSamples", "coinHits", "coinObserved"}) do
         if src[field] then dst[field] = (dst[field] or 0) + src[field] end
     end
@@ -550,6 +561,18 @@ function Ledger.RecordAction(npcID, name)
     LL.Fire("LEDGER_CHANGED")
 end
 
+-- Record a positively identified gathering node in every active scope.
+-- Record each observed window in its own recent bucket; hourly merging
+-- deduplicates repeated taps and counts a node if any of its windows remain.
+function Ledger.RecordMiningNode(npcID, name, guid)
+    if type(npcID) ~= "number" or npcID >= -1 or (-npcID) % 1 ~= 0.375
+        or type(guid) ~= "string" or not guid:match("^GameObject%-") then return end
+    for _, container in ipairs({scopes()}) do
+        addNode(mobIn(container, npcID, name), guid)
+    end
+    LL.Fire("LEDGER_CHANGED")
+end
+
 function Ledger.RecordContainerSample(npcID, name, observedItems)
     if type(npcID) ~= "number" or npcID >= -1000 or npcID <= -1000000000
         or npcID % 1 ~= 0 or not observedItems then return end
@@ -694,6 +717,7 @@ end
 function Ledger.CounterText(sec)
     local id = sec.npcID
     local n = sec.actions
+    if sec.nodeCount then return sec.nodeCount .. (sec.nodeCount == 1 and " node" or " nodes") end
     if id == CRAFT_SOURCE then return (n or 0) .. " crafted" end
     if id == SALE_SOURCE then return (n or 0) .. " sold" end
     if Ledger.IsPurchaseSource(id) then return (n or 0) .. " bought" end
@@ -863,7 +887,7 @@ function Ledger.SetName(npcID, name)
     local changed = false
     for _, container in ipairs(allScopes(true)) do
         local rec = container.mobs[npcID]
-        if rec and (not rec.name or (npcID < 0 and npcID % 1 == 0.5 and rec.name:match("^Object #%d+$") and not name:match("^Object #%d+$"))) then
+        if rec and (not rec.name or (npcID < 0 and ((-npcID) % 1 == 0.5 or (-npcID) % 1 == 0.375) and rec.name:match("^Object #%d+$") and not name:match("^Object #%d+$"))) then
             rec.name = name
             changed = true
         end

@@ -371,7 +371,12 @@ local function readSlot(slot, now, newCorpses)
     local primaryGuid = LL.Plain(sources[1])
     local primaryQty = LL.Plain(sources[2])
     local sourceKind, sourceID = Guid.Parse(primaryGuid)
-    if sourceKind == "GameObject" then s.objectID = sourceID; s.objectGuid = primaryGuid end
+    if sourceKind == "GameObject" then
+        s.objectID = sourceID
+        s.objectGuid = primaryGuid
+        s.singleObjectSource = #sources == 2 and s.kind == "item" and s.itemKey ~= nil
+            and type(primaryQty) == "number" and primaryQty == s.qty
+    end
     -- Player corpses have a Corpse GUID, not a creature ID.
     if type(primaryGuid) == "string" and primaryGuid:match("^Corpse%-") and #sources == 2 then
         s.npcID = -5
@@ -583,8 +588,8 @@ function LL.ResolveSourceName(id)
     local name
     if id > 0 and id % 1 == 0 then
         name = databaseName(id, false)
-    elseif id < -1 and id > -1000000000 and (-id) % 1 == 0.5 then
-        name = databaseObjectName(-id - 0.5)
+    elseif id < -1 and id > -1000000000 and ((-id) % 1 == 0.5 or (-id) % 1 == 0.375) then
+        name = databaseObjectName(math.floor(-id))
     end
     if name and LL.DB and LL.DB.npcNames then LL.DB.npcNames[id] = name end
     return name
@@ -761,10 +766,31 @@ function Tracker.OnLootReady(fromOpened)
     local actions = {}
     local opening = state.objectOpening
     state.objectOpening = nil
-    local objectID, singleObject = nil, true
+    local objectID, objectGuid, singleObject, exactNode = nil, nil, true, num > 0
     for _, slot in ipairs(snap.slots) do
         if not slot.objectID or (objectID and objectID ~= slot.objectID) then singleObject = false end
+        if not slot.singleObjectSource or slot.npcID or not slot.objectGuid
+            or (objectGuid and objectGuid ~= slot.objectGuid) then exactNode = false end
         objectID = objectID or slot.objectID
+        objectGuid = objectGuid or slot.objectGuid
+    end
+    local minedAt = state.miningAt
+    state.miningAt = nil
+    local mining = false
+    -- A successful player Mining cast followed by a single unambiguous
+    -- GameObject loot window proves this object type. Remember that exact
+    -- ID so opening remaining loot (or later taps) needs no second cast.
+    if singleObject and exactNode and type(objectID) == "number" and objectID > 0
+        and objectID ~= 35591 and objectID ~= 612090 then
+        local known = LL.DB.miningObjectIDs and LL.DB.miningObjectIDs[objectID]
+        if minedAt and now - minedAt <= 2 and now >= minedAt
+            and (not opening or not opening.guid or opening.guid == objectGuid) then
+            LL.DB.miningObjectIDs = LL.DB.miningObjectIDs or {}
+            LL.DB.miningObjectIDs[objectID] = true
+            mining = true
+        elseif known then
+            mining = true
+        end
     end
     for _, slot in ipairs(snap.slots) do
         if not slot.npcID then
@@ -777,9 +803,9 @@ function Tracker.OnLootReady(fromOpened)
                 actions[-3] = "Fishing Rack"
             elseif type(id) == "number" and id > 0 then
                 -- Fractional keys are disjoint from all existing integer source IDs.
-                slot.npcID = -id - 0.5
+                slot.npcID = -id - (mining and 0.375 or 0.5)
                 local resolved = databaseObjectName(id)
-                local name = resolved or LL.DB.npcNames[slot.npcID]
+                local name = resolved or LL.DB.npcNames[slot.npcID] or (mining and LL.DB.npcNames[-id-0.5])
                 if resolved then LL.DB.npcNames[slot.npcID] = resolved end
                 if singleObject and opening and opening.completed and now - opening.completed <= 2
                     and (not opening.guid or opening.guid == slot.objectGuid) then
@@ -791,7 +817,12 @@ function Tracker.OnLootReady(fromOpened)
         end
     end
     for id, name in pairs(actions) do
-        Ledger.RecordAction(id, name)
+        if mining and id == -objectID - 0.375 then
+            Ledger.RecordMiningNode(id, name, objectGuid)
+            trace("mining node: %s (#%s) guid=%s", name, tostring(id), objectGuid)
+        else
+            Ledger.RecordAction(id, name)
+        end
         Ledger.SetName(id, name)
         local tip, guid, kind = objectTooltip()
         trace("object loot: %s (#%s) tooltip=%s guid=%s type=%s", name, tostring(id), tostring(tip), tostring(guid), tostring(kind))
@@ -1241,6 +1272,7 @@ end)
 optional("PLAYER_ENTERING_WORLD", function()
     local name, kind, _, _, _, _, _, mapID = GetInstanceInfo()
     state.objectOpening = nil
+    state.miningAt = nil
     trace("instance transition: %s | %s | map=%s", tostring(LL.Plain(name)), tostring(LL.Plain(kind)), tostring(LL.Plain(mapID)))
 end)
 
@@ -1253,7 +1285,7 @@ for _, event in ipairs({"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNI
         trace("%s spell=%s name=%s", ev, tostring(spell), tostring(name))
         if ev == "UNIT_SPELLCAST_START" or ev == "UNIT_SPELLCAST_CHANNEL_START" then
             state.objectOpening = nil
-            if spell == 3365 or spell == 22810 or name == "Opening" or name == "Opening - No Text" then
+            if spell == 2575 or name == "Mining" or spell == 3365 or spell == 22810 or name == "Opening" or name == "Opening - No Text" then
                 local tip, guid, kind = objectTooltip()
                 if kind == 4 and tip then
                     state.objectOpening = {name=tip, guid=guid, cast=LL.Plain(cast), spell=spell, started=LL.Clock()}
@@ -1266,6 +1298,11 @@ for _, event in ipairs({"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNI
             else
                 state.objectOpening = nil
             end
+        end
+        if ev == "UNIT_SPELLCAST_SUCCEEDED" and (spell == 2575 or name == "Mining") then
+            state.miningAt = LL.Clock()
+        elseif ev == "UNIT_SPELLCAST_START" or ev == "UNIT_SPELLCAST_CHANNEL_START" or ev == "UNIT_SPELLCAST_SUCCEEDED" then
+            state.miningAt = nil
         end
         local used = state.usedItem
         if (name == "Comprehend Scroll" or spell == 1310030 or spell == 1309973) and used and used.id and used.name and used.name:match("^Scroll:") then
@@ -1305,6 +1342,11 @@ for _, event in ipairs({"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNI
             if spell == 7620 or spell == 131474 or name == "Fishing" then state.fishingAt = LL.Clock()
             elseif ev == "UNIT_SPELLCAST_START" or ev == "UNIT_SPELLCAST_CHANNEL_START" then state.fishingAt = nil end
         end
+    end)
+end
+for _, event in ipairs({"UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED"}) do
+    optional(event, function(_, unit)
+        if LL.Plain(unit) == "player" then state.miningAt = nil end
     end)
 end
 -- Diagnostic only: establish which death/empty-loot signals are available.
