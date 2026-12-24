@@ -1,3 +1,8 @@
+## v0.4.195
+- Fix group member receipts consuming matching local loot slots before the player's own receipt; keep local slot evidence reserved for personal loot, including skinning and containers.
+- Attribute other players' non-roll receipts from readable looter targets instead of matching the player's pending item queue. Allow a short grace for possibly shared corpse slots, prefer unchallenged cleared slots and expire unresolved competing evidence.
+- Replay the Keen Raptor Tooth incident, duplicate clear events, both same and different corpse targets, delayed receipts, personal skinning and group roll deduplication in regression tests.
+
 ## v0.4.194
 - Add default-off General setting Count all vendor sales, to include confirmed receipts from older inventory in net totals and gold/hour in every scope. The existing acquisition-only accounting remains the default.
 - Immediately revalue already recorded sales, preserve confirmed payments and GUID-based acquisition consumption, and show the correct counted quantities on vendor rows, tooltips and slash reports.

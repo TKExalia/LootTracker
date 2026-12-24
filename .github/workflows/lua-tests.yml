@@ -16,6 +16,7 @@ jobs:
       - run: lua5.1 tests/pricing.lua
       - run: lua5.1 tests/items.lua
       - run: lua5.1 tests/tracker_batch.lua
+      - run: lua5.1 tests/group_receipts.lua
       - run: lua5.1 tests/commerce.lua
       - run: lua5.1 tests/auction_diagnostics.lua
       - run: lua5.1 tests/auction_purchases.lua

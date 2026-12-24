@@ -17,6 +17,7 @@ local Items, Guid, Ledger = LL.Items, LL.Guid, LL.Ledger
 
 local CORPSE_TTL = 600      -- seconds a corpse GUID stays deduped
 local PENDING_TTL = 15      -- seconds a cleared slot waits for its receipt
+local COMPETING_RECEIPT_TTL = 2 -- brief grace for a personal receipt after an equal group receipt
 local ROLL_FALLBACK = 0   -- seconds a roll win may trail the corpse it came from
 local MOUSEOVER_THROTTLE = 0.25
 
@@ -271,7 +272,9 @@ end
 local function purge(list, now)
     local i = 1
     while i <= #list do
-        if now - list[i].t > (list[i].containerGuid and 90 or PENDING_TTL) then
+        local entry = list[i]
+        if now - entry.t > (entry.containerGuid and 90 or PENDING_TTL)
+            or (entry.competingAt and now - entry.competingAt > COMPETING_RECEIPT_TTL) then
             table.remove(list, i)
         else
             i = i + 1
@@ -283,7 +286,7 @@ end
 -- (slot still full when the window closed).
 local function popItem(itemKey, now, qty)
     purge(state.pendingItems, now)
-    local fallback
+    local fallback, competing, competingTentative
     qty = qty or 1
     local function take(i)
         local entry = state.pendingItems[i]
@@ -295,11 +298,19 @@ local function popItem(itemKey, now, qty)
     end
     for i, entry in ipairs(state.pendingItems) do
         if entry.itemKey == itemKey then
-            if not entry.tentative then return take(i) end
-            fallback = fallback or i
+            -- Prefer unchallenged cleared slots. A nearby group receipt
+            -- does not prove that our local slot belonged to that player,
+            -- but it weakens older evidence if a new slot also matches.
+            if entry.competingAt then
+                if entry.tentative then competingTentative = competingTentative or i
+                else competing = competing or i end
+            elseif not entry.tentative then return take(i)
+            else fallback = fallback or i end
         end
     end
+    if competing then return take(competing) end
     if fallback then return take(fallback) end
+    if competingTentative then return take(competingTentative) end
     return nil
 end
 Tracker._popItem = popItem
@@ -867,7 +878,7 @@ end
 
 local function queueSlot(s, now, tentative)
     if s.kind == "item" and s.itemKey then
-        table.insert(state.pendingItems, { itemKey = s.itemKey, qty = s.qty, npcID = s.npcID, containerGuid = s.containerGuid, t = now, tentative = tentative })
+        table.insert(state.pendingItems, { itemKey = s.itemKey, qty = s.qty, npcID = s.npcID, guid = s.guid, containerGuid = s.containerGuid, t = now, tentative = tentative })
         trace("pending item%s: %s x%d (#%s)", tentative and " (tentative)" or "", s.name or s.itemKey, s.qty or 1, tostring(s.npcID))
     elseif s.kind == "coin" and (s.copper or 0) > 0 then
         table.insert(state.pendingCoin, { copper = s.copper, npcID = s.npcID, containerGuid = s.containerGuid, t = now, tentative = tentative })
@@ -972,8 +983,40 @@ local function rollZone()
     return id
 end
 
+-- A party member can receive the same item from another corpse (or from
+-- another personal loot allocation) before our own physical receipt. Do
+-- not pop local pending slots for them. If a matching ordinary corpse
+-- slot might actually have been cleared by shared loot, allow a brief
+-- personal-receipt grace period, then let it expire rather than lending
+-- stale evidence to a later window. Never challenge private sources.
+local function noteCompetingReceipt(itemKey, now, otherGuid)
+    purge(state.pendingItems, now)
+    for _, entry in ipairs(state.pendingItems) do
+        if entry.itemKey == itemKey and entry.npcID and entry.npcID > 0
+            and (not otherGuid or not entry.guid or entry.guid == otherGuid) then
+            if not entry.competingAt then
+                entry.competingAt = now
+                trace("group receipt overlaps local pending slot: %s source=%s (reserved for self)", itemKey, tostring(entry.npcID))
+            end
+        end
+    end
+end
+
 local function attribute(itemKey, isRoll, now, kind, playerName, qty)
     if isRoll then return rollZone(), "roll zone" end
+    if kind == "other" then
+        local ok, npcID, guid = pcall(Tracker.GuessCorpseFromGroup, playerName)
+        if not ok then npcID, guid = nil, nil end
+        noteCompetingReceipt(itemKey, now, guid)
+        if npcID then
+            if guid then
+                Guid.ResolveName(guid, npcID)
+                state.lastCorpse = { npcID = npcID, guid = guid, t = now }
+            end
+            return npcID, "looter target"
+        end
+        return nil, "none"
+    end
     local pending = popItem(itemKey, now, qty)
     if not pending and kind == "own" and not isRoll and state.snapshot then
         local match
@@ -995,17 +1038,6 @@ local function attribute(itemKey, isRoll, now, kind, playerName, qty)
     end
     if pending and pending.npcID then return pending.npcID, "window" end
     if pending then return pending.npcID, "window" end
-    if kind == "other" then
-        local npcID, guid = Tracker.GuessCorpseFromGroup(playerName)
-        if npcID then
-            if guid then
-                Guid.ResolveName(guid, npcID)
-                state.lastCorpse = { npcID = npcID, guid = guid, t = now }
-            end
-            return npcID, "looter target"
-        end
-    end
-    
     return nil, "none"
 end
 
