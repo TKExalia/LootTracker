@@ -66,6 +66,7 @@ local function refreshToggles()
     canvas.characterCheck:SetChecked(settings().characterLifetime == true)
     canvas.mobTooltipCheck:SetChecked(settings().mobLootTooltip ~= false)
     canvas.mobTooltipCharacterCheck:SetChecked(settings().mobTooltipCharacterOnly == true)
+    canvas.bundledSamplesCheck:SetChecked(settings().useBundledSamples ~= false)
     canvas.hideZeroQuests:SetChecked(settings().hideZeroQuests == true)
     canvas.hideQuestItems:SetChecked(settings().hideQuestItems == true)
     canvas.loginSessionCheck:SetChecked(settings().newSessionOnLogin ~= false)
@@ -201,6 +202,12 @@ local function buildCanvas()
             LL.Fire("SETTINGS_CHANGED")
         end)
     canvas.mobTooltipCharacterCheck:SetPoint("TOPLEFT", canvas.mobTooltipCheck, "BOTTOMLEFT", 0, -4)
+    canvas.bundledSamplesCheck = W.CreateCheckbox(canvas, "Use bundled farming estimates",
+        "Use reviewed shared loot estimates in the Bestiary and world tooltips until you have 100 solo samples for that monster. Does not add to your loot history or earnings.", function(checked)
+            settings().useBundledSamples = checked
+            LL.Fire("SETTINGS_CHANGED")
+        end)
+    canvas.bundledSamplesCheck:SetPoint("TOPLEFT", canvas.mobTooltipCharacterCheck, "BOTTOMLEFT", 0, -4)
     canvas.historyLimits = {}
     canvas.historyWidgets = {}
     local function historyLimit(key, label, history, anchor)
@@ -359,7 +366,7 @@ local function buildCanvas()
     local pricingButton = W.CreateButton(canvas, "Pricing", 100, 22)
     pricingButton:SetPoint("LEFT", filtersButton, "RIGHT", 4, 0)
     local generalPanel = {canvas.minimapCheck, canvas.unclaimedCheck, canvas.portraitCheck, canvas.skinRow, canvas.fadeCheck, canvas.opacityLabel, canvas.opacitySlider,
-        canvas.characterCheck, canvas.dungeonRunsCheck, canvas.loginSessionCheck, canvas.autoMergeZoneCheck, canvas.mobTooltipCheck, canvas.mobTooltipCharacterCheck, appearanceTitle, trackingTitle, tooltipTitle,
+        canvas.characterCheck, canvas.dungeonRunsCheck, canvas.loginSessionCheck, canvas.autoMergeZoneCheck, canvas.mobTooltipCheck, canvas.mobTooltipCharacterCheck, canvas.bundledSamplesCheck, appearanceTitle, trackingTitle, tooltipTitle,
         resetAll, resetNote}
     for _, widget in ipairs(canvas.historyWidgets or {}) do generalPanel[#generalPanel+1] = widget end
     local function selectPanel(panel)

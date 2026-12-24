@@ -81,7 +81,7 @@ local function details(m)
             end)
         end
     end
-    window.heading:SetText(m and (m.name.."  |  "..(classes[m.classification] or "Unknown").."  |  "..m.kills..(m.mixed and " mixed kills" or " solo samples")) or "No matching monsters")
+    window.heading:SetText(m and (m.name.."  |  "..(classes[m.classification] or "Unknown").."  |  "..m.kills..(m.bundled and " bundled samples" or m.mixed and " mixed kills" or " solo samples")) or "No matching monsters")
     window.summary:SetText(m and ("Value/kill: "..money(m.value)..(m.incomplete and " *" or "")) or "")
     local entries = m and m.entries or {}
     for i,e in ipairs(entries) do
@@ -153,10 +153,11 @@ local function refresh()
         b.name:SetText(m.name)
         local zones = byNPC[m.id] or {}
         local zoneName = record and record.label or zones[1] or "Unknown zone"
-        b.zone:SetText(zoneName .. (#zones > 1 and (" +"..(#zones-1)) or ""))
+        b.zone:SetText((m.bundled and "Bundled - " or "") .. zoneName .. (#zones > 1 and (" +"..(#zones-1)) or ""))
         b:SetScript("OnEnter",function(self)
             GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
             GameTooltip:SetText(m.name)
+            if m.bundled then GameTooltip:AddLine("Bundled estimate ("..m.kills.." solo samples)",0.8,0.8,0.8) end
             if #zones == 0 then GameTooltip:AddLine("No recorded location",0.7,0.7,0.7) end
             for _, name in ipairs(zones) do GameTooltip:AddLine(name,1,1,1) end
             GameTooltip:Show()
@@ -348,6 +349,7 @@ for _,event in ipairs({"ZONE_CHANGED_NEW_AREA","PLAYER_ENTERING_WORLD"}) do
 end
 -- Revalue the displayed ranking and detail pane when the pricing policy
 -- changes or auction/item data is refreshed. Coalesce bursts of item loads.
+LL.On("SETTINGS_CHANGED", refresh)
 local priceRefreshQueued = false
 LL.On("PRICES_CHANGED", function()
     if not window or not window:IsShown() or priceRefreshQueued then return end

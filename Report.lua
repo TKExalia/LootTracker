@@ -424,6 +424,23 @@ function Report.MonsterAverage(rec, prices)
     return value / rec.kills, "kill", rec.kills, incomplete
 end
 
+local function bundledMobs()
+    if LL.DB.settings.useBundledSamples == false then return EMPTY end
+    return LL.BundledSamples and LL.BundledSamples.mobs or EMPTY
+end
+
+-- Pick one independent estimate. An exported account may already contain
+-- these exact bundled samples, so adding counts would overstate confidence.
+function Report.MonsterRecord(id, mobs, solo)
+    local personal = solo[id]
+    local bundled = bundledMobs()[id]
+    if bundled and (not personal or (personal.kills or 0) < (LL.BundledSamples.minimumSamples or 100)) then
+        return bundled, "bundled"
+    end
+    if personal then return personal, "solo" end
+    return mobs[id], "mixed"
+end
+
 function Report.Bestiary(scope, search, sort, minimum, classification, zoneKey)
     local out, state = {}, {metadata={}, anyUnpriced=false}
     local query = (search or ""):lower()
@@ -434,18 +451,21 @@ function Report.Bestiary(scope, search, sort, minimum, classification, zoneKey)
         local record = Ledger.BestiaryLocations()[zoneKey]
         locations = record and record.mobs or EMPTY
     end
-    for id, rec in pairs(mobs) do
-        local mixed = not solo[id]
-        rec = solo[id] or rec
+    local ids = {}
+    for id in pairs(mobs) do ids[id] = true end
+    for id in pairs(bundledMobs()) do ids[id] = true end
+    for id in pairs(ids) do
+        local rec, origin = Report.MonsterRecord(id, mobs, solo)
+        local mixed, bundled = origin == "mixed", origin == "bundled"
         local kills = rec.kills or 0
-        local class = (LL.DB.npcClassifications or EMPTY)[id] or "unknown"
+        local class = (LL.DB.npcClassifications or EMPTY)[id] or (bundled and rec.classification) or "unknown"
         if id > 0 and (not locations or locations[id]) and kills >= math.max(1, minimum or 1) and (not classification or classification == "all" or classification == class) then
             local name = sourceName(id, rec)
             local match = name:lower():find(query, 1, true)
             local entries, prices = {}, {}
             for key, item in pairs(rec.items or {}) do
-                if (item.name or key):lower():find(query, 1, true) then match = true end
                 local e = itemEntry(key, item, false, state)
+                if e.name:lower():find(query, 1, true) then match = true end
                 -- Gross observed drops, not remaining inventory after consumption.
                 e.value = (e.unitPrice or 0) * e.count
                 prices[key] = e.unitPrice
@@ -466,7 +486,7 @@ function Report.Bestiary(scope, search, sort, minimum, classification, zoneKey)
             if match then
                 sortEntries(entries)
                 local value, _, _, incomplete = Report.MonsterAverage(rec, prices)
-                out[#out+1]={id=id,name=name,mixed=mixed,classification=class,kills=kills,coin=(rec.coin or 0)/kills,value=value,entries=entries,incomplete=incomplete}
+                out[#out+1]={id=id,name=name,mixed=mixed,bundled=bundled,classification=class,kills=kills,coin=(rec.coin or 0)/kills,value=value,entries=entries,incomplete=incomplete}
             end
         end
     end

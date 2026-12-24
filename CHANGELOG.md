@@ -1,3 +1,8 @@
+## v0.4.192
+- Bundle the first reviewed source dataset: 164 Crazed Ancient and 172 Withered Ancient solo loot samples. Value the observed drop distribution at current prices in Bestiary and world mob tooltips.
+- Use explicitly labelled bundled estimates until the selected personal scope has 100 solo samples, with a default-on General setting to disable the fallback. Never add bundled loot or sample counts to personal history, earnings or exports.
+- Preserve the reviewed JSON dataset and validate reproducible generated Lua data in CI; unknown locations are not invented.
+
 ## v0.4.191
 - Add /lt export to copy review-ready raw farming sample data: complete solo monster samples and independent normal/Arcane Salvager disenchant samples, with a minimum of 100 observations per source.
 - Keep item IDs, quantities, hits, ranges and raw copper; do not export prices, inventory GUIDs, character/account names or identifiers. Do not mix personal and bundled data, publish mixed corpse records, or attempt to infer full gathering yields.

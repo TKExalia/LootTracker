@@ -22,4 +22,6 @@ jobs:
       - run: lua5.1 tests/vendor_purchases.lua
       - run: lua5.1 tests/mining.lua
       - run: lua5.1 tests/sample_export.lua
+      - run: python3 tools/generate_bundled_samples.py --check
+      - run: lua5.1 tests/bundled_samples.lua
       - run: find . -maxdepth 1 -name '*.lua' -exec luac5.1 -p {} \;
