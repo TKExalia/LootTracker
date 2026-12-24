@@ -1,3 +1,7 @@
+## v0.4.191
+- Add /lt export to copy review-ready raw farming sample data: complete solo monster samples and independent normal/Arcane Salvager disenchant samples, with a minimum of 100 observations per source.
+- Keep item IDs, quantities, hits, ranges and raw copper; do not export prices, inventory GUIDs, character/account names or identifiers. Do not mix personal and bundled data, publish mixed corpse records, or attempt to infer full gathering yields.
+
 ## v0.4.190
 - Track confirmed Mining separately from generic Objects, preserving individual vein names and collected quantities. Add Mining visibility and combine controls, a mining icon, unique node count, average value per node and source value/hour.
 - Deduplicate repeated taps by exact node GUID in every scope, rolling hour and historical merges. Learn mining object types from verified casts, without guessing from loot names or rewriting older records.

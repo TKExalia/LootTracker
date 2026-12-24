@@ -80,3 +80,15 @@ Confirmed commodity purchases are recorded at the exact paid price (not the curr
 ### Vendor purchases
 
 Gold-only merchant purchases (including crafting reagents) are tracked separately from vendor sales. The tracker records the quantity and actual confirmed cost (matching an exact wallet debit and direct item receipt or inventory addition), and subtracts visible Vendor Purchases from net value and gold/hour along with Auction Purchases. Hover the purchased item for price paid; spending is not credited as loot. Failed or ambiguous transactions, buybacks, repairs and extended-currency purchases are not counted. Historical purchases before the feature are not reconstructed.
+
+### Export farming samples
+
+Run `/lt export` to open a copyable JSON export. Only complete account-wide solo monster records and independent confirmed disenchant groups with at least 100 observations are included. Normal and Arcane Salvager (`boosted`) outcomes remain separate; unknown status is excluded. No gold prices, player IDs, inventory GUIDs, timestamps, or item links are sent or exported.
+
+JSON schema 1:
+
+- `monsters`: source NPC `id`, optional `name` and `classification`, `samples`, `coin` (raw copper `total`, `hits`, optional `minimum` / `maximum`), and `items`.
+- `disenchant`: source `itemID`, `status`, `samples`, and `items` (materials).
+- Each item has `key` (item ID:suffix ID), `quantity` (raw total), `hits` (observations containing the item), and `minimum` / `maximum` (quantity on a hit).
+
+Expected quantity per observation is quantity / samples; drop probability is hits / samples. Expected coins per kill is coin.total / samples. Use current item prices when valuing reviewed data, not the exporter’s prices. The threshold is a screening criterion, not proof of rare-drop probabilities. Export is read-only and manual; bundled estimates are not yet imported into the addon. Do not combine bundled observations with potentially overlapping player data.
