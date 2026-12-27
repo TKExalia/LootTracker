@@ -2,16 +2,17 @@
 
 ## Current status
 
-**Authoritative handover · main · v0.4.197** (runtime released 27 December 2026). Start here and read the newest [release notes](CHANGELOG.md). The [historical handover](docs/DEVELOPMENT-HISTORY.md) is a frozen record through v0.4.195. Its baselines, pending checks and proposed next steps describe their own dates only. Search by version or feature when background is needed.
+**Authoritative handover Â· main Â· v0.4.197** (runtime released 27 December 2026). Start here and read the newest [release notes](CHANGELOG.md). The [historical handover](docs/DEVELOPMENT-HISTORY.md) is a frozen record through v0.4.195. Its baselines, pending checks and proposed next steps describe their own dates only. Search by version or feature when background is needed.
 
 ### Open work, in priority order
 
-- **Next client check** — Pull and /reload, then play normally in a group. The player's own loot should retain its source when someone else receives the same item first. If Other Loot recurs, capture /lt incident before reloading. No deliberate reproduction needed. Unknown or shared targets and receipts beyond the two-second grace period can still be ambiguous.
-- **Opportunistic client checks** — Verify Count all vendor sales with older inventory and toggle it back off. Check Bestiary sample breakdown on independent personal and bundled observations. Check repeated mining taps count one node per vein and Fishing Rack (612090) attribution/icon when encountered. Request one gameplay check at a time.
-- **Awaiting evidence** — Capture /lt dl before reload after a successful herb gather, including cast, source and receipt. Dedicated Herbalism tracking awaits that trace. Complete skinning/node sampling and world gathering tooltips remain deferred.
+- **Next client check** ? Pull and /reload, gather Peacebloom and hover another Peacebloom. Verify a single average per node line and the Herbalism count. Check vein hover and repeat taps opportunistically.
+- **Group loot** ? Confirm personal loot retains its source after another player's matching receipt. Capture /lt incident before reload on recurrence. Unknown or shared targets and receipts beyond two seconds remain ambiguous.
+- **Opportunistic checks** ? Count all vendor sales with older inventory, Bestiary sample breakdown and Fishing Rack attribution/icon. Request one gameplay check at a time. Complete skinning/node samples for shared estimates remain deferred.
 
 ### Verified and closed
 
+- v0.4.198 replays spell 2366, Silverleaf and three Peacebloom plants. Receipt quantities can exceed source quantities. Hover uses a unique learned title when the GUID is missing. Earlier Objects remain separate.
 - v0.4.197 tests cover same-zone combinations, overlapping visits, dungeon resume and open filter previews. Mixed routes and legacy combinations remain archive-only. Confirm the merge prompt after /reload and filter preview in client when convenient.
 - v0.4.196 corrects scoped crafting and sale counts. The new removal regression failed before the fix and passed after it, including lifetime isolation. In-game header rendering remains unverified.
 - v0.4.195 reserves personal slots. The Keen Raptor Tooth replay, duplicate clears, competing receipts, skinning and group rolls pass locally. Live confirmation remains above.

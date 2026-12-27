@@ -17,7 +17,10 @@ function GetLootSlotLink(i) return slots[i].link end
 function GetLootSourceInfo(i) return unpack(slots[i].sources) end
 GameTooltip = {GetTooltipData=function() return {type=4,guid=tooltipGuid} end}
 GameTooltipTextLeft1 = {GetText=function() return tip end}
-C_Spell = {GetSpellName=function(id) return ({[2575]="Mining",[2580]="Find Minerals",[100]="Charge",[2366]="Herb Gathering"})[id] end}
+local hooks, lines = {}, {}
+function GameTooltip:HookScript(event, callback) hooks[event]=callback end
+function GameTooltip:AddDoubleLine(label, amount) lines[#lines+1]={label,amount} end
+C_Spell = {GetSpellName=function(id) return ({[2575]="Mining",[2580]="Find Minerals",[100]="Charge",[2366]="Herbalism"})[id] end}
 LOOT_ITEM_SELF = "You receive loot: %s."
 LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d."
 local LL = {
@@ -161,10 +164,66 @@ cast(2575,"player",true); window({ore(guid(1800,"A"))},-1800.5); unlearned(1800)
 cast(2575); now=now+3; window({ore(guid(1801,"B"))},-1801.5); unlearned(1801)
 cast(2575,"party1"); window({ore(guid(1802,"C"))},-1802.5); unlearned(1802)
 cast(2580); window({ore(guid(1803,"D"))},-1803.5); unlearned(1803)
-cast(2366); window({ore(guid(1804,"E"))},-1804.5); unlearned(1804)
+cast(2366,"player",true); window({ore(guid(1804,"E"))},-1804.5); unlearned(1804)
 cast(2575); cast(100); window({ore(guid(1805,"F"))},-1805.5); unlearned(1805)
 -- Mixed same-type spawn IDs and multiple-source slots cannot prove a type.
 cast(2575); window({ore(guid(1806,"G")),ore(guid(1806,"H"))},-1806.5); unlearned(1806)
 cast(2575); window({item(2770,"Copper Ore",2,guid(1807,"I"),guid(1807,"J"))},-1807.5); unlearned(1807)
 tooltipGuid=guid(1808,"K"); cast(2575); window({ore(guid(1808,"L"))},-1808.5); unlearned(1808)
 print("mining trace, exact unique nodes, hour expiry, grouping, archives, resets and ambiguous-event regressions passed")
+
+-- Three Peacebloom visits. The cast-start title survives an unrelated or
+-- absent tooltip at LOOT_READY. Receipt quantities differ from source counts.
+tooltipGuid=nil
+tip="Silverleaf"
+cast(2366)
+tip=nil
+local leaf=item(765,"Silverleaf",3,guid(1617,"LEAF"))
+leaf.sources[2]=2
+window({leaf},-1617.625)
+assert(rec("session",-1617.625).items["765:0"].count==3)
+local herb=-1618.625
+for i,qty in ipairs({2,6,4}) do
+    tip="Peacebloom"
+    cast(2366)
+    tip=i==1 and "Kul Tiras Sailor" or nil
+    local plant=item(2447,"Peacebloom",qty,guid(1618,"PLANT"..i))
+    plant.sources[2]=i==2 and 3 or 1
+    window({plant},herb)
+end
+assert(LL.DB.herbalismObjectIDs[1618] and not LL.DB.miningObjectIDs[1618])
+for _,scope in ipairs({"session","zone","hour","characterLifetime","accountLifetime"}) do
+    local r=rec(scope,herb)
+    assert(r.name=="Peacebloom" and r.nodeCount==3 and r.items["2447:0"].count==12)
+end
+row=section(R.Build("session",nil,true),herb)
+assert(row.category=="herbalism" and row.nodeCount==3 and R.SourceAverage(row,L.Snapshot("session"))==80)
+LL.DB.settings.group_herbalism=true
+assert(section(R.Build("session",nil,true),"herbalism").nodeCount==4)
+LL.DB.settings.show_herbalism=false
+assert(not section(R.Build("session",nil,true),"herbalism"))
+LL.DB.settings.show_herbalism=true
+LL.FormatMoney=tostring
+load("UI_UnitTooltip")
+local function hover(title,source)
+    hooks.OnTooltipCleared()
+    tip,tooltipGuid=title,source
+    hooks.OnUpdate(GameTooltip)
+    hooks.OnUpdate(GameTooltip)
+end
+hover("Peacebloom")
+assert(#lines==1 and lines[1][1]=="Avg. per node (3)" and lines[1][2]=="80")
+hover("Copper Vein")
+assert(#lines==2)
+hover("Peacebloom",guid(9999,"OTHER"))
+assert(#lines==2)
+LL.DB.herbalismObjectIDs[9999]=true
+LL.DB.npcNames[-9999.625]="Peacebloom"
+hover("Peacebloom")
+assert(#lines==2)
+hover("Peacebloom",guid(1618,"NEXT"))
+assert(#lines==3)
+LL.DB.settings.mobLootTooltip=false
+hover("Copper Vein")
+assert(#lines==3)
+print("Herbalism receipt replay, grouping and world node tooltip checks passed")

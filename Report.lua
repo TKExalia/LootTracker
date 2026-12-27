@@ -121,13 +121,13 @@ end
 
 Report.GroupOptions = {
     {"corpse", "Corpses"}, {"skin", "Skinning"},
-    {"quest", "Quests"}, {"object", "Objects"}, {"mining", "Mining"},
+    {"quest", "Quests"}, {"object", "Objects"}, {"mining", "Mining"}, {"herbalism", "Herbalism"},
     {"container", "Containers"}, {"scroll", "Comprehend Scroll"}, {"roll", "Group Loot"}, {"disenchant", "Disenchanting"},
 }
 Report.CategoryOptions = {
     {"corpse", "Corpses"}, {"playercorpse", "Player Corpses"}, {"roll", "Group Loot"}, {"skin", "Skinning"},
     {"fishing", "Fishing"}, {"container", "Containers"}, {"scroll", "Comprehend Scroll"}, {"disenchant", "Disenchanting"},
-    {"quest", "Quests"}, {"object", "Objects"}, {"mining", "Mining"}, {"craft", "Crafting"}, {"vendor", "Vendor Sales"}, {"auction", "Auction Purchases"}, {"vendorpurchase", "Vendor Purchases"}, {"other", "Other Loot"},
+    {"quest", "Quests"}, {"object", "Objects"}, {"mining", "Mining"}, {"herbalism", "Herbalism"}, {"craft", "Crafting"}, {"vendor", "Vendor Sales"}, {"auction", "Auction Purchases"}, {"vendorpurchase", "Vendor Purchases"}, {"other", "Other Loot"},
 }
 local function category(id, rec)
     if not id then return "other" end
@@ -145,6 +145,7 @@ local function category(id, rec)
     if fraction == 0.75 then return "quest" end
     if fraction == 0.5 then return "object" end
     if fraction == 0.375 then return "mining" end
+    if fraction == 0.625 then return "herbalism" end
     if id == -3 or (id < -1000 and id > -1000000000) then
         local name = (rec and rec.name) or (LL.DB.npcNames and LL.DB.npcNames[id])
         if name and name:match("^Scroll:") then return "scroll" end
@@ -160,7 +161,7 @@ local function groupSections(sections, settings)
             if not g then
                 local name
                 for _, opt in ipairs(Report.GroupOptions) do if opt[1] == cat then name = opt[2] end end
-                g = {group = cat, name = name, kills = 0, nodeCount = cat == "mining" and 0 or nil, actions = cat ~= "corpse" and cat ~= "roll" and 0 or nil,
+                g = {group = cat, name = name, kills = 0, nodeCount = (cat == "mining" or cat == "herbalism") and 0 or nil, actions = cat ~= "corpse" and cat ~= "roll" and 0 or nil,
                     coin = 0, itemValue = 0, value = 0, lastUpdate = 0, entries = {}, index = {},
                     collapsed = settings.collapsed["group_" .. cat] == true}
                 groups[cat] = g
@@ -202,14 +203,14 @@ function Report.SourceAverage(section, snapshot)
     local id, group = section.npcID, section.group
     if section.isOther or group == "roll" or (id and id <= -1000000000) then return nil end
     local cat = group or (id and category(id, snapshot.mobs[id]))
-    local label = ({corpse="kill", playercorpse="corpse", skin="skin", quest="quest", object="object", mining="node", container="opening", scroll="comprehension"})[cat]
+    local label = ({corpse="kill", playercorpse="corpse", skin="skin", quest="quest", object="object", mining="node", herbalism="node", container="opening", scroll="comprehension"})[cat]
     if id == -1 then label = "catch" elseif cat == "disenchant" then label = "disenchant" end
     if not label then return nil end
     local count, value, incomplete = 0, 0, false
     local records = group and snapshot.mobs or (id and {[id]=snapshot.mobs[id]} or {})
     for npcID, rec in pairs(records) do
         if (group and category(npcID, rec) == group) or (not group and npcID == id) then
-            count = count + (cat == "corpse" and (rec.kills or 0) or cat == "mining" and (rec.nodeCount or 0) or (rec.actions or 0))
+            count = count + (cat == "corpse" and (rec.kills or 0) or (cat == "mining" or cat == "herbalism") and (rec.nodeCount or 0) or (rec.actions or 0))
             value = value + (rec.coin or 0)
             for key, item in pairs(rec.items or {}) do
                 if visibleItem(key, item) then
@@ -327,7 +328,7 @@ function Report.Build(scope, archived, grouped, search)
             unnamed = knownName(npcID, rec) == nil,
             kills = rec.kills or 0,
             actions = rec.actions,
-            nodeCount = cat == "mining" and (rec.nodeCount or 0) or nil,
+            nodeCount = (cat == "mining" or cat == "herbalism") and (rec.nodeCount or 0) or nil,
             coin = rec.coin or 0,
             itemValue = itemValue,
             value = itemValue + (rec.coin or 0),
@@ -426,8 +427,8 @@ end
 
 -- Independent bestiary view: never applies category grouping or session filters.
 -- Gross claimed loot per kill, independent of inventory consumption and display filters.
-function Report.MonsterAverage(rec, prices)
-    if not rec or (rec.kills or 0) <= 0 then return nil end
+local function grossAverage(rec, prices, count, label)
+    if not count or count <= 0 then return nil end
     local value, incomplete = rec.coin or 0, false
     for key, item in pairs(rec.items or {}) do
         local price
@@ -435,7 +436,16 @@ function Report.MonsterAverage(rec, prices)
         if not price then incomplete = true end
         value = value + (price or 0) * (item.count or 0)
     end
-    return value / rec.kills, "kill", rec.kills, incomplete
+    return value / count, label, count, incomplete
+end
+
+function Report.MonsterAverage(rec, prices)
+    return grossAverage(rec, prices, rec and rec.kills, "kill")
+end
+
+function Report.NodeAverage(rec)
+    if not rec or not next(rec.items or {}) then return nil end
+    return grossAverage(rec, nil, rec.nodeCount, "node")
 end
 
 local function bundledMobs()

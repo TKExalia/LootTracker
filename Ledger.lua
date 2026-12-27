@@ -612,8 +612,8 @@ end
 -- Record a positively identified gathering node in every active scope.
 -- Record each observed window in its own recent bucket; hourly merging
 -- deduplicates repeated taps and counts a node if any of its windows remain.
-function Ledger.RecordMiningNode(npcID, name, guid)
-    if type(npcID) ~= "number" or npcID >= -1 or (-npcID) % 1 ~= 0.375
+function Ledger.RecordGatheringNode(npcID, name, guid)
+    if type(npcID) ~= "number" or npcID >= -1 or ((-npcID) % 1 ~= 0.375 and (-npcID) % 1 ~= 0.625)
         or type(guid) ~= "string" or not guid:match("^GameObject%-") then return end
     for _, container in ipairs({scopes()}) do
         addNode(mobIn(container, npcID, name), guid)
@@ -935,7 +935,7 @@ function Ledger.SetName(npcID, name)
     local changed = false
     for _, container in ipairs(allScopes(true)) do
         local rec = container.mobs[npcID]
-        if rec and (not rec.name or (npcID < 0 and ((-npcID) % 1 == 0.5 or (-npcID) % 1 == 0.375) and rec.name:match("^Object #%d+$") and not name:match("^Object #%d+$"))) then
+        if rec and (not rec.name or (npcID < 0 and ((-npcID) % 1 == 0.5 or (-npcID) % 1 == 0.375 or (-npcID) % 1 == 0.625) and rec.name:match("^Object #%d+$") and not name:match("^Object #%d+$"))) then
             rec.name = name
             changed = true
         end

@@ -196,15 +196,15 @@ local function buildCanvas()
             LL.Fire("SETTINGS_CHANGED")
         end)
     canvas.allVendorSalesCheck:SetPoint("TOPLEFT", canvas.autoMergeZoneCheck, "BOTTOMLEFT", 0, -4)
-    canvas.mobTooltipCheck = W.CreateCheckbox(canvas, "Show mob loot averages in world tooltips",
-        "Show lifetime loot value per recorded kill or skin.", function(checked)
+    canvas.mobTooltipCheck = W.CreateCheckbox(canvas, "Show mob and node loot averages",
+        "Show lifetime loot value per recorded kill, skin or gathering node.", function(checked)
             settings().mobLootTooltip = checked
             LL.Fire("SETTINGS_CHANGED")
         end)
     canvas.mobTooltipCheck:SetPoint("TOPLEFT", canvas.opacitySlider, "BOTTOMLEFT", -4, -30)
     local tooltipTitle = W.CreateLabel(canvas, "GameFontNormal", "World tooltips", "LEFT")
     tooltipTitle:SetPoint("BOTTOMLEFT", canvas.mobTooltipCheck, "TOPLEFT", 4, 4)
-    canvas.mobTooltipCharacterCheck = W.CreateCheckbox(canvas, "Mob tooltip: current character only",
+    canvas.mobTooltipCharacterCheck = W.CreateCheckbox(canvas, "World tooltips: current character only",
         "Off: account-wide averages. On: current character lifetime averages.", function(checked)
             settings().mobTooltipCharacterOnly = checked
             LL.Fire("SETTINGS_CHANGED")

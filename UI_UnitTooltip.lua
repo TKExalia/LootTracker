@@ -1,5 +1,35 @@
 -- World unit tooltips: use the same gross kill valuation as the Bestiary.
 local _, LL = ...
+
+-- Forever often supplies only a type-4 title. Search learned node types,
+-- never the entire ledger, and skip labels shared by multiple object IDs.
+function LL.AppendNodeTooltip(tooltip, name, guid)
+    local scope = LL.DB.settings.mobTooltipCharacterOnly and "characterLifetime" or "accountLifetime"
+    local mobs = LL.Ledger.Snapshot(scope).mobs
+    local kind, objectID = LL.Guid.Parse(guid)
+    if guid and (kind ~= "GameObject" or not objectID) then return end
+    local match
+    local function find(ids, fraction)
+        for id in pairs(ids or {}) do
+            local key = -id - fraction
+            local rec = mobs[key]
+            local label = LL.DB.npcNames[key] or (rec and rec.name)
+            if objectID == id or (not objectID and label == name) then
+                if match then return false end
+                match = key
+            end
+        end
+        return true
+    end
+    if not find(LL.DB.miningObjectIDs, 0.375) or not find(LL.DB.herbalismObjectIDs, 0.625) then return end
+    if not match then return end
+    local value, _, count, partial = LL.Report.NodeAverage(mobs[match])
+    if not value or not tooltip.AddDoubleLine then return end
+    local amount = (partial and "~" or "") .. LL.FormatMoney(math.floor(value+0.5))
+    tooltip:AddDoubleLine("Avg. per node (" .. count .. ")", amount, 0.8,0.8,0.8,1,1,1)
+    if tooltip.Show then tooltip:Show() end
+end
+
 local function knowsSkinning()
     if not GetProfessions or not GetProfessionInfo then return false end
     local ok, known = pcall(function()

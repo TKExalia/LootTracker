@@ -1,3 +1,8 @@
+## v0.4.198
+- Track Herbalism as a separate category with unique plant counts. Match successful gathers to a single object and use the actual loot receipt even when the source quantity differs.
+- Show average collected value per observed herb or mining node on world hover using current prices. Use the object GUID when available, otherwise require a unique learned title. Preserve earlier generic object records.
+- Replay Silverleaf and Peacebloom gathers, including missing and unrelated tooltip titles, and test grouping, tooltip matching and duplicate suppression.
+
 ## v0.4.197
 - Allow Merge into Current on newly combined visits to the same zone or dungeon. Track shared visits to prevent repeat merges and automatic resumes. Mixed routes and older combinations stay available for viewing.
 - Refresh open Combine Records totals when filtering or unfiltering items without clearing the selection.
