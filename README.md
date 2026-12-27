@@ -1,77 +1,54 @@
 # LootTracker
 
-
-A gold-per-hour and loot tracker for **World of Warcraft: Forever**. It runs from the moment you log in: every corpse you loot, every item and every coin drop is attributed to the mob it came from, valued, and rolled into a live gold/hour rate - alongside a persistent per-mob loot history with a portrait of each mob and a grid of everything it has dropped.
+LootTracker records loot, coins and confirmed transactions in **World of Warcraft: Forever**. See where drops came from, compare farming locations and follow your estimated net value per hour. Tracking starts at login.
 
 ## Install
 
 1. Copy the `LootTracker` folder into `World of Warcraft\_classic_beta_\Interface\AddOns\`.
 2. Enable it on the AddOns list.
 
-That's it. Nothing to configure. If **Auctionator** is installed, auction prices are used automatically; without it, items are valued at their vendor price.
+Open the ledger with `/lt`. Auctionator supplies optional auction quotes. Without quotes, ordinary loot uses vendor value. The Auctioneer adapter is a placeholder.
 
 ## Using it
 
-- `/lt` opens the ledger. It's also in the minimap's addon menu, and an optional classic minimap button can be turned on in Settings.
-- **This Session** and **All Time** tabs at the bottom. The session keeps running across `/reload` and relogs and is per character; All Time is shared across your characters.
-- Each mob shows its kill count, total value, and a grid of drops. Hover an icon for the price breakdown; **right-click an icon** to filter that item out of tracking for good; **click a mob's header** to collapse it; **right-click a header** to reset just that mob.
-- The clock/coin button switches between **most recently active** and **highest value** ordering.
-- **Restart Session** archives the current stretch into **History** (auto-labelled with the instance you were in or your most-killed mob) and starts a new clock.
-- The collapse button shrinks the window to a one-line strip: `time · gold/hr · kills/hr · total`.
-- Two looks: a flat dark style with a purple accent (default), or the game's own portrait-frame style - switch in Settings.
-- **Reset All** wipes everything, after asking.
-
-Settings (Esc → Options → AddOns → LootTracker, or the gear button): window style, minimap button, whether to show items other players picked up, mob portraits, and the list of filtered items.
+- **This Session** survives `/reload`. By default a new login archives the previous session and offers to continue it. Disable **Start new session on login** to keep it running. **Restart Session** archives the current session in **History**.
+- **Last Hour** is a rolling window. **This Zone** or **This Dungeon** tracks local activity. Eligible prior zone sessions resume automatically by default.
+- **All Time** switches between account-wide and current-character records. Use the relevant scope reset to clear one view. Read the confirmation carefully before a full reset.
+- Hover items for pricing details. Search and category visibility affect displayed totals. Use the gear button for settings, filters and pricing.
+- Open **Bestiary** to compare observed drops and estimated value per kill. Shared estimates never add income to your ledger.
 
 ## How it works
 
-- **Kills and attribution** come from the loot window itself. When you open a corpse the client tells the addon exactly which creature each slot came from, so loot is never guessed from your target. A kill is a corpse you opened - one you never loot doesn't count, which is the right definition for gold per hour.
-- **Groups:** the coin you're credited is your share, not the corpse total; items you win on a roll count for you; items other players pick up are shown dimmed under the mob and never counted toward your total.
+- **Kills** count opened corpses, including identifiable empty ones. Loot-slot evidence is preferred. Some events need a dead-unit fallback, and unresolved receipts can appear under **Other Loot**. Tracking works without combat-log access.
+- **Groups** credit your coin share and your items, including roll wins. Other members' visible loot contributes nothing to your earnings.
+- **Sources** include fishing, Fishing Rack, mining, skinning, containers and disenchanting. Consumed tracked items retain their history while their original value is excluded.
 - **Pricing:** by default, the higher of vendor price and any available auction-house price. Settings → Pricing lets you instead value uncommon, rare and epic weapons and armor at the higher of vendor or expected disenchant proceeds (normal or Arcane Salvager). Disenchant Buddy supplies outcome data; material auction quotes are reduced by 5%. Salvager uses the provisional +0.5 expected dust/essence per applicable outcome model from SkillUpForever, with no shard/crystal bonus or consumable cost. Only transferable loot is eligible for direct auction pricing. In either disenchant mode, bind-on-pickup/nontransferable gear uses vendor value unless the current character knows Disenchant; BoE gear can still be sent to an enchanter. Missing DE data/prices fall back to vendor. All scopes use the current character's eligibility, not historical ownership. Existing history is revalued, never rewritten. Grey items are always vendor price. Price providers are pluggable - `Pricing_Auctionator.lua` is one; add another file that calls `LL.Pricing.Register` and list it in the `.toc`.
-- **No combat-log dependence.** The addon never reads the combat log, so it works under the client's addon restrictions and keeps working inside instances.
 
 ## Commands
 
-| Command | |
+| Command | Action |
 |---|---|
 | `/lt` | toggle the window |
 | `/lt loot` | print this session's loot |
 | `/lt alltime` | print the all-time ledger |
 | `/lt status` | one-line status |
 | `/lt restart` | archive this session and start a new one |
-| `/lt reset` | wipe everything (asks first) |
+| `/lt reset` | confirm a full reset affecting account-wide and current-character data |
 | `/lt history` | open the session history |
 | `/lt settings` | open the settings panel |
 | `/lt filter` | list filtered items |
 | `/lt debug` | price provider status; toggles event tracing |
 | `/lt debugprice <itemID or link>` | show how an item is priced |
+| `/lt bestiary` | open creature statistics |
+| `/lt export` | show a manual farming sample export |
+| `/lt debuglog` or `/lt dl` | view the rolling log before reload or logout |
+| `/lt incident` | retrieve a captured Other Loot incident |
 
-## Development
-
-The non-UI code runs headless. From the addon folder:
-
-```
-luajit tests/run.lua
-```
-
-`tests/wow_stub.lua` fakes the small slice of the client API the addon uses; `tests/fixtures/probe_session.lua` is a real recorded loot session the engine is replayed through.
-
-## Additional tracking
-
-Fishing, Fishing Rack, container openings and disenchanting have dedicated sources. Use `/lt debuglog` for diagnostics. Tracked consumed items retain their drop history without contributing their original value.
-
-## License
-
-MIT - see [LICENSE](LICENSE). Based on [LootLedger by Daylight](https://github.com/dayightt/LootLedger---An-OSRS-Style-Loot-Tracker-for-WoWForever).
-
-
-### Developer regression tests
-
-Run `lua tests/ledger_guid.lua` with a local Lua interpreter. The harness uses mocked WoW APIs and does not replace in-game gameplay validation.
+## Transactions and estimates
 
 ### Crafting and vendor sales
 
-Crafting tracks actual created item quantities and estimated gross output value. Vendor Sales tracks confirmed quantities and actual copper received. When an item's physical inventory GUID can be linked to a recorded acquisition in the selected scope, its remaining estimated value is consumed and replaced by actual vendor proceeds. Items obtained before that scope (e.g. before the current session) do not increase its earnings. The vendor row shows the credited quantity and value; hover for all gross receipts, including older inventory. Uncertain GUID/stack matches and older unlinked sale records are not retroactively credited. Crafting does not allocate reagent costs to individual outputs, and vendor receipts are gross sales (not net of purchases, repairs or buybacks). Merchant sales that cannot be confirmed from buyback and money updates are skipped rather than guessed. Enable **Settings → General → Count all vendor sales** to include every confirmed visible vendor receipt in totals and gold/hour, even from pre-scope inventory. Off by default. This is a reversible display/accounting choice: proven in-scope acquisitions are still consumed exactly once, receipt history is unchanged, and purchases are still deducted. Older inventory already valued in another session (or an unlinked acquisition in the same scope) can then contribute twice to combined earnings. Existing snapshot views re-evaluate immediately; cached summaries of archives created before v0.4.194 retain their original value, whereas newer summaries adjust their exact saved vendor split when the option changes.
+Crafting tracks actual created item quantities and estimated gross output value. Vendor Sales tracks confirmed quantities and actual copper received. When an item's physical inventory GUID can be linked to a recorded acquisition in the selected scope, its remaining estimated value is consumed and replaced by actual vendor proceeds. By default, items obtained before that scope (e.g. before the current session) do not increase its earnings. The vendor row shows the credited quantity and value; hover for all gross receipts, including older inventory. Uncertain GUID/stack matches and older unlinked sale records are not retroactively credited. Crafting does not allocate reagent costs to individual outputs, and vendor receipts are gross sales (not net of purchases, repairs or buybacks). Merchant sales that cannot be confirmed from buyback and money updates are skipped rather than guessed. Enable **Settings → General → Count all vendor sales** to include every confirmed visible vendor receipt in totals and gold/hour, even from pre-scope inventory. Off by default. This is a reversible display/accounting choice: proven in-scope acquisitions are still consumed exactly once, receipt history is unchanged, and purchases are still deducted. Older inventory already valued in another session (or an unlinked acquisition in the same scope) can then contribute twice to combined earnings. Existing snapshot views re-evaluate immediately; cached summaries of archives created before v0.4.194 retain their original value, whereas newer summaries adjust their exact saved vendor split when the option changes.
 
 ### Auction House expenditure
 
@@ -94,3 +71,17 @@ JSON schema 1:
 Expected quantity per observation is quantity / samples; drop probability is hits / samples. Expected coins per kill is coin.total / samples. Use current item prices when valuing reviewed data, not the exporter’s prices. The threshold is a screening criterion, not proof of rare-drop probabilities. Export is read-only and manual. The reviewed source dataset in `data/source_samples.json` is validated and converted to `BundledSamples.lua` by `python3 tools/generate_bundled_samples.py`. Do not edit the generated file or add overlapping observations to the reviewed dataset. Replace a cumulative export from the same contributor rather than adding its counts.
 
 The Bestiary and world mob tooltips combine independent bundled and personal solo observations by default, weighting each by its actual sample count. Shared observations still require 100 samples for inclusion, but personal observations contribute immediately. Combined estimates are labelled and Bestiary row hover shows each sample count. If the account's complete coin and item distributions could contain the entire bundled snapshot, use personal samples instead to avoid likely overlap (including character subsets). Legacy exports have no contributor identity, so this is a conservative heuristic, not a guarantee: unrelated large samples may be excluded from combining, and partial overlap cannot always be recognised. With no personal solo observations, use the bundle alone where available. Disable **Use bundled farming estimates** in General settings for personal-only estimates. Bundled records do not affect your loot history, gold/hour, vendor accounting or subsequent export. They appear in the All Zones Bestiary; zone filters still require a personally observed location. Prices are evaluated using current pricing settings; rare drops remain uncertain and missing item prices are flagged. Disenchant samples in the reviewed JSON are not used to override Disenchant Buddy.
+
+## Development
+
+Follow the [current handover](DEVELOPMENT.md#current-status) and [Windows setup](DEVELOPMENT.md#windows-regression-tests). With the documented environment, run the [regression runner](tools/run_tests.py) from the addon root in PowerShell.
+
+```powershell
+& "$env:LOCALAPPDATA\LootTracker-tests-py313\Scripts\python.exe" tools/run_tests.py
+```
+
+The [CI workflow](.github/workflows/lua-tests.yml) lists individual Lua 5.1 commands. Tests mock client APIs. Validate gameplay separately.
+
+## License
+
+MIT - see [LICENSE](LICENSE). Based on [LootLedger by Daylight](https://github.com/dayightt/LootLedger---An-OSRS-Style-Loot-Tracker-for-WoWForever).
