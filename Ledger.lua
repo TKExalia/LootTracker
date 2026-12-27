@@ -922,7 +922,7 @@ function Ledger.RemoveScoped(targets, npcID, entry)
                     local items = entry.unclaimed and rec.unclaimed or rec.items
                     if items then
                         local removed = items[entry.itemKey]
-                        if Ledger.IsPurchaseSource(npcID) and removed then
+                        if Ledger.IsCommerceSource(npcID) and removed then
                             rec.actions = math.max(0, (rec.actions or 0)-(removed.count or 0))
                         end
                         items[entry.itemKey] = nil

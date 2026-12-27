@@ -385,3 +385,16 @@ assert(older.total==0 and S.HistoryTotal(older)==0)
 LL.DB.settings.countAllVendorSales=true
 assert(S.HistoryTotal(older)==77 and R.Build("session",older).totals.total==77)
 print("optional all-vendor-proceeds, existing receipts, scope totals, gold/hour and reversible archive regressions passed")
+
+-- Removing a stack changes the displayed quantity only in the edited scope.
+L.RecordCraft("60:0","Potion","item:60",20)
+L.RecordCraft("61:0","Elixir","item:61",10)
+L.RecordSale("60:0","Potion","item:60",5,100)
+L.RecordSale("61:0","Elixir","item:61",2,40)
+for source, remaining in pairs({[-6]=10, [-7]=2}) do
+    local lifetime = L.Snapshot("alltime").mobs[source].actions
+    L.RemoveScoped(L.RemovalTargets("session"),source,{kind="item",itemKey="60:0"})
+    local rec = L.Snapshot("session").mobs[source]
+    assert(rec.actions==remaining and rec.items["61:0"].count==remaining)
+    assert(L.Snapshot("alltime").mobs[source].actions==lifetime)
+end

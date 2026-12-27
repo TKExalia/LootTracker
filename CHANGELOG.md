@@ -1,3 +1,6 @@
+## v0.4.196
+- Correct crafting and vendor sale quantities after removing an item from a record. Test multi-unit removal and lifetime scope isolation.
+
 ## v0.4.195
 - Fix group member receipts consuming matching local loot slots before the player's own receipt; keep local slot evidence reserved for personal loot, including skinning and containers.
 - Attribute other players' non-roll receipts from readable looter targets instead of matching the player's pending item queue. Allow a short grace for possibly shared corpse slots, prefer unchallenged cleared slots and expire unresolved competing evidence.
