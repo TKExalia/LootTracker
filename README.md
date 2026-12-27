@@ -13,6 +13,7 @@ Open the ledger with `/lt`. Auctionator supplies optional auction quotes. Withou
 
 - **This Session** survives `/reload`. By default a new login archives the previous session and offers to continue it. Disable **Start new session on login** to keep it running. **Restart Session** archives the current session in **History**.
 - **Last Hour** is a rolling window. **This Zone** or **This Dungeon** tracks local activity. Eligible prior zone sessions resume automatically by default.
+- **Combine Records** supports routes across several zones. For combinations created since v0.4.197 from a single zone or dungeon, return to that location and browse to the combination with the history arrows to use **Merge into Current**. This removes the combined entry and keeps the original visits readable. Once a visit has been merged or resumed, overlapping combinations cannot be merged. Older combinations lack visit IDs and cannot be merged.
 - **All Time** switches between account-wide and current-character records. Use the relevant scope reset to clear one view. Read the confirmation carefully before a full reset.
 - Hover items for pricing details. Search and category visibility affect displayed totals. Use the gear button for settings, filters and pricing.
 - Open **Bestiary** to compare observed drops and estimated value per kill. Shared estimates never add income to your ledger.

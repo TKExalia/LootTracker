@@ -146,7 +146,7 @@ local function refreshCombination()
     local count, seconds, value, n = 0, 0, 0, 0
     local valid = {}
     for _, record in ipairs(history) do
-        if record.snapshot and not record.combined then
+        if record.snapshot and not record.combined and not record.zoneMerged then
             n = n + 1
             valid[record] = true
             local row = combinationRows[n]
@@ -268,6 +268,7 @@ end
 LL.On("HISTORY_CHANGED", invalidateCombination)
 LL.On("PRICES_CHANGED", invalidateCombination)
 LL.On("SETTINGS_CHANGED", invalidateCombination)
+LL.On("FILTERS_CHANGED", invalidateCombination)
 
 -- Re-entry offer is bound to the actual live zone, not the display fallback.
 if StaticPopupDialogs and StaticPopup_Show then

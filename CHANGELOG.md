@@ -1,3 +1,7 @@
+## v0.4.197
+- Allow Merge into Current on newly combined visits to the same zone or dungeon. Track shared visits to prevent repeat merges and automatic resumes. Mixed routes and older combinations stay available for viewing.
+- Refresh open Combine Records totals when filtering or unfiltering items without clearing the selection.
+
 ## v0.4.196
 - Correct crafting and vendor sale quantities after removing an item from a record. Test multi-unit removal and lifetime scope isolation.
 

@@ -228,3 +228,83 @@ travel("Older Zone","none",0)
 assert(count(LL.CharDB.zoneLoot,94)==0 and L.ZoneHistory()[1].label=="Different Zone")
 assert(not offeredLive)
 print("automatic zone resume regressions passed")
+
+-- Merge a saved combination from the archive navigation controls.
+LL.Report = {Build=function() return {totals={},sections={}} end}
+local function visit(n, m)
+    travel(n,"party",m)
+    loot(101)
+    travel("Transit","none",0)
+    return L.ZoneHistory()[1]
+end
+local function combine(a,b)
+    return S.CombineHistory("zone",{[a]=true,[b]=true})
+end
+LL.DB.settings.autoMergeZoneSessions=false
+local a=visit("Keep",401)
+local b1=visit("Keep",401)
+local c=visit("Keep",401)
+local other=visit("Keep",402)
+local pair=combine(a,b1)
+local overlap=combine(b1,c)
+local route=combine(a,other)
+travel("Keep","party",402)
+assert(not L.CanMergeZone(pair) and not L.CanMergeZone(route))
+travel("Keep","party",401)
+assert(L.CanMergeZone(pair) and not L.CanMergeZone(route))
+assert(not L.CanMergeZone({combined=true,key=a.key,snapshot=a.snapshot}))
+assert(not L.MergeActiveZone({[pair]=true,[a]=true}))
+assert(not L.MergeActiveZone({[pair]=true,[overlap]=true}))
+loot(101)
+local lifetime=count(LL.DB,101)
+assert(L.MergeActiveZone({[pair]=true}))
+assert(count(LL.CharDB.zoneLoot,101)==3 and count(LL.DB,101)==lifetime)
+assert(LL.CharDB.zoneLoot.activeSeconds==a.activeSeconds+b1.activeSeconds)
+assert(not L.CanMergeZone(a) and not L.CanMergeZone(b1) and not L.CanMergeZone(overlap))
+assert(not combine(a,c) and L.CanMergeZone(c))
+assert(not L.MergeActiveZone({[pair]=true}))
+local d=visit("Fort",403)
+local e=visit("Fort",403)
+local fort=combine(d,e)
+LL.DB.settings.separateDungeonRuns=false
+travel("Fort","party",403)
+assert(count(LL.CharDB.zoneLoot,101)==1 and not L.CanMergeZone(fort))
+assert(L.CanMergeZone(d))
+print("combined zone location, overlap and dungeon resume checks passed")
+
+LL.DB.settings.separateDungeonRuns=true
+local g=visit("Tower",404)
+local h=visit("Tower",404)
+local tower=combine(g,h)
+travel("Tower","party",404)
+assert(L.MergeActiveZone({[g]=true}))
+assert(not L.CanMergeZone(tower) and L.CanMergeZone(h))
+
+-- Exercise the open selection window with a single archive and a changing filter.
+local panel, row
+local function noop() end
+local function widget()
+    return setmetatable({IsShown=function() return true end,
+        SetText=function(self,text) self.text=text end,
+        SetScript=function(self,key,fn) self[key]=fn end}, {__index=function() return noop end})
+end
+function CreateFrame(kind)
+    local frame=widget()
+    if kind=="Button" then row=frame end
+    return frame
+end
+UISpecialFrames,tinsert,date={},table.insert,function() return "" end
+LL.UI={}
+LL.Widgets={CreateWindow=function() panel=widget(); return panel end,
+    ContentTop=function() return 0 end, CreateLabel=widget,CreateInset=widget,CreateButton=widget}
+LL.FormatMoneyShort,LL.FormatDuration=tostring,tostring
+LL.CharDB.zoneHistory={d}
+LL.Report.Build=function() return {totals={total=L.IsFiltered("item") and 0 or 150}} end
+assert(loadfile("UI_History.lua"))("LootTracker",LL)
+LL.UI.OpenCombination("zone")
+row.OnClick()
+assert(panel.summary.text:match("^1 selected.*150$"))
+L.Filter("item","Item")
+assert(panel.summary.text:match("^1 selected.* 0$"))
+L.Unfilter("item")
+assert(panel.summary.text:match("^1 selected.*150$"))

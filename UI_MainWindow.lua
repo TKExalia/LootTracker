@@ -1009,6 +1009,9 @@ local function createWindow()
             local eligible = scope == "session" and LL.Session.CanMergeActive(archived) or scope == "zone" and LL.Ledger.CanMergeZone(archived)
             if not eligible then return end
             local note = scope == "zone" and " The archived fragment will be removed." or " The archived original will be retained."
+            if scope == "zone" and archived.combined then
+                note = " This removes the combination. You can still view the original visits and overlapping combinations, but cannot merge them again."
+            end
             W.Confirm("MERGE_CURRENT", "Merge this archived record into the current " .. scope .. "?" .. note, function()
                 local merge = scope == "session" and LL.Session.MergeActive or LL.Ledger.MergeActiveZone
                 local ok, err = merge({[archived]=true})

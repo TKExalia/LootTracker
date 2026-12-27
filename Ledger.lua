@@ -77,6 +77,20 @@ local function archiveZone(z)
     return entry
 end
 
+-- Once a visit enters live tracking, other archives containing that visit
+-- must remain view-only, even after leaving and re-entering the zone.
+local function retireZoneSources(history, ids)
+    for _, record in ipairs(history) do
+        if record.zoneSourceID and ids[record.zoneSourceID] then
+            record.zoneMerged, record.finished = true, true
+        elseif record.zoneSourceIDs then
+            for id in pairs(record.zoneSourceIDs) do
+                if ids[id] then record.zoneMerged = true; break end
+            end
+        end
+    end
+end
+
 local function zone()
     local name, kind, _, _, _, _, _, instanceID = GetInstanceInfo()
     name, kind, instanceID = LL.Plain(name), LL.Plain(kind), LL.Plain(instanceID)
@@ -99,6 +113,7 @@ local function zone()
             for i, entry in ipairs(history) do
                 if entry.key == key and not entry.finished then
                     previous = table.remove(history, i)
+                    if previous.zoneSourceID then retireZoneSources(history, {[previous.zoneSourceID]=true}) end
                     break
                 end
             end
@@ -131,7 +146,7 @@ local function displayZone()
     local z = zone()
     if populated(z) or (z and (z.showEmpty or (z.inside and LL.DB.settings.separateDungeonRuns ~= false))) then return z end
     for _, previous in ipairs(LL.CharDB.zoneHistory or {}) do
-        if previous.snapshot and not previous.combined and populated(previous.snapshot) then
+        if previous.snapshot and not previous.combined and not previous.zoneMerged and populated(previous.snapshot) then
             return previous.snapshot, previous
         end
     end
@@ -173,20 +188,52 @@ function Ledger.OnDungeonReset(label)
     return "enabled", finished
 end
 
+-- Only same-location combinations need persistent visit IDs. Mixed routes
+-- and legacy combinations have no verified merge target.
+function Ledger.TrackZoneCombination(entry, records)
+    local key = records[1].key
+    if not key then return end
+    for _, record in ipairs(records) do
+        if record.key ~= key then return end
+    end
+    entry.zoneMergeKey, entry.zoneSourceIDs = key, {}
+    for _, record in ipairs(records) do
+        if not record.zoneSourceID then
+            LL.CharDB.nextZoneSource = (LL.CharDB.nextZoneSource or 0) + 1
+            record.zoneSourceID = LL.CharDB.nextZoneSource
+        end
+        entry.zoneSourceIDs[record.zoneSourceID] = true
+    end
+end
+
 -- Move archived fragments into the actual live zone, never the display fallback.
 function Ledger.CanMergeZone(record)
     local live = LL.CharDB.zoneLoot
-    return live and record.snapshot and not record.combined and record.key == live.key
+    if not live or not live.key or not record.snapshot or record.zoneMerged then return false end
+    if record.combined then
+        return record.zoneMergeKey == live.key and record.zoneSourceIDs and next(record.zoneSourceIDs) ~= nil
+    end
+    return record.key == live.key
 end
 
 function Ledger.MergeActiveZone(selected)
     local live = zone()
     local history = Ledger.ZoneHistory()
     local snapshots, indices, seconds = {}, {}, 0
+    local ids = {}
     local first = live and live.startTime
     for i, record in ipairs(history) do
         if selected[record] then
             if not Ledger.CanMergeZone(record) then return nil, "Select records from the current zone or dungeon." end
+            if record.zoneSourceID then
+                if ids[record.zoneSourceID] then return nil, "Selected zone records overlap." end
+                ids[record.zoneSourceID] = true
+            elseif record.combined then
+                for id in pairs(record.zoneSourceIDs) do
+                    if ids[id] then return nil, "Selected zone records overlap." end
+                    ids[id] = true
+                end
+            end
             snapshots[#snapshots+1] = record.snapshot
             indices[#indices+1] = i
             seconds = seconds + (record.activeSeconds or 0)
@@ -199,6 +246,7 @@ function Ledger.MergeActiveZone(selected)
     live.startTime = first
     -- Consume originals so a later merge or automatic resume cannot count them twice.
     for i = #indices, 1, -1 do table.remove(history, indices[i]) end
+    if next(ids) then retireZoneSources(history, ids) end
     LL.Fire("LEDGER_CHANGED")
     LL.Fire("HISTORY_CHANGED")
     return true

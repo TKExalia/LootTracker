@@ -2,7 +2,7 @@
 
 ## Current status
 
-**Authoritative handover · main · v0.4.196** (runtime released 27 December 2026). Start here and read the newest [release notes](CHANGELOG.md). The [historical handover](docs/DEVELOPMENT-HISTORY.md) is a frozen record through v0.4.195. Its baselines, pending checks and proposed next steps describe their own dates only. Search by version or feature when background is needed.
+**Authoritative handover · main · v0.4.197** (runtime released 27 December 2026). Start here and read the newest [release notes](CHANGELOG.md). The [historical handover](docs/DEVELOPMENT-HISTORY.md) is a frozen record through v0.4.195. Its baselines, pending checks and proposed next steps describe their own dates only. Search by version or feature when background is needed.
 
 ### Open work, in priority order
 
@@ -12,6 +12,7 @@
 
 ### Verified and closed
 
+- v0.4.197 tests cover same-zone combinations, overlapping visits, dungeon resume and open filter previews. Mixed routes and legacy combinations remain archive-only. Confirm the merge prompt after /reload and filter preview in client when convenient.
 - v0.4.196 corrects scoped crafting and sale counts. The new removal regression failed before the fix and passed after it, including lifetime isolation. In-game header rendering remains unverified.
 - v0.4.195 reserves personal slots. The Keen Raptor Tooth replay, duplicate clears, competing receipts, skinning and group rolls pass locally. Live confirmation remains above.
 - Windows validation on this baseline passed all 18 regression scripts, the generated sample check and 24 root Lua syntax checks using CPython 3.13 and Lupa 2.6 (standard Lua 5.1). These checks cover mocked events. Client behavior and GitHub Actions results require separate verification.

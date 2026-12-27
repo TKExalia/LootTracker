@@ -280,9 +280,10 @@ function Session.CombineHistory(scope, selected)
     if scope ~= "session" and scope ~= "zone" then return nil end
     local history = scope == "zone" and LL.Ledger.ZoneHistory() or Session.History()
     local snapshots, seconds, first, last = {}, 0, nil, nil
-    local ids = {}
+    local ids, zones = {}, {}
     for _, record in ipairs(history) do
-        if selected[record] and record.snapshot and not record.combined then
+        if selected[record] and record.snapshot and not record.combined and not record.zoneMerged then
+            if scope == "zone" then zones[#zones+1] = record end
             if scope == "session" and not addSources(ids, record) then
                 LL.Print("Cannot combine overlapping sessions.")
                 return nil
@@ -299,6 +300,7 @@ function Session.CombineHistory(scope, selected)
         combined = true, finished = true, startTime = first, endTime = last,
         activeSeconds = seconds, snapshot = LL.Ledger.MergeSnapshots(snapshots),
     }
+    if scope == "zone" then LL.Ledger.TrackZoneCombination(entry, zones) end
     local report = LL.Report.Build(scope, entry)
     entry.kills, entry.coin, entry.itemValue, entry.total =
         report.totals.kills, report.totals.coin, report.totals.itemValue, report.totals.total
