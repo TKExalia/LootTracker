@@ -144,6 +144,20 @@ local tentative=tooth(creature(260800,"TENTATIVE"))
 window({tentative},true);other(tentative);own(tentative)
 assert(record(260800).items[key].count==5)
 
+-- 16:52:19: Heavy Leather arrives before the skinning slot clears.
+now=now+10
+local heavy=item(4234,"Heavy Leather",1,creature(686,"944C24DCBA"))
+slots={heavy}
+fire("UNIT_SPELLCAST_SUCCEEDED","player","skin",8618)
+fire("LOOT_READY")
+fire("UNIT_SPELLCAST_START","player","heal",959)
+fire("ITEM_PUSH",35,134256)
+own(heavy)
+assert(record(-686.25).items["4234:0"].count==1)
+fire("LOOT_SLOT_CLEARED",1)
+fire("LOOT_CLOSED")
+assert(#state.pendingItems==0)
+
 -- Other players' identical receipts cannot steal personal skinning.
 now=now+10
 local leather=item(2319,"Medium Leather",1,creature(260800,"SKIN"))

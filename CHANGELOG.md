@@ -1,3 +1,6 @@
+## v0.4.199
+- Keep the skinning source when personal loot chat arrives before the slot clears. Replay Heavy Leather from creature 686 and check that the later clear queues no duplicate.
+
 ## v0.4.198
 - Track Herbalism as a separate category with unique plant counts. Match successful gathers to a single object and use the actual loot receipt even when the source quantity differs.
 - Show average collected value per observed herb or mining node on world hover using current prices. Use the object GUID when available, otherwise require a unique learned title. Preserve earlier generic object records.

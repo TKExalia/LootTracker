@@ -711,6 +711,7 @@ function Tracker.OnLootReady(fromOpened)
                 local name = Guid.ResolveName(slot.guid, npcID) or LL.DB.npcNames[npcID] or ("NPC #" .. npcID)
                 local id = -npcID - 0.25
                 slot.npcID = id
+                slot.skinning = true
                 if not skinned[slot.guid] then
                     skinned[slot.guid] = true
                     Ledger.RecordAction(id, name .. " (Skinning)")
@@ -1038,7 +1039,7 @@ local function attribute(itemKey, isRoll, now, kind, playerName, qty)
     if not pending and kind == "own" and not isRoll and state.snapshot then
         local match
         for _, slot in ipairs(state.snapshot.slots) do
-            if (slot.containerGuid or (slot.guid and slot.npcID and slot.npcID > 0))
+            if (slot.containerGuid or slot.skinning or (slot.guid and slot.npcID and slot.npcID > 0))
                 and not slot.cleared and slot.itemKey == itemKey and slot.qty == qty then
                 if match then
                     match = nil
